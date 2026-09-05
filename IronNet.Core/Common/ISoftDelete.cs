@@ -10,11 +10,6 @@ public interface ISoftDelete
     public bool IsDeleted { get; set; }
 
     /// <summary>
-    /// Gets or sets the identifier or username of the user who deleted the entity.
-    /// </summary>
-    public string? DeletedBy { get; set; }
-
-    /// <summary>
     /// Gets or sets the date and time when the entity was deleted.
     /// </summary>
     public DateTime? DeletedAt { get; set; }

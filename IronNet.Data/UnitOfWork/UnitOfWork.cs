@@ -2,7 +2,7 @@ using IronNet.Core.Entity;
 using IronNet.Core.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
-namespace IronNet.Data.Repositories;
+namespace IronNet.Data.UnitOfWork;
 
 /// <summary>
 /// Default Entity Framework Core-backed implementation of <see cref="IUnitOfWork"/>.

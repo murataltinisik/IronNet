@@ -159,7 +159,6 @@ public class AsyncRepository<TContext, TEntity, TId> : IAsyncRepository<TEntity,
 
         if (include is not null) queryable = include(queryable);
 
-        // Delegate the actual Skip/Take + Count logic to the shared
         // ToPaginateAsync extension method defined in IronNet.Data.Pagination
         return await queryable.ToPaginateAsync<TEntity, TId>(page, size, cancellationToken);
     }
@@ -170,6 +169,9 @@ public class AsyncRepository<TContext, TEntity, TId> : IAsyncRepository<TEntity,
     /// </summary>
     public async Task<TEntity> AddAsync(TEntity entity, CancellationToken cancellationToken = default)
     {
+        entity.CreatedAt = DateTime.UtcNow;
+        entity.UpdatedAt = DateTime.UtcNow;
+        
         // Track the entity as "Added" in the change tracker
         await Context.AddAsync(entity, cancellationToken);
 
