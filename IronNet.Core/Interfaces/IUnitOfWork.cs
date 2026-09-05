@@ -1,3 +1,5 @@
+using IronNet.Core.Entity;
+
 namespace IronNet.Core.Interfaces;
 
 /// <summary>

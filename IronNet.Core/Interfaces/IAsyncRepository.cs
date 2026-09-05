@@ -21,7 +21,7 @@ public interface IAsyncRepository<TEntity, TId> where TEntity : Entity<TId> wher
         CancellationToken cancellationToken = default
     );
 
-    public Task<TEntity?> GetAsync(
+    public Task<TEntity?> GetByIdAsync(
         TId id, 
         bool withDeleted = false,
         bool enableTracking = false,
@@ -47,6 +47,8 @@ public interface IAsyncRepository<TEntity, TId> where TEntity : Entity<TId> wher
     );
 
     public Task<Paginate<TEntity, TId>> PaginateAsync(
+        int page, 
+        int size,
         bool withDeleted = false,
         bool enableTracking = false,
         Expression<Func<TEntity, bool>>? predicate = null,
@@ -55,15 +57,15 @@ public interface IAsyncRepository<TEntity, TId> where TEntity : Entity<TId> wher
         CancellationToken cancellationToken = default
     );
     
-    public Task AddAsync(TEntity entity, CancellationToken cancellationToken = default);
-    public Task AddRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default);
+    public Task<TEntity> AddAsync(TEntity entity, CancellationToken cancellationToken = default);
+    public Task<IEnumerable<TEntity>> AddRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default);
     
-    public Task UpdateAsync(TEntity entity, CancellationToken cancellationToken = default);
-    public Task UpdateRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default);
+    public Task<TEntity> UpdateAsync(TEntity entity, CancellationToken cancellationToken = default);
+    public Task<IEnumerable<TEntity>> UpdateRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default);
     
-    public Task DeleteAsync(TEntity entity, bool isPermanent = false, CancellationToken cancellationToken = default);
-    public Task DeleteRangeAsync(IEnumerable<TEntity> entities, bool isPermanent = false, CancellationToken cancellationToken = default);
+    public Task<TEntity> DeleteAsync(TEntity entity, bool isPermanent = false, CancellationToken cancellationToken = default);
+    public Task<IEnumerable<TEntity>> DeleteRangeAsync(IEnumerable<TEntity> entities, bool isPermanent = false, CancellationToken cancellationToken = default);
     
-    public Task RestoreAsync(TEntity entity, CancellationToken cancellationToken = default);
-    public Task RestoreRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default);
+    public Task<TEntity> RestoreAsync(TEntity entity, CancellationToken cancellationToken = default);
+    public Task<IEnumerable<TEntity>> RestoreRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default);
 }
