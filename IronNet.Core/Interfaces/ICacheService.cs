@@ -1,0 +1,52 @@
+namespace IronNet.Core.Interfaces;
+
+/// <summary>
+/// Defines a technology-agnostic contract for caching operations,
+/// allowing the underlying cache provider (Redis, in-memory, etc.)
+/// to be swapped without affecting consuming code.
+/// </summary>
+public interface ICacheService
+{
+    /// <summary>
+    /// Removes the value associated with the specified key, if it exists.
+    /// </summary>
+    Task RemoveAsync(string key, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Determines whether a value exists for the specified key.
+    /// </summary>
+    Task<bool> HasAsync(string key, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Retrieves the value associated with the specified key, or <c>null</c>
+    /// if no value exists.
+    /// </summary>
+    Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Retrieves the value associated with the specified key and immediately
+    /// removes it from the cache. Returns <c>null</c> if no value exists.
+    /// </summary>
+    Task<T?> PullAsync<T>(string key, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Stores a value under the specified key, optionally expiring it
+    /// after the given duration. If no expiration is provided, the value
+    /// persists until explicitly removed.
+    /// </summary>
+    Task SetAsync<T>(string key, T value, TimeSpan? expiration = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Retrieves the value for the given key if it exists; otherwise invokes
+    /// <paramref name="factory"/> to compute the value, stores it with the
+    /// given expiration, and returns it.
+    /// </summary>
+    Task<T?> RememberAsync<T>(string key, Func<Task<T>> factory, TimeSpan? expiration = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Retrieves the value for the given key if it exists; otherwise invokes
+    /// <paramref name="factory"/> to compute the value and stores it
+    /// permanently (no expiration).
+    /// </summary>
+    Task<T?> RememberForeverAsync<T>(string key, Func<Task<T>> factory, CancellationToken cancellationToken = default);
+}

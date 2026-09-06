@@ -1,0 +1,125 @@
+using System.Text.Json;
+using IronNet.Core.Interfaces;
+using StackExchange.Redis;
+
+namespace IronNet.Caching.Redis;
+
+/// <summary>
+/// Provides a Redis-backed implementation of <see cref="ICacheService"/>,
+/// using <see cref="StackExchange.Redis"/> as the underlying client and
+/// <see cref="System.Text.Json"/> for value serialization.
+/// </summary>
+public class RedisCacheService : ICacheService
+{
+    // The Redis database handle used to execute all cache commands.
+    // Obtained once from the shared IConnectionMultiplexer, which itself
+    // should be registered as a singleton in the DI container.
+    private readonly IDatabase _database;
+
+    public RedisCacheService(IConnectionMultiplexer connectionMultiplexer)
+    {
+        _database = connectionMultiplexer.GetDatabase();
+    }
+
+    /// <summary>
+    /// Removes the value associated with the specified key, if it exists.
+    /// </summary>
+    public async Task RemoveAsync(string key, CancellationToken cancellationToken = default)
+        // Maps directly to Redis' DEL command; no-ops silently if the key doesn't exist.
+        => await _database.KeyDeleteAsync(key);
+
+    /// <summary>
+    /// Determines whether a value exists for the specified key.
+    /// </summary>
+    public async Task<bool> HasAsync(string key, CancellationToken cancellationToken = default)
+        // Maps to Redis' EXISTS command.
+        => await _database.KeyExistsAsync(key);
+
+    /// <summary>
+    /// Retrieves the value associated with the specified key, or <c>default</c>
+    /// if no value exists.
+    /// </summary>
+    public async Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
+    {
+        // Fetch the raw string value stored under this key (Redis' GET command).
+        RedisValue redisValue = await _database.StringGetAsync(key);
+
+        // A missing key returns an empty RedisValue rather than throwing,
+        // so this check must happen before attempting to deserialize.
+        if (redisValue.IsNullOrEmpty) return default;
+
+        // Explicit cast to string resolves ambiguity between JsonSerializer's
+        // string/ReadOnlySpan<byte>/ReadOnlySpan<char> Deserialize overloads.
+        return JsonSerializer.Deserialize<T>((string)redisValue!);
+    }
+
+    /// <summary>
+    /// Retrieves the value associated with the specified key and immediately
+    /// removes it from the cache. Returns <c>default</c> if no value exists.
+    /// </summary>
+    public async Task<T?> PullAsync<T>(string key, CancellationToken cancellationToken = default)
+    {
+        RedisValue redisValue = await _database.StringGetAsync(key);
+        if (redisValue.IsNullOrEmpty) return default;
+
+        // Delete only after a successful read, so the value is consumed exactly once.
+        await _database.KeyDeleteAsync(key);
+        return JsonSerializer.Deserialize<T>((string)redisValue!);
+    }
+
+    /// <summary>
+    /// Stores a value under the specified key, optionally expiring it
+    /// after the given duration. If no expiration is provided, the value
+    /// persists until explicitly removed.
+    /// </summary>
+    public async Task SetAsync<T>(string key, T value, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
+    {
+        // Serialize to JSON since Redis only stores strings/bytes, not arbitrary objects.
+        string serializedValue = JsonSerializer.Serialize(value);
+
+        // Expiration only has an implicit conversion from non-nullable TimeSpan,
+        // so we must unwrap the nullable TimeSpan ourselves. A null expiration
+        // maps to Expiration.Default (no expiry set).
+        Expiration expiry = expiration.HasValue ? expiration.Value : Expiration.Default;
+
+        // StringSetAsync's third parameter already accepts TimeSpan? directly;
+        // passing null here means the key never expires.
+        await _database.StringSetAsync(key, serializedValue, expiry);
+    }
+
+    /// <summary>
+    /// Retrieves the value for the given key if it exists; otherwise invokes
+    /// <paramref name="factory"/> to compute the value, stores it with the
+    /// given expiration, and returns it.
+    /// </summary>
+    public async Task<T?> RememberAsync<T>(string key, Func<Task<T>> factory, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
+    {
+        RedisValue redisValue = await _database.StringGetAsync(key);
+
+        if (redisValue.IsNullOrEmpty)
+        {
+            // Expiration only has an implicit conversion from non-nullable TimeSpan,
+            // so we must unwrap the nullable TimeSpan ourselves. A null expiration
+            // maps to Expiration.Default (no expiry set).
+            Expiration expiry = expiration.HasValue ? expiration.Value : Expiration.Default;
+
+            // Cache miss: compute the value via the factory, persist it,
+            // and return it directly (avoids a redundant round-trip to Redis).
+            T value = await factory();
+            await _database.StringSetAsync(key, JsonSerializer.Serialize(value), expiry);
+            return value;
+        }
+
+        // Cache hit: deserialize and return the existing value.
+        return JsonSerializer.Deserialize<T>((string)redisValue!);
+    }
+
+    /// <summary>
+    /// Retrieves the value for the given key if it exists; otherwise invokes
+    /// <paramref name="factory"/> to compute the value and stores it
+    /// permanently (no expiration).
+    /// </summary>
+    public async Task<T?> RememberForeverAsync<T>(string key, Func<Task<T>> factory, CancellationToken cancellationToken = default)
+        // Delegates to RememberAsync with a null expiration, avoiding duplicated logic.
+        => await RememberAsync(key, factory, expiration: null, cancellationToken);
+}
