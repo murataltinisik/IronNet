@@ -14,6 +14,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Recaptcha", "IronNe
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Mail.Smtp", "IronNet.Mail.Smtp\IronNet.Mail.Smtp.csproj", "{624926EE-928F-4420-BE44-762944E71D3E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Web", "IronNet.Web\IronNet.Web.csproj", "{35C6AA3A-60AF-4F79-BF50-8C269E302D19}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -48,5 +50,9 @@ Global
 		{624926EE-928F-4420-BE44-762944E71D3E}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{624926EE-928F-4420-BE44-762944E71D3E}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{624926EE-928F-4420-BE44-762944E71D3E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{35C6AA3A-60AF-4F79-BF50-8C269E302D19}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{35C6AA3A-60AF-4F79-BF50-8C269E302D19}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{35C6AA3A-60AF-4F79-BF50-8C269E302D19}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{35C6AA3A-60AF-4F79-BF50-8C269E302D19}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
