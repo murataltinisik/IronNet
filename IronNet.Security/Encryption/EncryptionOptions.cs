@@ -1,4 +1,4 @@
-namespace IronNet.Security;
+namespace IronNet.Security.Encryption;
 
 /// <summary>
 /// Configuration options for <see cref="EncryptionService"/>, bound from

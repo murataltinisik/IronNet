@@ -3,7 +3,7 @@ using System.Text;
 using IronNet.Core.Interfaces;
 using Microsoft.Extensions.Options;
 
-namespace IronNet.Security;
+namespace IronNet.Security.Encryption;
 
 /// <summary>
 /// Provides AES-CBC based symmetric encryption and decryption for
