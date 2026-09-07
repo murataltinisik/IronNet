@@ -1,5 +1,6 @@
 using System.Text.Json;
 using IronNet.Core.Interfaces;
+using IronNet.Core.Recaptcha;
 using Microsoft.Extensions.Options;
 
 namespace IronNet.Recaptcha;
