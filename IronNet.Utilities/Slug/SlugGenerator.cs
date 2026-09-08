@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using IronNet.Core.Interfaces;
 
-namespace IronNet.Utilities.SlugGenerator;
+namespace IronNet.Utilities.Slug;
 
 /// <summary>
 /// Default implementation of <see cref="ISlugGenerator"/> using .NET's
