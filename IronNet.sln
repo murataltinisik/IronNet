@@ -18,6 +18,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Web", "IronNet.Web\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Utilities", "IronNet.Utilities\IronNet.Utilities.csproj", "{91A8D29C-567A-4378-9CE1-D9D737DB045E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Jwt", "IronNet.Jwt\IronNet.Jwt.csproj", "{94EF9213-D4F3-4F7D-A589-FF086737DCA3}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -60,5 +62,9 @@ Global
 		{91A8D29C-567A-4378-9CE1-D9D737DB045E}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{91A8D29C-567A-4378-9CE1-D9D737DB045E}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{91A8D29C-567A-4378-9CE1-D9D737DB045E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{94EF9213-D4F3-4F7D-A589-FF086737DCA3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{94EF9213-D4F3-4F7D-A589-FF086737DCA3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{94EF9213-D4F3-4F7D-A589-FF086737DCA3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{94EF9213-D4F3-4F7D-A589-FF086737DCA3}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
