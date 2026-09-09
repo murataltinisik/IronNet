@@ -13,6 +13,12 @@ public interface ICacheService
     Task RemoveAsync(string key, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Removes all cached entries whose key starts with the given prefix
+    /// (e.g. "categories:" removes "categories:page-1", "categories:page-2", etc.).
+    /// </summary>
+    Task RemoveByPrefixAsync(string prefix, CancellationToken cancellationToken = default);
+    
+    /// <summary>
     /// Determines whether a value exists for the specified key.
     /// </summary>
     Task<bool> HasAsync(string key, CancellationToken cancellationToken = default);

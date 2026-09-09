@@ -28,6 +28,22 @@ public class RedisCacheService : ICacheService
         // Maps directly to Redis' DEL command; no-ops silently if the key doesn't exist.
         => await _database.KeyDeleteAsync(key);
 
+    public async Task RemoveByPrefixAsync(string prefix, CancellationToken cancellationToken = default)
+    {
+        // SCAN-based iteration (via IServer.Keys) is used instead of the
+        // KEYS command, which blocks the Redis server while it scans the
+        // entire keyspace — unsafe for production workloads.
+        var endpoints = _database.Multiplexer.GetEndPoints();
+        var server = _database.Multiplexer.GetServer(endpoints.First());
+
+        var keysToDelete = server.Keys(pattern: $"{prefix}*").ToArray();
+
+        if (keysToDelete.Length > 0)
+        {
+            await _database.KeyDeleteAsync(keysToDelete);
+        }
+    }
+
     /// <summary>
     /// Determines whether a value exists for the specified key.
     /// </summary>
