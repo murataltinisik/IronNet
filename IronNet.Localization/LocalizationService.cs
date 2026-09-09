@@ -64,9 +64,7 @@ public class LocalizationService : ILocalizationService
             string filePath = Path.Combine(_languageFilesPath, $"{lang}.json");
 
             if (!File.Exists(filePath))
-            {
                 return new Dictionary<string, string>();
-            }
 
             string json = File.ReadAllText(filePath);
             using var document = JsonDocument.Parse(json);
