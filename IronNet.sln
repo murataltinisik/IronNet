@@ -24,6 +24,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.GeoLocation", "Iron
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Storage", "IronNet.Storage\IronNet.Storage.csproj", "{305F96C1-5287-4DB8-ADF6-3D2ACE068ED1}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Localization", "IronNet.Localization\IronNet.Localization.csproj", "{07176FE8-95F0-4CF1-BAFB-0E1840D078C0}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -78,5 +80,9 @@ Global
 		{305F96C1-5287-4DB8-ADF6-3D2ACE068ED1}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{305F96C1-5287-4DB8-ADF6-3D2ACE068ED1}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{305F96C1-5287-4DB8-ADF6-3D2ACE068ED1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{07176FE8-95F0-4CF1-BAFB-0E1840D078C0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{07176FE8-95F0-4CF1-BAFB-0E1840D078C0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{07176FE8-95F0-4CF1-BAFB-0E1840D078C0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{07176FE8-95F0-4CF1-BAFB-0E1840D078C0}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
