@@ -44,6 +44,24 @@ public class RedisCacheService : ICacheService
         }
     }
 
+    public async Task<long> IncrementAsync(string key, long amount = 1, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
+    {
+        // StringIncrementAsync (Redis' INCRBY) is atomic at the server level,
+        // eliminating the read-then-write race condition that a manual
+        // Get + Set pair would introduce under concurrent requests.
+        long newValue = await _database.StringIncrementAsync(key, amount);
+
+        // Only set the expiration when this increment created the key
+        // (i.e. its value now equals the increment amount), so an existing
+        // counter's TTL isn't repeatedly reset on every request.
+        if (newValue == amount && expiration.HasValue)
+        {
+            await _database.KeyExpireAsync(key, expiration.Value);
+        }
+
+        return newValue;
+    }
+    
     /// <summary>
     /// Determines whether a value exists for the specified key.
     /// </summary>

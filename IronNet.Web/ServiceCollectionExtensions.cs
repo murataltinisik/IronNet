@@ -1,5 +1,6 @@
 using IronNet.Core.Interfaces;
 using IronNet.Web.Cookie;
+using IronNet.Web.Ip;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -25,6 +26,7 @@ public static class ServiceCollectionExtensions
         // multiple times — internally registered only once.
         services.AddHttpContextAccessor();
 
+        services.AddScoped<IIpService, IpService>();
         services.AddScoped<ICookieService, CookieService>();
     }
 }

@@ -30,6 +30,16 @@ public interface ICacheService
     Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Atomically increments the integer value stored at the given key by
+    /// the specified amount, creating the key with an initial value of
+    /// <paramref name="amount"/> if it doesn't already exist. If
+    /// <paramref name="expiration"/> is provided and the key did not
+    /// previously exist, the expiration is applied to the newly created key.
+    /// </summary>
+    /// <returns>The value after incrementing.</returns>
+    Task<long> IncrementAsync(string key, long amount = 1, TimeSpan? expiration = null, CancellationToken cancellationToken = default);
+    
+    /// <summary>
     /// Retrieves the value associated with the specified key and immediately
     /// removes it from the cache. Returns <c>null</c> if no value exists.
     /// </summary>
