@@ -2,7 +2,7 @@ using IronNet.Middleware.Common;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace IronNet.Middleware;
+namespace IronNet.Middleware.Extensions;
 
 /// <summary>
 /// Provides extension methods for registering IronNet's exception
