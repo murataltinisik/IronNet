@@ -1,0 +1,63 @@
+using IronNet.Core.Attributes;
+using IronNet.Core.Exceptions;
+using IronNet.Core.Interfaces;
+using MediatR;
+
+namespace IronNet.Behaviors;
+
+public class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
+    where TRequest : IRequest<TResponse>
+    where TResponse : class
+{
+    private readonly ILocalizationService _localizationService;
+    private readonly ICurrentUserService _currentUserService;
+
+    public AuthorizationBehavior(ILocalizationService localizationService, ICurrentUserService currentUserService)
+    {
+        _localizationService = localizationService;
+        _currentUserService = currentUserService;
+    }
+
+    public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
+    {
+        bool isAnonymousAllowed = typeof(TRequest)
+            .GetCustomAttributes(typeof(AllowAnonymousRequestAttribute), inherit: true)
+            .Any();
+
+        if (isAnonymousAllowed) return await next(cancellationToken);
+
+        if (!_currentUserService.IsAuthenticated)
+            throw new UnauthenticatedException(_localizationService.Translate("Exceptions.User.Unauthenticated"));
+
+        var requireRoleAttribute = typeof(TRequest)
+            .GetCustomAttributes(typeof(RequireRoleAttribute), true)
+            .Cast<RequireRoleAttribute>()
+            .FirstOrDefault();
+
+        var requirePermissionAttribute = typeof(TRequest)
+            .GetCustomAttributes(typeof(RequirePermissionAttribute), true)
+            .Cast<RequirePermissionAttribute>()
+            .FirstOrDefault();
+
+        if (requireRoleAttribute is null && requirePermissionAttribute is null)
+        {
+            return await next(cancellationToken);
+        }
+
+        // Checked separately so the resulting error clearly states which
+        // requirement (role vs. permission) the user failed to meet.
+        if (requireRoleAttribute is not null && !requireRoleAttribute.Roles.Any(_currentUserService.IsInRole))
+        {
+            throw new ForbiddenException(
+                _localizationService.Translate("Exceptions.User.ForbiddenRole"));
+        }
+
+        if (requirePermissionAttribute is not null && !requirePermissionAttribute.Permissions.Any(_currentUserService.HasPermission))
+        {
+            throw new ForbiddenException(
+                _localizationService.Translate("Exceptions.User.ForbiddenPermission"));
+        }
+
+        return await next(cancellationToken);
+    }
+}

@@ -8,18 +8,16 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace IronNet.Jwt;
 
-/// <summary>
-/// Provides JWT access token generation/validation and refresh token
-/// generation, based on configuration supplied by the consuming application.
-/// </summary>
 public class JwtService : IJwtService
 {
     private readonly JwtOptions _options;
     private readonly SymmetricSecurityKey _signingKey;
+    private readonly ICacheService _cacheService;
 
-    public JwtService(IOptions<JwtOptions> options)
+    public JwtService(IOptions<JwtOptions> options, ICacheService cacheService)
     {
         _options = options.Value;
+        _cacheService = cacheService;
 
         if (string.IsNullOrWhiteSpace(_options.Secret))
             throw new InvalidOperationException("JWT secret is not configured.");
@@ -44,8 +42,6 @@ public class JwtService : IJwtService
 
     public string GenerateRefreshToken()
     {
-        // A cryptographically random 32-byte value, Base64-encoded,
-        // used as an opaque refresh token (not a JWT itself).
         byte[] randomBytes = RandomNumberGenerator.GetBytes(32);
         return Convert.ToBase64String(randomBytes);
     }
@@ -58,15 +54,12 @@ public class JwtService : IJwtService
         {
             ValidateIssuer = true,
             ValidIssuer = _options.Issuer,
-
             ValidateAudience = true,
             ValidAudience = _options.Audience,
-
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = _signingKey,
-
             ValidateLifetime = true,
-            ClockSkew = TimeSpan.Zero // no tolerance for expired tokens
+            ClockSkew = TimeSpan.Zero
         };
 
         try
@@ -76,9 +69,25 @@ public class JwtService : IJwtService
         }
         catch
         {
-            // Any validation failure (expired, tampered, wrong signature, etc.)
-            // is treated as an invalid token rather than propagating the exception.
             return null;
         }
+    }
+
+    public async Task StoreRefreshTokenAsync(string refreshToken, string userId, CancellationToken cancellationToken = default)
+    {
+        string key = $"RefreshToken:{refreshToken}";
+        await _cacheService.SetAsync(key, userId, TimeSpan.FromDays(_options.RefreshTokenExpirationInDays), cancellationToken);
+    }
+
+    public async Task<string?> ValidateRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
+    {
+        string key = $"RefreshToken:{refreshToken}";
+        return await _cacheService.GetAsync<string>(key, cancellationToken);
+    }
+
+    public async Task RevokeRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
+    {
+        string key = $"RefreshToken:{refreshToken}";
+        await _cacheService.RemoveAsync(key, cancellationToken);
     }
 }

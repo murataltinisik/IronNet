@@ -1,0 +1,33 @@
+namespace IronNet.Core.Interfaces;
+
+/// <summary>
+/// Provides access to the identity and claims of the user making the
+/// current request, resolved from the authenticated context (e.g. a
+/// validated JWT). Implementations depend on the current HTTP context,
+/// making this service only usable within a web request pipeline.
+/// </summary>
+public interface ICurrentUserService
+{
+    /// <summary>
+    /// Gets a value indicating whether the current request has an
+    /// authenticated user.
+    /// </summary>
+    bool IsAuthenticated { get; }
+
+    /// <summary>
+    /// Gets the identifier of the authenticated user, or <c>null</c>
+    /// if there is no authenticated user for the current request.
+    /// </summary>
+    string? UserId { get; }
+
+    /// <summary>
+    /// Determines whether the current user belongs to the given role.
+    /// </summary>
+    bool IsInRole(string role);
+
+    /// <summary>
+    /// Determines whether the current user holds the given permission,
+    /// checked against "permission" type claims.
+    /// </summary>
+    bool HasPermission(string permission);
+}

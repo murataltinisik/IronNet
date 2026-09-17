@@ -1,6 +1,7 @@
 using IronNet.Core.Interfaces;
 using IronNet.Web.Cookie;
 using IronNet.Web.Ip;
+using IronNet.Web.User;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -28,5 +29,6 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<IIpService, IpService>();
         services.AddScoped<ICookieService, CookieService>();
+        services.AddScoped<ICurrentUserService, CurrentUserService>();
     }
 }
