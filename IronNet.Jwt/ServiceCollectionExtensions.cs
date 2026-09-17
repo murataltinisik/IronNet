@@ -21,6 +21,6 @@ public static class ServiceCollectionExtensions
         // Stateless — token generation/validation depends only on the
         // fixed configuration values, so a singleton avoids unnecessary
         // re-instantiation per request.
-        services.AddSingleton<IJwtService, JwtService>();
+        services.AddScoped<IJwtService, JwtService>();
     }
 }

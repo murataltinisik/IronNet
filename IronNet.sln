@@ -28,6 +28,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Localization", "Iro
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Behaviors", "IronNet.Behaviors\IronNet.Behaviors.csproj", "{BE8CB4E0-A61F-467C-AD4E-E04341D7FCAF}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Ssh", "IronNet.Ssh\IronNet.Ssh.csproj", "{A2A08E91-051F-41A0-9BB3-D04F213999CB}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -90,5 +92,9 @@ Global
 		{BE8CB4E0-A61F-467C-AD4E-E04341D7FCAF}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{BE8CB4E0-A61F-467C-AD4E-E04341D7FCAF}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{BE8CB4E0-A61F-467C-AD4E-E04341D7FCAF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A2A08E91-051F-41A0-9BB3-D04F213999CB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A2A08E91-051F-41A0-9BB3-D04F213999CB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A2A08E91-051F-41A0-9BB3-D04F213999CB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A2A08E91-051F-41A0-9BB3-D04F213999CB}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
