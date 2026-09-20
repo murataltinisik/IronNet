@@ -1,11 +1,11 @@
 namespace IronNet.Core.Interfaces;
 
 /// <summary>
-/// Implemented by commands that want to record the entity's state before
-/// it was modified (e.g. for Update/Delete operations). The handler is
-/// responsible for populating PreviousState — typically by fetching the
-/// entity before mutating it — since AuditBehavior has no way to know
-/// which entity/repository a given command touches.
+/// Implemented by commands that want to record an entity's state before
+/// and after being modified. The handler is responsible for populating
+/// both properties — typically by fetching the entity before mutating
+/// it, and capturing its state again afterward — since AuditBehavior has
+/// no way to know which entity/repository a given command touches.
 /// </summary>
 public interface IAuditableRequest
 {
@@ -16,4 +16,11 @@ public interface IAuditableRequest
     /// state exists.
     /// </summary>
     object? PreviousState { get; set; }
+
+    /// <summary>
+    /// The entity's state immediately after this command modified it.
+    /// Set by the handler; read by AuditBehavior after the handler
+    /// completes. Populated for all actions, including creation.
+    /// </summary>
+    object? CurrentState { get; set; }
 }
