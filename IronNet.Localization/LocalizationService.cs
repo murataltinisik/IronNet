@@ -64,7 +64,7 @@ public class LocalizationService : ILocalizationService
         // Without an explicit language, use the configured default.
         // A future enhancement could resolve this from the current
         // request's culture instead.
-        return Translate(key, _defaultLanguage, args);
+        return Translate(key, CurrentLocale, args);
     }
 
     private Dictionary<string, string> LoadLanguage(string language)
