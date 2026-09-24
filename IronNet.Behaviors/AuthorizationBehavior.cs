@@ -24,8 +24,15 @@ public class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
             .GetCustomAttributes(typeof(AllowAnonymousRequestAttribute), inherit: true)
             .Any();
 
-        if (isAnonymousAllowed) return await next(cancellationToken);
-
+        bool allowsApiKey = typeof(TRequest)
+            .GetCustomAttributes(typeof(AllowApiKeyAttribute), inherit: true)
+            .Any();
+        
+        if (isAnonymousAllowed || allowsApiKey)
+        {
+            return await next(cancellationToken);
+        }
+        
         if (!_currentUserService.IsAuthenticated)
             throw new UnauthenticatedException(_localizationService.Translate("Exceptions.User.Unauthenticated"));
 
