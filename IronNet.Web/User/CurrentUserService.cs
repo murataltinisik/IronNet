@@ -34,4 +34,16 @@ public class CurrentUserService : ICurrentUserService
         var user = _httpContextAccessor.HttpContext?.User;
         return user is not null && user.HasClaim(c => c.Type == "permission" && c.Value == permission);
     }
+    
+    public IReadOnlyCollection<string> Roles =>
+        _httpContextAccessor.HttpContext?.User?
+            .FindAll(System.Security.Claims.ClaimTypes.Role)
+            .Select(c => c.Value)
+            .ToList() ?? [];
+
+    public IReadOnlyCollection<string> Permissions =>
+        _httpContextAccessor.HttpContext?.User?
+            .FindAll("permission")
+            .Select(c => c.Value)
+            .ToList() ?? [];
 }

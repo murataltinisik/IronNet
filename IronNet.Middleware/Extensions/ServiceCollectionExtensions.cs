@@ -15,8 +15,16 @@ public static class ServiceCollectionExtensions
 {
     public static void AddIronNetMiddleware(this IServiceCollection services, IConfiguration configuration)
     {
+        // Configures ExceptionHandlingMiddleware — whether unhandled exceptions
+// trigger an alert email, and where/under what application name that
+// email is sent, bound from the consuming application's own configuration.
         services.Configure<ExceptionHandlingOptions>(configuration.GetSection("IronNet:Services:ExceptionHandling"));
-        
+
+        // Configures which roles are exempt from maintenance mode (e.g.
+        // administrators who need to remain able to disable it once
+        // enabled). Role names are entirely application-defined.
+        services.Configure<MaintenanceModeOptions>(configuration.GetSection("IronNet:Services:MaintenanceMode"));
+
         // Registers the cache-backed maintenance mode control service,
         // used both by MaintenanceModeMiddleware (to check status) and
         // by the consuming application's own commands (to enable/disable

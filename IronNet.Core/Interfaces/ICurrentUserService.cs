@@ -30,4 +30,19 @@ public interface ICurrentUserService
     /// checked against "permission" type claims.
     /// </summary>
     bool HasPermission(string permission);
+
+    /// <summary>
+    /// Gets all roles assigned to the current user, resolved from the
+    /// authenticated token's role claims. Returns an empty collection
+    /// if there is no authenticated user, or the user holds no roles.
+    /// </summary>
+    IReadOnlyCollection<string> Roles { get; }
+
+    /// <summary>
+    /// Gets all permissions assigned to the current user, resolved from
+    /// the authenticated token's "permission" type claims. Returns an
+    /// empty collection if there is no authenticated user, or the user
+    /// holds no permissions.
+    /// </summary>
+    IReadOnlyCollection<string> Permissions { get; }
 }
