@@ -21,4 +21,7 @@ public static class ApplicationBuilderExtensions
 
     public static IApplicationBuilder UseIronNetRequestLocalization(this IApplicationBuilder app)
         => app.UseMiddleware<RequestLocalizationMiddleware>();
+    
+    public static IApplicationBuilder UseIronNetMaintenanceMode(this IApplicationBuilder app)
+        => app.UseMiddleware<MaintenanceModeMiddleware>();
 }

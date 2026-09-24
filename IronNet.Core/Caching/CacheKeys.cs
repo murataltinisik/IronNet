@@ -11,4 +11,11 @@ namespace IronNet.Core.Caching;
 public static partial class CacheKeys
 {
     public static string UserStatus(Guid userId) => $"user:{userId}:status";
+    
+    /// <summary>
+    /// The single, application-wide key holding the current
+    /// MaintenanceResponse, checked by MaintenanceModeMiddleware on
+    /// every request.
+    /// </summary>
+    public static string MaintenanceStatus => "Maintenance:status";
 }
