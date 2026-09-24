@@ -18,4 +18,7 @@ public static class ApplicationBuilderExtensions
 
     public static IApplicationBuilder UseIronNetRequestEnrichment(this IApplicationBuilder app)
         => app.UseMiddleware<RequestEnrichmentMiddleware>();
+
+    public static IApplicationBuilder UseIronNetRequestLocalization(this IApplicationBuilder app)
+        => app.UseMiddleware<RequestLocalizationMiddleware>();
 }

@@ -7,6 +7,22 @@ namespace IronNet.Core.Interfaces;
 public interface ILocalizationService
 {
     /// <summary>
+    /// Gets the language code currently in effect for the current
+    /// request/scope (e.g. "tr", "en"), used by the single-argument
+    /// <see cref="Translate(string, object[])"/> overload. Defaults to
+    /// the service's configured default language until explicitly set.
+    /// </summary>
+    string CurrentLocale { get; }
+
+    /// <summary>
+    /// Sets the language code to use for the current request/scope,
+    /// overriding the default. Typically called once per request by
+    /// middleware that resolves the client's preferred language (e.g.
+    /// from the Accept-Language header).
+    /// </summary>
+    void SetLocale(string language);
+    
+    /// <summary>
     /// Translates the given key into the specified language, optionally
     /// substituting the provided arguments into the translation
     /// (using standard composite formatting, e.g. "{0}").

@@ -21,11 +21,21 @@ public class LocalizationService : ILocalizationService
 
     private readonly string _languageFilesPath;
 
+    // AsyncLocal ensures each request (and its async call chain) sees its
+    // own value, even though LocalizationService itself is registered as
+    // a Singleton — a plain field here would leak one request's language
+    // into every other concurrent request.
+    private static readonly AsyncLocal<string?> _currentLocale = new();
+    
     public LocalizationService(IOptions<LocalizationOptions> options)
     {
         _languageFilesPath = options.Value.LanguageFilesPath;
         _defaultLanguage = options.Value.DefaultLanguage;
     }
+    
+    public string CurrentLocale => _currentLocale.Value ?? _defaultLanguage;
+
+    public void SetLocale(string language) => _currentLocale.Value = language;
 
     public string Translate(string key, string language, params object[] args)
     {
