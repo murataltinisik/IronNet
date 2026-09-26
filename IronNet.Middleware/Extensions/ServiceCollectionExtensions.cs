@@ -16,8 +16,8 @@ public static class ServiceCollectionExtensions
     public static void AddIronNetMiddleware(this IServiceCollection services, IConfiguration configuration)
     {
         // Configures ExceptionHandlingMiddleware — whether unhandled exceptions
-// trigger an alert email, and where/under what application name that
-// email is sent, bound from the consuming application's own configuration.
+        // trigger an alert email, and where/under what application name that
+        // email is sent, bound from the consuming application's own configuration.
         services.Configure<ExceptionHandlingOptions>(configuration.GetSection("IronNet:Services:ExceptionHandling"));
 
         // Configures which roles are exempt from maintenance mode (e.g.

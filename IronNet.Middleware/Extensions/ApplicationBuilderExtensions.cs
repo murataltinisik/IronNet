@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 
-namespace IronNet.Middleware;
+namespace IronNet.Middleware.Extensions;
 
 public static class ApplicationBuilderExtensions
 {
@@ -24,4 +24,7 @@ public static class ApplicationBuilderExtensions
     
     public static IApplicationBuilder UseIronNetMaintenanceMode(this IApplicationBuilder app)
         => app.UseMiddleware<MaintenanceModeMiddleware>();
+    
+    public static IApplicationBuilder UseIronNetHoneypot(this IApplicationBuilder app)
+        => app.UseMiddleware<HoneypotMiddleware>();
 }
