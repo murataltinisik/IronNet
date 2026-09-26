@@ -29,19 +29,7 @@ public class CookieService : ICookieService
 
     public void Set(string key, string value, TimeSpan? expiration = null)
     {
-        var options = new CookieOptions
-        {
-            // HttpOnly prevents client-side JavaScript from accessing the
-            // cookie, mitigating XSS-based cookie theft.
-            HttpOnly = true,
-
-            // Secure ensures the cookie is only sent over HTTPS connections.
-            Secure = true,
-
-            // Strict/Lax SameSite policy mitigates CSRF attacks by
-            // restricting cross-site cookie transmission.
-            SameSite = SameSiteMode.Lax
-        };
+        var options = BuildOptions();
 
         if (expiration.HasValue)
         {
@@ -53,11 +41,31 @@ public class CookieService : ICookieService
 
     public void Remove(string key)
     {
-        Context.Response.Cookies.Delete(key);
+        // A deletion must carry the same attributes as the original cookie.
+        // Browsers reject a Set-Cookie for a __Secure- prefixed name that
+        // lacks the Secure flag, so a bare Delete(key) would silently fail.
+        Context.Response.Cookies.Delete(key, BuildOptions());
     }
 
     public bool Has(string key)
     {
         return Context.Request.Cookies.ContainsKey(key);
     }
+
+    // Shared by Set and Remove, so writing and deleting can never drift apart.
+    private static CookieOptions BuildOptions() => new()
+    {
+        // HttpOnly prevents client-side JavaScript from accessing the
+        // cookie, mitigating XSS-based cookie theft.
+        HttpOnly = true,
+
+        // Secure ensures the cookie is only sent over HTTPS connections.
+        Secure = true,
+
+        // Lax SameSite policy mitigates CSRF attacks by restricting
+        // cross-site cookie transmission.
+        SameSite = SameSiteMode.Lax,
+
+        Path = "/"
+    };
 }

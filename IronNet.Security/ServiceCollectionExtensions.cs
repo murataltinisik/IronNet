@@ -25,7 +25,7 @@ public static class ServiceCollectionExtensions
         // Both services are stateless — Encrypt/Decrypt and Hash/Verify
         // hold no per-request state, so a singleton lifetime avoids
         // unnecessary re-instantiation on every request.
-        services.AddSingleton<IEncryptionService, EncryptionService>();
         services.AddSingleton<IHashService, HashService>();
+        services.AddSingleton<IEncryptionService, EncryptionService>();
     }
 }
