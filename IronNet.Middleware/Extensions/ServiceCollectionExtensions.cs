@@ -1,6 +1,7 @@
 using IronNet.Core.Interfaces;
 using IronNet.Middleware.Common;
 using IronNet.Middleware.Services;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -30,5 +31,10 @@ public static class ServiceCollectionExtensions
         // by the consuming application's own commands (to enable/disable
         // maintenance mode).
         services.AddScoped<IMaintenanceModeService, MaintenanceModeService>();
+        
+        // Kestrel adds "Server: Kestrel" to every response by default,
+        // telling attackers the exact stack for free. Disabled here so
+        // every IronNet app gets it without touching Program.cs.
+        services.Configure<KestrelServerOptions>(options => options.AddServerHeader = false);
     }
 }
