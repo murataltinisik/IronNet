@@ -1,5 +1,6 @@
 using System.Reflection;
 using IronNet.Core.Interfaces;
+using IronNet.Utilities.RandomString;
 using IronNet.Utilities.Slug;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,6 +23,7 @@ public static class ServiceCollectionExtensions
         // Stateless and side-effect free, so a singleton lifetime is safe
         // and avoids unnecessary re-instantiation per request.
         services.AddSingleton<ISlugGenerator, SlugGenerator>();
+        services.AddSingleton<IRandomStringService, RandomStringService>();
     }
     
     /// <summary>

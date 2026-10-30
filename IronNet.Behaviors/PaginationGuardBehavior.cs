@@ -5,7 +5,7 @@ using MediatR;
 
 namespace IronNet.Behaviors;
 
-public class PaginationGuardBehavior<TRequest, TResponse> where TRequest : IRequest<TResponse> where TResponse : class
+public class PaginationGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse> where TRequest : IRequest<TResponse> where TResponse : class
 {
     // Upper bound for items per page, applied across the whole application.
     private const int MaxPageSize = 100;
