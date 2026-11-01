@@ -60,6 +60,11 @@ public interface ICacheService
     Task<T?> RememberAsync<T>(string key, Func<Task<T>> factory, TimeSpan? expiration = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Checks whether the underlying cache store is reachable.
+    /// </summary>
+    Task<bool> IsConnectedAsync(CancellationToken cancellationToken = default);
+    
+    /// <summary>
     /// Retrieves the value for the given key if it exists; otherwise invokes
     /// <paramref name="factory"/> to compute the value and stores it
     /// permanently (no expiration).

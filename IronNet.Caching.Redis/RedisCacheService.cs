@@ -156,4 +156,20 @@ public class RedisCacheService : ICacheService
     public async Task<T?> RememberForeverAsync<T>(string key, Func<Task<T>> factory, CancellationToken cancellationToken = default)
         // Delegates to RememberAsync with a null expiration, avoiding duplicated logic.
         => await RememberAsync(key, factory, expiration: null, cancellationToken);
+    
+    /// <summary>
+    /// Sends a lightweight ping to the underlying cache store and returns
+    /// <c>true</c> if a response is received; otherwise <c>false</c>.
+    /// </summary>
+    public async Task<bool> IsConnectedAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _database.PingAsync() >= TimeSpan.Zero;
+        }
+        catch
+        {
+            return false;
+        }
+    }
 }
