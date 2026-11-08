@@ -6,6 +6,8 @@ namespace IronNet.Core.Caching;
 /// </summary>
 public class UserStatusCacheEntry
 {
+    public Guid UserId { get; set; }
     public bool IsActive { get; set; }
     public bool IsLocked { get; set; }
+    public Guid LoginHistoryId { get; set; }
 }
