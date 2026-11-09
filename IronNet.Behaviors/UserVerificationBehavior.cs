@@ -65,7 +65,7 @@ public class UserVerificationBehavior<TRequest, TResponse> : IPipelineBehavior<T
         if (!Guid.TryParse(_currentUserService.UserId, out var userId))
             throw new UnauthenticatedException(_localizationService.Translate("Exceptions.User.Unauthenticated"));
 
-        string cacheKey = CacheKeys.UserStatus(userId);
+        string cacheKey = CacheKeys.User(userId);
         var status = await _cacheService.GetAsync<UserStatusCacheEntry>(cacheKey, cancellationToken);
 
         // No cached status found (e.g. cache flushed, entry expired, or

@@ -10,7 +10,7 @@ namespace IronNet.Core.Caching;
 /// </summary>
 public static partial class CacheKeys
 {
-    public static string UserStatus(Guid userId) => $"user:{userId}:status";
+    public static string User(Guid userId) => $"Users:{userId}";
     
     /// <summary>
     /// The single, application-wide key holding the current
