@@ -28,25 +28,32 @@ public interface IJwtService
     ClaimsPrincipal? ValidateToken(string token);
 
     /// <summary>
-    /// Persists the given refresh token, associating it with the specified
-    /// user, so it can later be exchanged for a new access token. Expires
-    /// automatically after the configured refresh token lifetime.
+    /// Persists the given refresh token for the specified user and adds it to
+    /// the given family. The same family id must be placed in the access token's
+    /// "fid" claim so the family can be revoked on logout. Expires automatically
+    /// after the configured refresh token lifetime.
     /// </summary>
-    Task StoreRefreshTokenAsync(string refreshToken, string userId, CancellationToken cancellationToken = default);
+    Task StoreRefreshTokenAsync(string refreshToken, string userId, string familyId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Revokes the given refresh token, immediately invalidating it so
-    /// it can no longer be exchanged for a new access token. Typically
-    /// called on logout, or after rotating to a new refresh token.
+    /// it can no longer be exchanged for a new access token.
     /// </summary>
     Task RevokeRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default);
-    
+
     /// <summary>
-    /// Validates and rotates a refresh token: if valid and unused, marks
-    /// it used, issues a new token in the same family, and returns both
-    /// the user id and the new token. If the token was already used
-    /// before, the entire family is revoked and
+    /// Revokes every refresh token in the given family and removes the family
+    /// itself. Called on logout with the access token's "fid" claim, so only
+    /// the current device's session is ended.
+    /// </summary>
+    Task RevokeFamilyAsync(string familyId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Validates and rotates a refresh token: if valid and unused, marks it
+    /// used, issues a new token in the same family, and returns the user id,
+    /// the family id and the new token. If the token was already used before,
+    /// the entire family is revoked and
     /// <see cref="Exceptions.RefreshTokenReuseException"/> is thrown.
     /// </summary>
-    Task<(string UserId, string NewRefreshToken)> RotateRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default);
+    Task<(string UserId, string FamilyId, string NewRefreshToken)> RotateRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default);
 }

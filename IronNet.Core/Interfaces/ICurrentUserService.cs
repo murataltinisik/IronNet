@@ -9,6 +9,14 @@ namespace IronNet.Core.Interfaces;
 public interface ICurrentUserService
 {
     /// <summary>
+    /// Gets the refresh token family id of the current login, read from the
+    /// access token's "fid" claim, or <c>null</c> if there is no authenticated
+    /// user or the token was issued without this claim. Used on logout to
+    /// revoke every refresh token issued for this login.
+    /// </summary>
+    string? FamilyId { get; }
+    
+    /// <summary>
     /// Gets a value indicating whether the current request has an
     /// authenticated user.
     /// </summary>

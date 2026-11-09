@@ -23,6 +23,8 @@ public class CurrentUserService : ICurrentUserService
     public string? UserId =>
         _httpContextAccessor.HttpContext?.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 
+    public string? FamilyId => _httpContextAccessor.HttpContext?.User.FindFirst("fid")?.Value;
+    
     public bool IsInRole(string role)
     {
         var user = _httpContextAccessor.HttpContext?.User;

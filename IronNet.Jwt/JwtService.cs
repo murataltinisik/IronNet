@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using IronNet.Core.Caching;
 using IronNet.Core.Exceptions;
 using IronNet.Core.Interfaces;
 using IronNet.Core.Jwt;
@@ -75,79 +76,79 @@ public class JwtService : IJwtService
         }
     }
 
-    public async Task StoreRefreshTokenAsync(string refreshToken, string userId, CancellationToken cancellationToken = default)
+    public async Task StoreRefreshTokenAsync(string refreshToken, string userId, string familyId, CancellationToken cancellationToken = default)
     {
-        string familyId = Guid.NewGuid().ToString();
-
+        // The family id comes from the caller so it matches the access token's "fid" claim.
         var entry = new RefreshTokenEntry { UserId = userId, FamilyId = familyId, IsUsed = false };
+        // Refresh tokens live for the configured number of days.
         var expiration = TimeSpan.FromDays(_options.RefreshTokenExpirationInDays);
 
-        await _cacheService.SetAsync(TokenKey(refreshToken), entry, expiration, cancellationToken);
+        // Store the token entry.
+        await _cacheService.SetAsync(CacheKeys.TokenKey(refreshToken), entry, expiration, cancellationToken);
+        // Add the token to its family so the family can be revoked as a whole.
         await AddToFamilyAsync(familyId, refreshToken, expiration, cancellationToken);
     }
 
-    public async Task<(string UserId, string NewRefreshToken)> RotateRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
+    public async Task<(string UserId, string FamilyId, string NewRefreshToken)> RotateRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
     {
-        var entry = await _cacheService.GetAsync<RefreshTokenEntry>(TokenKey(refreshToken), cancellationToken);
+        // Look up the incoming token.
+        var entry = await _cacheService.GetAsync<RefreshTokenEntry>(CacheKeys.TokenKey(refreshToken), cancellationToken);
 
+        // Unknown, expired or revoked token.
         if (entry is null)
-        {
             throw new RefreshTokenReuseException("Invalid refresh token.");
-        }
 
         if (entry.IsUsed)
         {
-            // Reuse detected — this token was already rotated out once.
-            // Revoke the entire family: every token descended from the
-            // same login is now considered compromised.
+            // Reuse detected: the token was already rotated, so revoke the whole family.
             await RevokeFamilyAsync(entry.FamilyId, cancellationToken);
             throw new RefreshTokenReuseException("Refresh token reuse detected. All sessions have been revoked.");
         }
 
+        // Refresh tokens live for the configured number of days.
         var expiration = TimeSpan.FromDays(_options.RefreshTokenExpirationInDays);
 
-        // Mark this token as used (not deleted — kept so a future reuse
-        // attempt can still be detected against it).
+        // Mark the old token as used; it is kept so a later reuse can be detected.
         entry.IsUsed = true;
-        await _cacheService.SetAsync(TokenKey(refreshToken), entry, expiration, cancellationToken);
+        await _cacheService.SetAsync(CacheKeys.TokenKey(refreshToken), entry, expiration, cancellationToken);
 
         // Issue the next token in the same family.
         string newRefreshToken = GenerateRefreshToken();
         var newEntry = new RefreshTokenEntry { UserId = entry.UserId, FamilyId = entry.FamilyId, IsUsed = false };
 
-        await _cacheService.SetAsync(TokenKey(newRefreshToken), newEntry, expiration, cancellationToken);
+        // Store the new token and add it to the family.
+        await _cacheService.SetAsync(CacheKeys.TokenKey(newRefreshToken), newEntry, expiration, cancellationToken);
         await AddToFamilyAsync(entry.FamilyId, newRefreshToken, expiration, cancellationToken);
 
-        return (entry.UserId, newRefreshToken);
+        // The family id is returned so the new access token keeps the same "fid" claim.
+        return (entry.UserId, entry.FamilyId, newRefreshToken);
     }
 
+    public async Task RevokeFamilyAsync(string familyId, CancellationToken cancellationToken = default)
+    {
+        // Key of the family's token list.
+        string familyKey = CacheKeys.TokenFamilyKey(familyId);
+        // All tokens issued in this family.
+        var tokens = await _cacheService.GetAsync<List<string>>(familyKey, cancellationToken) ?? new List<string>();
+
+        // Delete every token in the family.
+        foreach (var token in tokens)
+            await _cacheService.RemoveAsync(CacheKeys.TokenKey(token), cancellationToken);
+
+        // Delete the family itself.
+        await _cacheService.RemoveAsync(familyKey, cancellationToken);
+    }
+    
     public async Task RevokeRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
     {
-        await _cacheService.RemoveAsync(TokenKey(refreshToken), cancellationToken);
+        await _cacheService.RemoveAsync(CacheKeys.TokenKey(refreshToken), cancellationToken);
     }
-
-    private static string TokenKey(string refreshToken) => $"RefreshToken:{refreshToken}";
-
-    private static string FamilyKey(string familyId) => $"RefreshTokenFamily:{familyId}";
 
     private async Task AddToFamilyAsync(string familyId, string refreshToken, TimeSpan expiration, CancellationToken cancellationToken)
     {
-        string familyKey = FamilyKey(familyId);
+        string familyKey = CacheKeys.TokenFamilyKey(familyId);
         var tokens = await _cacheService.GetAsync<List<string>>(familyKey, cancellationToken) ?? new List<string>();
         tokens.Add(refreshToken);
         await _cacheService.SetAsync(familyKey, tokens, expiration, cancellationToken);
-    }
-
-    private async Task RevokeFamilyAsync(string familyId, CancellationToken cancellationToken)
-    {
-        string familyKey = FamilyKey(familyId);
-        var tokens = await _cacheService.GetAsync<List<string>>(familyKey, cancellationToken) ?? new List<string>();
-
-        foreach (var token in tokens)
-        {
-            await _cacheService.RemoveAsync(TokenKey(token), cancellationToken);
-        }
-
-        await _cacheService.RemoveAsync(familyKey, cancellationToken);
     }
 }
