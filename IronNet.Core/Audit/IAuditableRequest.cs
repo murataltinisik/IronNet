@@ -1,4 +1,4 @@
-namespace IronNet.Core.Interfaces;
+namespace IronNet.Core.Audit;
 
 /// <summary>
 /// Implemented by commands that want to record an entity's state before
