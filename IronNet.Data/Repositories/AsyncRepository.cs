@@ -100,6 +100,19 @@ public class AsyncRepository<TContext, TEntity, TId> : IAsyncRepository<TEntity,
         return await queryable.Select(selector).ToPaginateResponseAsync(page, size, cancellationToken);
     }
 
+    public Task<CursorPage<TEntity>> CursorPaginateAsync(string? cursor, int size, KeysetOrder<TEntity>? order = null, Expression<Func<TEntity, bool>>? predicate = null, bool withDeleted = false, Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null, CancellationToken cancellationToken = default)
+    {
+        IQueryable<TEntity> queryable = Prepare(withDeleted, enableTracking: false, predicate);
+        if (include is not null) queryable = include(queryable);
+        return queryable.ToCursorPageAsync(order ?? NewestFirst, cursor, size, cancellationToken);
+    }
+
+    public Task<CursorPage<TResult>> CursorPaginateAsync<TResult>(string? cursor, int size, Expression<Func<TEntity, TResult>> selector, KeysetOrder<TEntity>? order = null, Expression<Func<TEntity, bool>>? predicate = null, bool withDeleted = false, CancellationToken cancellationToken = default)
+        => Prepare(withDeleted, enableTracking: false, predicate).ToCursorPageAsync(order ?? NewestFirst, cursor, size, selector, cancellationToken);
+
+    /// <summary>The keyset version of the default order.</summary>
+    protected static readonly KeysetOrder<TEntity> NewestFirst = new KeysetOrder<TEntity>().Descending(e => e.CreatedAt).Descending(e => e.Id);
+
     /// <summary>
     /// Stages a new entity for insertion. Call <see cref="IUnitOfWork.SaveChangesAsync"/>
     /// to persist the change to the underlying data store.

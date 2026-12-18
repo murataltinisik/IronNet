@@ -29,6 +29,9 @@ public class PaginationGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TR
 
     public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
+        if (request is ICursorPagedRequest cursorRequest)
+            CheckSize(cursorRequest.Size);
+
         if (request is not IPagedRequest paginatedRequest) return await next(cancellationToken);
 
         if (paginatedRequest.Page < 1 || paginatedRequest.Size < 1)
@@ -40,5 +43,14 @@ public class PaginationGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TR
                 _localizationService.Translate("Exceptions.Pagination.PageSizeExceeded", _options.MaxPageSize));
 
         return await next(cancellationToken);
+    }
+
+    private void CheckSize(int size)
+    {
+        if (size < 1)
+            throw new InvalidPaginationException(_localizationService.Translate("Exceptions.Pagination.Invalid"));
+        if (size > _options.MaxPageSize)
+            throw new PageSizeExceededException(
+                _localizationService.Translate("Exceptions.Pagination.PageSizeExceeded", _options.MaxPageSize));
     }
 }

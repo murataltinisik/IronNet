@@ -159,4 +159,16 @@ public interface IAsyncRepository<TEntity, TId> where TEntity : Entity<TId> wher
     /// <summary>One page of the matching entities projected with <paramref name="selector"/>.</summary>
     public Task<PaginateResponse<TResult>> PaginateAsync<TResult>(Specification<TEntity> specification, int page, int size, Expression<Func<TEntity, TResult>> selector, CancellationToken cancellationToken = default)
         => throw new NotSupportedException($"{GetType().Name} does not support specifications.");
+
+    /// <summary>
+    /// One keyset (cursor) page: continues after <paramref name="cursor"/> with a WHERE
+    /// on the sort keys instead of OFFSET. Without <paramref name="order"/>:
+    /// CreatedAt descending, then Id descending.
+    /// </summary>
+    public Task<CursorPage<TEntity>> CursorPaginateAsync(string? cursor, int size, KeysetOrder<TEntity>? order = null, Expression<Func<TEntity, bool>>? predicate = null, bool withDeleted = false, Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException($"{GetType().Name} does not support cursor paging.");
+
+    /// <summary>One keyset page projected through <paramref name="selector"/>.</summary>
+    public Task<CursorPage<TResult>> CursorPaginateAsync<TResult>(string? cursor, int size, Expression<Func<TEntity, TResult>> selector, KeysetOrder<TEntity>? order = null, Expression<Func<TEntity, bool>>? predicate = null, bool withDeleted = false, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException($"{GetType().Name} does not support cursor paging.");
 }

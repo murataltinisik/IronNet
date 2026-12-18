@@ -323,6 +323,29 @@ var page = await _orders.PaginateAsync(request.Page, request.Size,
 
 Only listed fields can be used; errors are 400 `InvalidFilterException` with the position.
 
+### Cursor (keyset) paging
+
+For long lists and infinite scroll, page by cursor instead of page number: the next page
+continues after the last row with a WHERE on the sort keys, so page 1000 is as fast as page 1 and
+rows added meanwhile do not shift or repeat rows. There is no total count.
+
+```csharp
+public class GetOrdersQuery : CursorPaginatedRequest, IRequest<CursorPage<OrderDto>>
+{
+    public string? Sort { get; set; }
+}
+
+var order = Fields.Keyset(request.Sort, o => o.Id);   // sort keys + unique tie-breaker
+var page = await _orders.CursorPaginateAsync(request.Cursor, request.Size, o => new OrderDto(...), order);
+// { items: [...], size: 20, nextCursor: "eyJT...", hasMore: true }
+```
+
+Without an order the repository uses CreatedAt, then Id (both descending); by hand:
+`new KeysetOrder<Order>().Descending(o => o.Total).Ascending(o => o.Id)`, or
+`query.ToCursorPageAsync(order, cursor, size)` on any query. Key columns must not be null.
+A cursor is only accepted by the same sort order; anything else is 400
+`InvalidPaginationException`. `PaginationGuardBehavior` limits `Size` as for page numbers.
+
 ```csharp
 public sealed class OpenOrdersOf : Specification<Order>
 {

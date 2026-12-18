@@ -51,25 +51,11 @@ public sealed class QueryFields<T>
         return fields;
     }
 
-    internal FieldInfo? Find(string name) => _fields.GetValueOrDefault(name);
-
-    /// <summary>
-    /// The predicate for <paramref name="filter"/>, or null when it is empty.
-    /// Throws InvalidFilterException (400) for syntax errors, unknown fields
-    /// and values of the wrong type.
-    /// </summary>
-    public Expression<Func<T, bool>>? Filter(string? filter)
-        => string.IsNullOrWhiteSpace(filter) ? null : FilterParser<T>.Parse(filter, this);
-
-    /// <summary>
-    /// The ordering for <paramref name="sort"/> ("name,-createdAt"), or null
-    /// when it is empty, ready for the repository's orderBy parameter.
-    /// </summary>
-    public Func<IQueryable<T>, IOrderedQueryable<T>>? Sort(string? sort)
+    private List<(FieldInfo Field, bool Descending)> SortKeys(string? sort)
     {
-        if (string.IsNullOrWhiteSpace(sort)) return null;
-
         var keys = new List<(FieldInfo Field, bool Descending)>();
+        if (string.IsNullOrWhiteSpace(sort)) return keys;
+
         foreach (string raw in sort.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             bool descending = raw.StartsWith('-');
@@ -82,6 +68,48 @@ public sealed class QueryFields<T>
 
         if (keys.Count > MaxSortFields)
             throw new Exceptions.InvalidFilterException($"At most {MaxSortFields} sort fields are allowed.");
+        return keys;
+    }
+
+    internal FieldInfo? Find(string name) => _fields.GetValueOrDefault(name);
+
+    /// <summary>
+    /// The predicate for <paramref name="filter"/>, or null when it is empty.
+    /// Throws InvalidFilterException (400) for syntax errors, unknown fields
+    /// and values of the wrong type.
+    /// </summary>
+    public Expression<Func<T, bool>>? Filter(string? filter)
+        => string.IsNullOrWhiteSpace(filter) ? null : FilterParser<T>.Parse(filter, this);
+
+    /// <summary>
+    /// The keyset order for a sort string ("-createdAt,code") followed by the
+    /// unique <paramref name="uniqueKey"/> as tie-breaker. An empty sort orders
+    /// by the unique key alone.
+    /// </summary>
+    public Pagination.KeysetOrder<T> Keyset<TKey>(string? sort, Expression<Func<T, TKey>> uniqueKey, bool uniqueDescending = false)
+    {
+        var order = new Pagination.KeysetOrder<T>();
+        foreach (var (field, descending) in SortKeys(sort))
+        {
+            try { order.Add(field.Selector, field.Type, descending); }
+            catch (ArgumentException)
+            {
+                throw new Exceptions.InvalidFilterException($"'{field.Name}' cannot be used to sort a cursor-paged list.");
+            }
+        }
+        order.Add(uniqueKey, typeof(TKey), uniqueDescending);
+        return order;
+    }
+
+    /// <summary>
+    /// The ordering for <paramref name="sort"/> ("name,-createdAt"), or null
+    /// when it is empty, ready for the repository's orderBy parameter.
+    /// </summary>
+    public Func<IQueryable<T>, IOrderedQueryable<T>>? Sort(string? sort)
+    {
+        if (string.IsNullOrWhiteSpace(sort)) return null;
+
+        var keys = SortKeys(sort);
 
         return query =>
         {
