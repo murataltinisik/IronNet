@@ -17,11 +17,14 @@
         <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
         <!-- A real SQL provider: checks that expressions translate to SQL, which InMemory does not. -->
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+        <!-- Compiles snippets with the IronNet analyzer in AnalyzerTests. -->
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="../IronNet/IronNet.csproj" />
         <ProjectReference Include="../IronNet.Testing/IronNet.Testing.csproj" />
+        <ProjectReference Include="../IronNet.Analyzers/IronNet.Analyzers.csproj" />
 
     </ItemGroup>
 

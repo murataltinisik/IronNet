@@ -1,6 +1,6 @@
 namespace IronNet.Core.Attributes;
 
-[AttributeUsage(AttributeTargets.Class)]
+[AttributeUsage(AttributeTargets.Class, AllowMultiple = true)]
 public class CacheRemoveAttribute : Attribute
 {
     public bool IsPrefix { get; set; }

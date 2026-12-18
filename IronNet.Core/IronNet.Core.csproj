@@ -5,4 +5,13 @@
         <PackageReference Include="Microsoft.EntityFrameworkCore" />
     </ItemGroup>
 
+    <!--
+      The IronNet analyzers travel with Core: every project that uses IronNet
+      attributes references it, so the checks run wherever the attributes are used.
+    -->
+    <ItemGroup>
+        <ProjectReference Include="../IronNet.Analyzers/IronNet.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+        <None Include="../IronNet.Analyzers/bin/$(Configuration)/netstandard2.0/IronNet.Analyzers.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    </ItemGroup>
+
 </Project>

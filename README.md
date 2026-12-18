@@ -383,6 +383,21 @@ FluentValidation's messages and property names follow the request's language; ke
 back to FluentValidation's own translations. `.WithMessage("Validation.Order.TooSmall")` is translated
 with the rule's placeholders.
 
+## Analyzers
+
+IronNet.Core brings compile-time checks for mistakes that otherwise only show at run time:
+
+| Id | Finds |
+|---|---|
+| IRN001 | `{Name}` in a `[Cacheable]` / `[CacheRemove]` key that is not a public property of the request |
+| IRN002 | `[CacheRemove]` key that no `[Cacheable]` key in the project produces (info) |
+| IRN003 | `[Idempotent]` without `IIdempotentRequest` |
+| IRN004 | `[RequireRecaptcha]` without `IRecaptchaRequest` (error) |
+| IRN005 | `[AllowAnonymousRequest]` next to `[RequireRole]` / `[RequirePermission]` / `[RequireTwoFactor]` |
+| IRN006 | a pipeline behavior that MediatR skips for `bool`/`int`/`Guid` or void requests because of its constraints |
+
+Silence one where it is intended: `#pragma warning disable IRN002` or `dotnet_diagnostic.IRN002.severity = none` in `.editorconfig`.
+
 ## Testing
 
 ```csharp
