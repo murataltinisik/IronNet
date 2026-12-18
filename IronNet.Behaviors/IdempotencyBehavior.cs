@@ -1,6 +1,7 @@
 using IronNet.Core.Attributes;
 using IronNet.Core.Exceptions;
 using IronNet.Core.Interfaces;
+using IronNet.Core.MultiTenancy;
 using MediatR;
 
 namespace IronNet.Behaviors;
@@ -31,11 +32,16 @@ public class IdempotencyBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
     private readonly ICacheService _cacheService;
     private readonly ICurrentUserService? _currentUserService;
     private readonly ILocalizationService? _localizationService;
+    private readonly ITenantContext? _tenantContext;
 
     public IdempotencyBehavior(ICacheService cacheService) : this(cacheService, null, null) { }
 
     public IdempotencyBehavior(ICacheService cacheService, ICurrentUserService? currentUserService, ILocalizationService? localizationService)
+        : this(cacheService, currentUserService, localizationService, null) { }
+
+    public IdempotencyBehavior(ICacheService cacheService, ICurrentUserService? currentUserService, ILocalizationService? localizationService, ITenantContext? tenantContext)
     {
+        _tenantContext = tenantContext;
         _cacheService = cacheService;
         _currentUserService = currentUserService;
         _localizationService = localizationService;
@@ -51,7 +57,7 @@ public class IdempotencyBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
         }
 
         string scope = Attribute.PerUser ? $"{CachingBehavior<TRequest, TResponse>.UserSegment(_currentUserService)}:" : string.Empty;
-        string cacheKey = $"Idempotency:{typeof(TRequest).Name}:{scope}{idempotentRequest.IdempotencyKey}";
+        string cacheKey = $"{CachingBehavior<TRequest, TResponse>.TenantScope(_tenantContext)}Idempotency:{typeof(TRequest).Name}:{scope}{idempotentRequest.IdempotencyKey}";
         string lockKey = $"{cacheKey}:lock";
 
         var stored = await _cacheService.GetAsync<TResponse>(cacheKey, cancellationToken);

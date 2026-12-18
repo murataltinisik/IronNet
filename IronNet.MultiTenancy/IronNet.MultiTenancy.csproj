@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Multi-tenancy for IronNet: resolves the tenant of each request from a claim, header or subdomain and exposes it as ITenantContext for EF Core query filters, cache keys and jobs.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
+    </ItemGroup>
+
+</Project>

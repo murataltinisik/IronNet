@@ -1,6 +1,7 @@
 using IronNet.Behaviors.Internal;
 using IronNet.Core.Attributes;
 using IronNet.Core.Interfaces;
+using IronNet.Core.MultiTenancy;
 using MediatR;
 
 namespace IronNet.Behaviors;
@@ -22,9 +23,15 @@ public class CacheRemoveBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
         .ToArray();
 
     private readonly ICacheService _cacheService;
+    private readonly ITenantContext? _tenantContext;
 
-    public CacheRemoveBehavior(ICacheService cacheService)
-        => _cacheService = cacheService;
+    public CacheRemoveBehavior(ICacheService cacheService) : this(cacheService, null) { }
+
+    public CacheRemoveBehavior(ICacheService cacheService, ITenantContext? tenantContext)
+    {
+        _cacheService = cacheService;
+        _tenantContext = tenantContext;
+    }
 
     public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
@@ -35,7 +42,8 @@ public class CacheRemoveBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
 
         foreach (var attribute in Attributes)
         {
-            string key = KeyTemplate.Resolve(attribute.CacheKey, request);
+            // Same tenant prefix as CachingBehavior, so the key matches.
+            string key = CachingBehavior<IRequest<object>, object>.TenantScope(_tenantContext) + KeyTemplate.Resolve(attribute.CacheKey, request);
 
             if (attribute.IsPrefix)
             {

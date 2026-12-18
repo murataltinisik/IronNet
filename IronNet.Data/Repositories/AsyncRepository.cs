@@ -4,6 +4,7 @@ using IronNet.Core.Interfaces;
 using IronNet.Core.Pagination;
 using IronNet.Data.Pagination;
 using IronNet.Core.Specifications;
+using IronNet.Data.MultiTenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
 
@@ -234,7 +235,7 @@ public class AsyncRepository<TContext, TEntity, TId> : IAsyncRepository<TEntity,
     public async Task<int> BulkDeleteAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
     {
         return await Query()
-            .IgnoreQueryFilters()
+            .WithDeleted(Context)
             .Where(predicate)
             .ExecuteDeleteAsync(cancellationToken);
     }
@@ -280,7 +281,8 @@ public class AsyncRepository<TContext, TEntity, TId> : IAsyncRepository<TEntity,
     {
         IQueryable<TEntity> queryable = Query();
 
-        if (withDeleted) queryable = queryable.IgnoreQueryFilters();
+        // Lifts soft delete only: the tenant filter must stay.
+        if (withDeleted) queryable = queryable.WithDeleted(Context);
 
         if (!enableTracking) queryable = queryable.AsNoTracking();
 

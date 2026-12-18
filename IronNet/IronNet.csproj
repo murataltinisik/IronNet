@@ -29,6 +29,7 @@
         <ProjectReference Include="../IronNet.Utilities/IronNet.Utilities.csproj" />
         <ProjectReference Include="../IronNet.Web/IronNet.Web.csproj" />
         <ProjectReference Include="../IronNet.Webhooks/IronNet.Webhooks.csproj" />
+        <ProjectReference Include="../IronNet.MultiTenancy/IronNet.MultiTenancy.csproj" />
     </ItemGroup>
 
 </Project>

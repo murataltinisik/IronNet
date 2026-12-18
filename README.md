@@ -23,6 +23,7 @@ meta package for all of them.
 | `IronNet.Mail.Templates` | Per-language mail templates, layouts, queued sending |
 | `IronNet.Middleware` | Exception handling, security headers, HTTPS, correlation id, maintenance mode, honeypot, health checks |
 | `IronNet.Web` | Current user, client IP (proxy aware), cookies, headers, user agent |
+| `IronNet.MultiTenancy` | Tenant of each request from a claim, header or subdomain |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
 
@@ -259,6 +260,39 @@ public sealed class OpenOrdersOf : Specification<Order>
 var orders = await _orders.ListAsync(new OpenOrdersOf(id).And(new PaidOrders()));
 ```
 
+## Multi-tenancy
+
+```csharp
+builder.Services.AddIronNetMultiTenancy(builder.Configuration);
+app.UseAuthentication();
+app.UseIronNetMultiTenancy();
+
+public class Invoice : Entity<Guid>, ITenantEntity { public string TenantId { get; set; } = ""; ... }
+
+public class AppDbContext(DbContextOptions<AppDbContext> o, ITenantContext tenant) : DbContext(o), ITenantDbContext
+{
+    public string? CurrentTenantId => tenant.TenantId;
+    protected override void OnModelCreating(ModelBuilder b)
+        => b.ApplyConfigurationsFromAssembly(GetType().Assembly).ApplyIronNetMultiTenancy(this).ApplyIronNetConventions();
+}
+```
+
+Every query on a tenant entity is limited to the current tenant (none without a tenant); new rows get
+the tenant id; cache keys are separated per tenant. Put the tenant in the token as the `tenant_id`
+claim: a header or subdomain naming another tenant is then refused. Jobs switch tenants with
+`using (tenantContext.Use(id)) { ... }`; host reports use `query.AcrossTenants()`.
+
+## Change history
+
+```csharp
+services.AddDbContext<AppDbContext>((sp, o) => o.UseSqlServer(cs).UseIronNet().UseIronNetChangeHistory(sp));
+modelBuilder.ApplyIronNetChangeHistory();   // EntityChanges table
+
+[TrackChanges] public class Product : Entity<Guid> { [SensitiveData] public string? Secret { get; set; } ... }
+
+var history = await context.HistoryOf<Product>(id).ToListAsync();
+```
+
 ## Configuration
 
 All sections live under `IronNet:Services` unless noted.
@@ -271,6 +305,7 @@ All sections live under `IronNet:Services` unless noted.
 | `Hashing` | `MemorySizeKb` (65536), `Iterations` (4), `DegreeOfParallelism` (4), `MaxConcurrentHashes` |
 | `Localization` | `LanguageFilesPath` (`lang`), `DefaultLanguage` (`en`) |
 | `Storage` | `RootPath`, `IsSaveWithExtension`, `MaxFileSizeBytes` (10 MB), `AllowedExtensions`, `BlockedExtensions`, `VerifyFileContent` (true) |
+| `MultiTenancy` | `Sources` (Claim, Header), `ClaimType` (tenant_id), `HeaderName` (X-Tenant), `RootDomain`, `RequireTenant`, `ExcludedPaths` |
 | `Webhooks` | `TimeoutSeconds` (10), `AllowPrivateNetworks`, `AllowHttp`, `ToleranceSeconds` (300) |
 | `ClamAv` | `Host`, `Port` (3310), `TimeoutSeconds`, `FailOpen` |
 | `Mail` | `Host`, `Port` (587; 465 = implicit TLS), `Username`, `Password`, `FromEmail`, `FromName`, `UseSsl`, `TimeoutSeconds` |

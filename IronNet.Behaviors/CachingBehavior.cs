@@ -1,6 +1,7 @@
 using IronNet.Behaviors.Internal;
 using IronNet.Core.Attributes;
 using IronNet.Core.Interfaces;
+using IronNet.Core.MultiTenancy;
 using MediatR;
 
 namespace IronNet.Behaviors;
@@ -9,7 +10,8 @@ namespace IronNet.Behaviors;
 /// Serves requests marked [Cacheable] from the cache. The key template's
 /// "{Property}" placeholders are filled from the request; with
 /// PerUser = true the user id is appended so one user's data is never
-/// served to another. Concurrent misses for the same key are collapsed by
+/// served to another. With multi-tenancy the key is prefixed with the
+/// tenant ("tenant:{id}:"). Concurrent misses for the same key are collapsed by
 /// ICacheService.RememberAsync (one database call, not one per request).
 /// </summary>
 public class CachingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
@@ -23,13 +25,17 @@ public class CachingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, 
 
     private readonly ICacheService _cacheService;
     private readonly ICurrentUserService? _currentUserService;
+    private readonly ITenantContext? _tenantContext;
 
     public CachingBehavior(ICacheService cacheService) : this(cacheService, null) { }
 
-    public CachingBehavior(ICacheService cacheService, ICurrentUserService? currentUserService)
+    public CachingBehavior(ICacheService cacheService, ICurrentUserService? currentUserService) : this(cacheService, currentUserService, null) { }
+
+    public CachingBehavior(ICacheService cacheService, ICurrentUserService? currentUserService, ITenantContext? tenantContext)
     {
         _cacheService = cacheService;
         _currentUserService = currentUserService;
+        _tenantContext = tenantContext;
     }
 
     public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
@@ -37,7 +43,7 @@ public class CachingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, 
         if (Attribute is null)
             return await next(cancellationToken);
 
-        string cacheKey = KeyTemplate.Resolve(Attribute.CacheKey, request);
+        string cacheKey = TenantScope(_tenantContext) + KeyTemplate.Resolve(Attribute.CacheKey, request);
 
         if (Attribute.PerUser)
             cacheKey = $"{cacheKey}:user:{UserSegment(_currentUserService)}";
@@ -50,6 +56,13 @@ public class CachingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, 
 
         return result!;
     }
+
+    /// <summary>
+    /// Key prefix that keeps tenants apart: the same "Products:{Id}" key of
+    /// two tenants must never share an entry. Empty without multi-tenancy.
+    /// </summary>
+    internal static string TenantScope(ITenantContext? tenant)
+        => tenant?.TenantId is { Length: > 0 } id ? $"tenant:{id}:" : string.Empty;
 
     internal static string UserSegment(ICurrentUserService? user)
         => user is { IsAuthenticated: true, UserId: { Length: > 0 } id } ? id : "anonymous";
