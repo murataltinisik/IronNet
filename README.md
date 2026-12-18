@@ -40,6 +40,7 @@ meta package for all of them.
 | `IronNet.OpenApi` | OpenAPI operations show each request's permissions, roles, rate limit, 2FA, API key, idempotency and cache |
 | `IronNet.Notifications` | Notification center: in-app list and read state, preferences, SignalR, e-mail/SMS/push fan-out |
 | `IronNet.Turkiye` | TCKN, VKN, IBAN, mobile and plate checks (FluentValidation), the 81 provinces, amounts in Turkish words, TCMB exchange rates |
+| `IronNet.Payments` | iyzico, PayTR and Stripe hosted payment pages: checkout, verified callbacks, refunds |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
 
@@ -710,6 +711,50 @@ before it. Past bulletins are cached for good, `today.xml` for `LatestCacheMinut
 (JPY is quoted per 100 and divided), cross rates go through TRY, and the rate type is `ForexBuying` (döviz
 alış) unless `IronNet:Services:Tcmb:RateType` says otherwise. A missing rate is `ExchangeRateUnavailableException`
 (503). Another source implements `IExchangeRateProvider`.
+
+## Payments (iyzico, PayTR, Stripe)
+
+```csharp
+builder.Services.AddIronNetPayments(builder.Configuration).AddIyzico().AddPayTR().AddStripe();
+
+// checkout: send the buyer to session.PaymentPageUrl (or show EmbedHtml / an iframe)
+var session = await _payments.Default.CreateCheckoutAsync(new CheckoutRequest
+{
+    OrderId = order.Number,                      // letters and digits
+    Amount = order.Total,                        // Money
+    Buyer = new PaymentBuyer { Id = …, FirstName = …, LastName = …, Email = …, Address = …, City = …, Ip = _ip.GetClientIp() },
+    Items = order.Lines.Select(l => new PaymentItem { Id = …, Name = …, Price = l.UnitPrice, Quantity = l.Quantity }).ToList(),
+    ReturnUrl = "https://api.example.com/payments/iyzico/return",
+    MaxInstallments = 6
+});
+
+// callback / webhook endpoint ([AllowAnonymous]): verify, compare with the stored order, fulfil once
+app.MapPost("/payments/{gateway}/callback", async (string gateway, HttpRequest request, IPaymentGateways payments, ...) =>
+{
+    var result = await payments.Get(gateway).CompleteAsync(await PaymentCallback.ReadAsync(request));
+    var order = await orders.FindAsync(result.OrderId);
+    if (result.Succeeded) { result.EnsureFor(order.Number, order.Total); await orders.MarkPaidAsync(order, result.PaymentId); }
+    return result.Acknowledgement is { } ok ? Results.Text(ok) : Results.Redirect(...);
+});
+
+await gateway.RefundAsync(new RefundRequest { PaymentId = order.PaymentId, OrderId = order.Number, Amount = Money.Try(50) });
+```
+
+The card is entered on the provider's page, so card data never reaches the application. Callbacks are
+verified before anything is believed: iyzico's token is looked up server to server (IYZWSv2-signed),
+PayTR's notification hash and Stripe's `Stripe-Signature` (with a 5-minute replay window) are checked in
+constant time; a forged one is `PaymentCallbackException` (400). `EnsureFor` compares the verified order
+number and amount with the order stored on the server (409 `PaymentMismatchException`). Callbacks repeat,
+so mark orders paid idempotently. PayTR's notification URL is set in its panel and must answer `OK`
+(`Acknowledgement`). Provider errors are `PaymentGatewayException` (502). Language keys:
+`Exceptions.Payment.GatewayError`, `Exceptions.Payment.InvalidCallback`.
+
+| Section (`IronNet:Services:Payments:…`) | Keys |
+|---|---|
+| (root) | `Default` (gateway name when several are registered) |
+| `Iyzico` | `ApiKey`, `SecretKey`, `BaseUrl` (sandbox by default; `https://api.iyzipay.com` in production) |
+| `PayTR` | `MerchantId`, `MerchantKey`, `MerchantSalt`, `TestMode`, `Debug`, `TimeoutMinutes` (30) |
+| `Stripe` | `SecretKey`, `WebhookSecret`, `WebhookToleranceSeconds` (300) |
 
 ## Webhooks
 

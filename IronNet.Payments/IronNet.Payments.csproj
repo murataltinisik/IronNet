@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Online payments for IronNet through hosted payment pages: iyzico (checkout form), PayTR (iFrame API) and Stripe (Checkout). One IPaymentGateway for checkout, signed callback and webhook verification, and refunds; card data never touches the application.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
+    </ItemGroup>
+
+</Project>
