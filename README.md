@@ -33,6 +33,7 @@ meta package for all of them.
 | `IronNet.Messaging.RabbitMq`, `IronNet.Messaging.AzureServiceBus` | Integration events between services: outbox to broker, inbox on the consumer |
 | `IronNet.Messaging` | SMS (Netgsm, İleti Merkezi, Twilio) and push (Firebase Cloud Messaging) |
 | `IronNet.Http` | Retries, timeouts and a circuit breaker for every outgoing `HttpClient`; correlation id propagation |
+| `IronNet.Versioning` | API versions (URL, header, query), deprecation and sunset headers, 410 for retired versions |
 | `IronNet.Notifications` | Notification center: in-app list and read state, preferences, SignalR, e-mail/SMS/push fan-out |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
@@ -459,6 +460,38 @@ public async Task<UpdateProductResponse> Handle(UpdateProductCommand request, Ca
 answers PUT, PATCH and DELETE without it with 428. Weak tags never satisfy `If-Match`. Streamed endpoints
 opt out with `[NoETag]`; responses over `IronNet:Services:ETag:MaxBodyBytes` (1 MB) are passed through
 without an ETag. Language keys: `Exceptions.Precondition.Failed`, `Exceptions.Precondition.Required`.
+
+## API versions
+
+```csharp
+builder.Services.AddIronNetApiVersioning(builder.Configuration);
+...
+app.UseRouting();
+app.UseIronNetApiVersioning();
+```
+
+```csharp
+[ApiController, ApiVersion("2.0"), Route("api/v{version:apiVersion}/products")]
+public class ProductsV2Controller : ControllerBase { ... }
+```
+
+The version comes from the URL segment, the `X-Api-Version` header or `?api-version=`; a request without one
+uses `DefaultVersion`. Responses list `api-supported-versions` and `api-deprecated-versions`. Retirement is
+planned in configuration:
+
+```json
+"IronNet": { "Services": { "ApiVersioning": {
+  "DefaultVersion": "1.0",
+  "Versions": [
+    { "Version": "1.0", "DeprecatedAt": "2027-01-01", "SunsetAt": "2027-07-01", "Link": "https://docs.example.com/v2" }
+  ]
+} } }
+```
+
+From `DeprecatedAt` responses carry `Deprecation` (RFC 9745), `Sunset` (RFC 8594) and `Link` headers and
+calls are logged, so the last clients can be found; after `SunsetAt` the version answers 410 Gone
+(`RejectAfterSunset`, key `Exceptions.Api.VersionRetired`). Swagger/OpenAPI documents can be grouped per
+version (`'v'VVV`).
 
 ## Webhooks
 

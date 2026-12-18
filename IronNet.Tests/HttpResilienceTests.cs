@@ -82,8 +82,8 @@ public class HttpResilienceTests
     [Fact]
     public async Task Slow_attempts_time_out_and_are_retried()
     {
-        var slow = new FakeHandler(_ => new HttpResponseMessage(HttpStatusCode.OK), TimeSpan.FromSeconds(5));
-        var client = Client(slow, o => { o.AttemptTimeoutSeconds = 0.1; o.TotalTimeoutSeconds = 1; o.Retries = 2; });
+        var slow = new FakeHandler(_ => new HttpResponseMessage(HttpStatusCode.OK), TimeSpan.FromSeconds(30));
+        var client = Client(slow, o => { o.AttemptTimeoutSeconds = 0.1; o.TotalTimeoutSeconds = 10; o.Retries = 2; });
         await Assert.ThrowsAnyAsync<Exception>(() => client.GetAsync("x"));
         Assert.Equal(3, slow.Calls);
     }

@@ -23,6 +23,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.TestHost" />
         <ProjectReference Include="../IronNet/IronNet.csproj" />
         <ProjectReference Include="../IronNet.Testing/IronNet.Testing.csproj" />
         <ProjectReference Include="../IronNet.Analyzers/IronNet.Analyzers.csproj" />
