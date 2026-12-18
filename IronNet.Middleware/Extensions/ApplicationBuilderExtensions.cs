@@ -25,6 +25,10 @@ public static class ApplicationBuilderExtensions
     public static IApplicationBuilder UseIronNetMaintenanceMode(this IApplicationBuilder app)
         => app.UseMiddleware<MaintenanceModeMiddleware>();
     
+    /// <summary>ETags, 304 for unchanged GETs and version stamps for If-Match. Call after UseRouting.</summary>
+    public static IApplicationBuilder UseIronNetETags(this IApplicationBuilder app)
+        => app.UseMiddleware<ETagMiddleware>();
+
     public static IApplicationBuilder UseIronNetHoneypot(this IApplicationBuilder app)
         => app.UseMiddleware<HoneypotMiddleware>();
 }

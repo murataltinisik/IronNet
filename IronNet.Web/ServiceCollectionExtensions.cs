@@ -1,9 +1,11 @@
+using IronNet.Core.Common;
 using IronNet.Core.Options;
 using IronNet.Core.Interfaces;
 using IronNet.Web.Cookie;
 using IronNet.Web.Header;
 using IronNet.Web.Ip;
 using IronNet.Web.Options;
+using IronNet.Web.Preconditions;
 using IronNet.Web.User;
 using IronNet.Web.UserAgent;
 using Microsoft.Extensions.Configuration;
@@ -23,6 +25,7 @@ public static class ServiceCollectionExtensions
         services.AddOptions<ForwardedHeadersTrust>();
         services.AddOptions<CookieSettings>();
         services.AddOptions<CurrentUserClaims>();
+        services.AddOptions<PreconditionOptions>();
 
         services.AddScoped<IIpService, IpService>();
         services.AddScoped<ICookieService, CookieService>();
@@ -30,12 +33,14 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IHttpHeaderService, HttpHeaderService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IApiKeyContext, ApiKeyContext>();
+        services.AddScoped<IRequestPreconditions, RequestPreconditions>();
     }
 
     /// <summary>
     /// Same as <see cref="AddIronNetWeb(IServiceCollection)"/>, and binds the
     /// options from configuration: "IronNet:Services:Proxy" (trusted proxies),
-    /// "IronNet:Services:Cookie" and "IronNet:Services:Claims".
+    /// "IronNet:Services:Cookie", "IronNet:Services:Claims" and
+    /// "IronNet:Services:Preconditions" (If-Match).
     /// </summary>
     public static void AddIronNetWeb(this IServiceCollection services, IConfiguration configuration)
     {
@@ -43,5 +48,6 @@ public static class ServiceCollectionExtensions
         services.AddIronNetOptions<ForwardedHeadersTrust>(configuration, "IronNet:Services:Proxy");
         services.AddIronNetOptions<CookieSettings>(configuration, "IronNet:Services:Cookie");
         services.AddIronNetOptions<CurrentUserClaims>(configuration, "IronNet:Services:Claims");
+        services.AddIronNetOptions<PreconditionOptions>(configuration, "IronNet:Services:Preconditions");
     }
 }

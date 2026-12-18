@@ -433,6 +433,33 @@ builder.Services.AddHttpClient<PaymentClient>().AddIronNetResilience(o => o.Retr
 } } }
 ```
 
+## ETags and conditional requests
+
+```csharp
+app.UseRouting();
+app.UseIronNetETags();
+```
+
+- A successful GET with a JSON body gets a weak `ETag` hashed from the body; when the client sends it back
+  as `If-None-Match` and nothing changed, the answer is `304 Not Modified` without a body.
+- A JSON object with a top-level `concurrencyStamp` (an `IConcurrencyAware` entity, or a DTO that carries
+  its stamp) gets the strong ETag of that stamp, on GET and on the response of an update.
+- Updates and deletes check the client's version with `If-Match`:
+
+```csharp
+public async Task<UpdateProductResponse> Handle(UpdateProductCommand request, CancellationToken ct)
+{
+    var product = await _products.GetAsync(p => p.Id == request.Id, cancellationToken: ct) ?? throw ...;
+    _preconditions.Check(product); // IRequestPreconditions: 412 when If-Match names another version
+    ...
+}
+```
+
+`If-Match: *` and requests without the header pass; `"IronNet:Services:Preconditions": { "RequireIfMatch": true }`
+answers PUT, PATCH and DELETE without it with 428. Weak tags never satisfy `If-Match`. Streamed endpoints
+opt out with `[NoETag]`; responses over `IronNet:Services:ETag:MaxBodyBytes` (1 MB) are passed through
+without an ETag. Language keys: `Exceptions.Precondition.Failed`, `Exceptions.Precondition.Required`.
+
 ## Webhooks
 
 ```csharp
