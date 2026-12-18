@@ -30,6 +30,7 @@ meta package for all of them.
 | `IronNet.BackgroundJobs.Hangfire` | IronNet jobs and handlers on Hangfire (storage, retries, dashboard) |
 | `IronNet.Testing` | Test host that runs requests through the real pipeline, with fakes for user, clock, mail, jobs, storage |
 | `IronNet.Authentication` | External logins (Google, Microsoft, GitHub, OIDC) with PKCE, and passkeys (WebAuthn) |
+| `IronNet.Messaging.RabbitMq`, `IronNet.Messaging.AzureServiceBus` | Integration events between services: outbox to broker, inbox on the consumer |
 | `IronNet.Messaging` | SMS (Netgsm, İleti Merkezi, Twilio) and push (Firebase Cloud Messaging) |
 | `IronNet.Notifications` | Notification center: in-app list and read state, preferences, SignalR, e-mail/SMS/push fan-out |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
@@ -147,6 +148,29 @@ builder.Services.AddIronNetOutbox<AppDbContext>(builder.Configuration);
 
 Delivery is at-least-once: make handlers idempotent. Failed events are retried with exponential
 backoff and dead-lettered after `MaxAttempts` (`DeadLetteredAt`); set it back to null to retry.
+
+### Between services (RabbitMQ, Azure Service Bus)
+
+```csharp
+[IntegrationEvent("orders.placed")]
+public sealed record OrderPlaced(Guid OrderId, decimal Total) : IIntegrationEvent;
+order.AddDomainEvent(new OrderPlaced(order.Id, order.Total));    // stored with the order, as before
+
+// publishing service: integration events leave through the outbox to the broker
+services.AddIronNetOutbox<AppDbContext>(configuration);
+services.AddIronNetRabbitMqPublisher(configuration);              // or AddIronNetServiceBusPublisher
+
+// consuming service: INotificationHandler<OrderPlaced> runs once per message
+services.AddIronNetInbox<BillingDbContext>(events => events.Add<OrderPlaced>());   // modelBuilder.ApplyIronNetInbox()
+services.AddIronNetRabbitMqConsumer<BillingDbContext>(configuration);              // or AddIronNetServiceBusConsumer
+```
+
+The outbox message id travels as the message id. The consumer writes it to `InboxMessages`
+in the same transaction as the handler's changes, so redeliveries are skipped. RabbitMQ uses a
+durable topic exchange, publisher confirms, one queue per service, a retry with growing delay,
+and `{Queue}.dead` after `MaxAttempts`. On Service Bus a failed message is abandoned and
+dead-lettered by the subscription's MaxDeliveryCount; filter subscriptions on `Subject` (the
+event name). Both packages are separate from the `IronNet` meta package.
 
 ## Background jobs
 

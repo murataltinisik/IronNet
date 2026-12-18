@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>RabbitMQ for IronNet: integration events from the outbox to a topic exchange with publisher confirms, and a consumer that handles them once through the inbox, with retries and a dead-letter queue.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../IronNet.Data/IronNet.Data.csproj" />
+        <PackageReference Include="RabbitMQ.Client" />
+        <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+    </ItemGroup>
+
+</Project>

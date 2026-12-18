@@ -42,7 +42,14 @@ public static class OutboxExtensions
         else
             services.AddOptions<OutboxOptions>();
 
-        services.AddScoped<OutboxProcessor<TContext>>();
+        // A factory: the bus and the clock are optional and the container would pick a shorter constructor.
+        services.AddScoped(sp => new OutboxProcessor<TContext>(
+            sp.GetRequiredService<TContext>(),
+            sp.GetRequiredService<MediatR.IPublisher>(),
+            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<OutboxOptions>>(),
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<OutboxProcessor<TContext>>>(),
+            sp.GetService<TimeProvider>() ?? TimeProvider.System,
+            sp.GetService<IronNet.Core.Events.IMessageBus>()));
         services.AddHostedService<OutboxBackgroundService<TContext>>();
         return services;
     }

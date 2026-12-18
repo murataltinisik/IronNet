@@ -23,12 +23,18 @@ public class OutboxProcessor<TContext> where TContext : DbContext
     private readonly OutboxOptions _options;
     private readonly TimeProvider _time;
     private readonly ILogger<OutboxProcessor<TContext>> _logger;
+    private readonly IMessageBus? _bus;
 
     public OutboxProcessor(TContext context, IPublisher publisher, IOptions<OutboxOptions> options, ILogger<OutboxProcessor<TContext>> logger)
         : this(context, publisher, options, logger, TimeProvider.System) { }
 
     public OutboxProcessor(TContext context, IPublisher publisher, IOptions<OutboxOptions> options, ILogger<OutboxProcessor<TContext>> logger, TimeProvider time)
+        : this(context, publisher, options, logger, time, null) { }
+
+    /// <summary>With a bus, integration events go to the broker instead of in-process handlers.</summary>
+    public OutboxProcessor(TContext context, IPublisher publisher, IOptions<OutboxOptions> options, ILogger<OutboxProcessor<TContext>> logger, TimeProvider time, IMessageBus? bus)
     {
+        _bus = bus;
         _context = context;
         _publisher = publisher;
         _options = options.Value;
@@ -49,7 +55,11 @@ public class OutboxProcessor<TContext> where TContext : DbContext
             try
             {
                 IDomainEvent domainEvent = OutboxSerializer.ToEvent(message);
-                await _publisher.Publish(domainEvent, cancellationToken);
+                if (_bus is not null && domainEvent is IIntegrationEvent)
+                    // The outbox id travels as the message id: consumers deduplicate redeliveries with it.
+                    await _bus.PublishAsync(new IntegrationMessage(message.Id, IntegrationEventNames.Of(domainEvent.GetType()), message.Content, message.OccurredAt), cancellationToken);
+                else
+                    await _publisher.Publish(domainEvent, cancellationToken);
 
                 message.ProcessedAt = _time.GetUtcNow().UtcDateTime;
                 message.LastError = null;

@@ -6,7 +6,8 @@ namespace IronNet.Data.Outbox;
 /// <summary>Converts domain events to and from outbox rows.</summary>
 public static class OutboxSerializer
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    /// <summary>The JSON settings of stored events (and of integration message bodies).</summary>
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public static OutboxMessage ToMessage(IDomainEvent domainEvent, DateTime now)
     {
