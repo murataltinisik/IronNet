@@ -36,6 +36,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Caching.Memory", "I
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Tests", "IronNet.Tests\IronNet.Tests.csproj", "{E8AB0040-D0CF-44E3-9394-974EE12E582E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.BackgroundJobs", "IronNet.BackgroundJobs\IronNet.BackgroundJobs.csproj", "{E7CBFA86-B5F9-432D-8DC3-E8F2EC654DBB}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -262,6 +264,18 @@ Global
 		{E8AB0040-D0CF-44E3-9394-974EE12E582E}.Release|x64.Build.0 = Release|Any CPU
 		{E8AB0040-D0CF-44E3-9394-974EE12E582E}.Release|x86.ActiveCfg = Release|Any CPU
 		{E8AB0040-D0CF-44E3-9394-974EE12E582E}.Release|x86.Build.0 = Release|Any CPU
+		{E7CBFA86-B5F9-432D-8DC3-E8F2EC654DBB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E7CBFA86-B5F9-432D-8DC3-E8F2EC654DBB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E7CBFA86-B5F9-432D-8DC3-E8F2EC654DBB}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{E7CBFA86-B5F9-432D-8DC3-E8F2EC654DBB}.Debug|x64.Build.0 = Debug|Any CPU
+		{E7CBFA86-B5F9-432D-8DC3-E8F2EC654DBB}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{E7CBFA86-B5F9-432D-8DC3-E8F2EC654DBB}.Debug|x86.Build.0 = Debug|Any CPU
+		{E7CBFA86-B5F9-432D-8DC3-E8F2EC654DBB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E7CBFA86-B5F9-432D-8DC3-E8F2EC654DBB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E7CBFA86-B5F9-432D-8DC3-E8F2EC654DBB}.Release|x64.ActiveCfg = Release|Any CPU
+		{E7CBFA86-B5F9-432D-8DC3-E8F2EC654DBB}.Release|x64.Build.0 = Release|Any CPU
+		{E7CBFA86-B5F9-432D-8DC3-E8F2EC654DBB}.Release|x86.ActiveCfg = Release|Any CPU
+		{E7CBFA86-B5F9-432D-8DC3-E8F2EC654DBB}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

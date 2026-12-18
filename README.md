@@ -12,6 +12,7 @@ meta package for all of them.
 
 | Package | What it gives you |
 |---|---|
+| `IronNet.BackgroundJobs` | Persistent, delayed and recurring (cron) jobs with retries |
 | `IronNet.Core` | Contracts: entities, `ICommand<T>`, exceptions, attributes, service interfaces, paging types |
 | `IronNet.Behaviors` | MediatR behaviors and `AddIronNetBehaviors` |
 | `IronNet.Data` | `AsyncRepository`, `UnitOfWork`, EF Core conventions and interceptor |
@@ -134,6 +135,31 @@ builder.Services.AddIronNetOutbox<AppDbContext>(builder.Configuration);
 Delivery is at-least-once: make handlers idempotent. Failed events are retried with exponential
 backoff and dead-lettered after `MaxAttempts` (`DeadLetteredAt`); set it back to null to retry.
 
+## Background jobs
+
+```csharp
+public record SendInvoice(Guid OrderId) : IBackgroundJob;
+
+public class SendInvoiceHandler(IMailService mail) : IBackgroundJobHandler<SendInvoice>
+{
+    public Task ExecuteAsync(SendInvoice job, CancellationToken ct) => ...;
+}
+
+await _jobs.EnqueueAsync(new SendInvoice(order.Id));                  // as soon as possible
+await _jobs.ScheduleAsync(new SendInvoice(order.Id), TimeSpan.FromHours(1));
+
+builder.Services.AddIronNetBackgroundJobs(builder.Configuration, jobs => jobs
+    .UseEntityFramework<AppDbContext>()                                 // modelBuilder.ApplyIronNetBackgroundJobs()
+    .AddHandlersFromAssembly(typeof(Program).Assembly)
+    .AddRecurring<NightlyCleanup>("nightly-cleanup", "0 3 * * *",
+        TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul")));
+```
+
+Jobs are stored before `EnqueueAsync` returns, run in their own DI scope, are retried with
+exponential backoff and dead-lettered after `MaxAttempts`. Several API instances can share the
+EF store: each job and each recurring occurrence runs once. Handlers may still run twice after a
+crash, so keep them idempotent.
+
 ## Configuration
 
 All sections live under `IronNet:Services` unless noted.
@@ -154,6 +180,7 @@ All sections live under `IronNet:Services` unless noted.
 | `MaintenanceMode` | `ExemptRoles`, `ExemptPaths` (`/health`), `StatusCacheSeconds` (5) |
 | `SecurityHeaders` | `HstsMaxAgeDays` (365), `HstsIncludeSubDomains`, `ContentSecurityPolicy`, `ContentSecurityPolicyExemptPaths` |
 | `Outbox` | `BatchSize` (50), `PollingIntervalSeconds` (5), `MaxAttempts` (10), `LockSeconds` (60), `RetentionDays` (7) |
+| `BackgroundJobs` | `WorkerCount` (4), `BatchSize` (20), `PollingIntervalSeconds` (5), `MaxAttempts` (5), `LockSeconds` (300), `RetentionDays` (7) |
 | `Cookie`, `Claims` | Cookie defaults; claim types read by `ICurrentUserService` |
 | `IronNet:Behaviors:*` | `RateLimit`, `BruteForce`, `Pagination` (`MaxPageSize` 100), `Performance` (`SlowRequestThresholdMs` 500) |
 

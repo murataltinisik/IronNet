@@ -19,6 +19,7 @@
 
     <ItemGroup>
         <ProjectReference Include="../IronNet/IronNet.csproj" />
+        <ProjectReference Include="../IronNet.BackgroundJobs/IronNet.BackgroundJobs.csproj" />
     </ItemGroup>
 
     <ItemGroup>

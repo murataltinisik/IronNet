@@ -10,6 +10,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <ProjectReference Include="../IronNet.BackgroundJobs/IronNet.BackgroundJobs.csproj" />
         <ProjectReference Include="../IronNet.Behaviors/IronNet.Behaviors.csproj" />
         <ProjectReference Include="../IronNet.Caching.Memory/IronNet.Caching.Memory.csproj" />
         <ProjectReference Include="../IronNet.Caching.Redis/IronNet.Caching.Redis.csproj" />

@@ -4,6 +4,7 @@
 
 ### Added
 - **Domain events and transactional outbox** (IronNet.Data): `entity.AddDomainEvent(new OrderPlaced(...))`; `UseIronNet()` writes the events to the `OutboxMessages` table in the same SaveChanges, `AddIronNetOutbox<TContext>()` publishes them through MediatR after the commit with retries, exponential backoff, dead-lettering, multi-instance locking and cleanup. Map the table with `modelBuilder.ApplyIronNetOutbox()`.
+- **IronNet.BackgroundJobs**: persistent job queue (`IBackgroundJobQueue.EnqueueAsync / ScheduleAsync`), handlers (`IBackgroundJobHandler<TJob>`), recurring jobs with five-field cron and time zones (queued once per occurrence across instances), parallel workers, retries with backoff, dead letters, EF Core (`ApplyIronNetBackgroundJobs`) or in-memory storage.
 
 ## 1.1.0
 
