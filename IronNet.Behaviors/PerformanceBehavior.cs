@@ -1,44 +1,63 @@
 using System.Diagnostics;
+using IronNet.Behaviors.Options;
 using MediatR;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace IronNet.Behaviors;
 
 /// <summary>
-/// Measures how long each request takes to process, logging a warning
-/// when it exceeds the configured threshold. Relies entirely on the
-/// consuming application's own logging pipeline (e.g. Serilog writing
-/// to a Logs table) — no dedicated storage of its own.
+/// Measures how long each request takes, logging a warning when it exceeds
+/// PerformanceOptions.SlowRequestThresholdMs, and records the request as a
+/// tracing Activity ("mediatr.request") on <see cref="IronNetDiagnostics"/>.
+/// Relies on the application's own logging pipeline for storage.
 /// </summary>
 public class PerformanceBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : IRequest<TResponse>
     where TResponse : class
 {
-    private const int SlowRequestThresholdMs = 500;
-
     private readonly ILogger<PerformanceBehavior<TRequest, TResponse>> _logger;
+    private readonly PerformanceOptions _options;
 
     public PerformanceBehavior(ILogger<PerformanceBehavior<TRequest, TResponse>> logger)
+        : this(logger, Microsoft.Extensions.Options.Options.Create(new PerformanceOptions())) { }
+
+    public PerformanceBehavior(ILogger<PerformanceBehavior<TRequest, TResponse>> logger, IOptions<PerformanceOptions> options)
     {
         _logger = logger;
+        _options = options.Value;
     }
 
     public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
-        var stopwatch = Stopwatch.StartNew();
+        string requestName = typeof(TRequest).Name;
+        using var activity = IronNetDiagnostics.ActivitySource.StartActivity($"mediatr {requestName}");
+        activity?.SetTag("mediatr.request", requestName);
 
-        var response = await next(cancellationToken);
+        long started = Stopwatch.GetTimestamp();
 
-        stopwatch.Stop();
-
-        if (stopwatch.ElapsedMilliseconds > SlowRequestThresholdMs)
+        try
         {
-            _logger.LogWarning(
-                "Slow request: {RequestName} took {ElapsedMilliseconds}ms",
-                typeof(TRequest).Name,
-                stopwatch.ElapsedMilliseconds);
+            var response = await next(cancellationToken);
+            activity?.SetStatus(ActivityStatusCode.Ok);
+            return response;
         }
+        catch (Exception exception)
+        {
+            activity?.SetStatus(ActivityStatusCode.Error, exception.GetType().Name);
+            throw;
+        }
+        finally
+        {
+            long elapsedMs = (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
 
-        return response;
+            if (elapsedMs > _options.SlowRequestThresholdMs)
+            {
+                _logger.LogWarning(
+                    "Slow request: {RequestName} took {ElapsedMilliseconds}ms",
+                    requestName,
+                    elapsedMs);
+            }
+        }
     }
 }

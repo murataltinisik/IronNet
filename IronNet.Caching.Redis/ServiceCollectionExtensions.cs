@@ -1,26 +1,34 @@
 using IronNet.Core.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 
 namespace IronNet.Caching.Redis;
 
-/// <summary>
-/// Provides extension methods for registering IronNet's Redis-backed
-/// caching service with the dependency injection container.
-/// </summary>
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the shared Redis connection and <see cref="RedisCacheService"/>.
+    /// Registers Redis as ICacheService. Options: "IronNet:Services:Redis"
+    /// (connection string name, key prefix). The connection is opened lazily
+    /// and keeps retrying in the background (AbortOnConnectFail = false): the
+    /// application starts even while Redis is down, and cache calls fail fast
+    /// until it is back, instead of the whole process refusing to start.
     /// </summary>
     public static void AddIronNetRedisCache(this IServiceCollection services, IConfiguration configuration)
     {
-        // ConnectionMultiplexer is expensive to create and is designed by
-        // StackExchange.Redis to be shared across the entire application
-        // lifetime rather than reopened per request.
+        services.Configure<RedisOptions>(configuration.GetSection("IronNet:Services:Redis"));
+
         services.AddSingleton<IConnectionMultiplexer>(sp =>
-            ConnectionMultiplexer.Connect(configuration.GetConnectionString("RedisServer")!));
+        {
+            var options = sp.GetRequiredService<IOptions<RedisOptions>>().Value;
+            string connectionString = configuration.GetConnectionString(options.ConnectionStringName)
+                ?? throw new InvalidOperationException($"Connection string '{options.ConnectionStringName}' is not configured.");
+
+            var redisConfiguration = ConfigurationOptions.Parse(connectionString);
+            redisConfiguration.AbortOnConnectFail = false;
+            return ConnectionMultiplexer.Connect(redisConfiguration);
+        });
 
         services.AddScoped<ICacheService, RedisCacheService>();
     }

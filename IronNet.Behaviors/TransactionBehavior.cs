@@ -4,10 +4,17 @@ using MediatR;
 namespace IronNet.Behaviors;
 
 /// <summary>
-/// Automatically commits pending changes to the database after a command
-/// completes successfully, so handlers no longer need to call
-/// IUnitOfWork.SaveChangesAsync manually. Queries are left untouched,
-/// since they never modify state.
+/// Runs every command (ICommand&lt;T&gt;) in one database transaction and
+/// commits it after the handler succeeds, so handlers never call
+/// SaveChangesAsync themselves. Everything the handler saves — even when it
+/// saves more than once — is committed together or rolled back together.
+/// Queries pass through untouched (no transaction, no extra round-trip).
+/// <para>
+/// With a retrying execution strategy (EnableRetryOnFailure) a transient
+/// failure re-runs the rest of the pipeline from a clean change tracker; keep
+/// non-database side effects (mails, HTTP calls) after the commit, e.g. in a
+/// behavior registered outside this one, or make them idempotent.
+/// </para>
 /// </summary>
 public class TransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : IRequest<TResponse>
@@ -19,17 +26,8 @@ public class TransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
 
     public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
-        // Run the handler first. If it throws, execution never reaches the
-        // SaveChangesAsync call below, so no partial changes are persisted.
-        var response = await next(cancellationToken);
+        if (request is not ICommand<TResponse>) return await next(cancellationToken);
 
-        // Queries never mutate state, so there's nothing to persist —
-        // skip the extra database round-trip entirely.
-        if (request is not ICommand<TResponse>) return response;
-
-        // This is a command: commit whatever changes the handler staged
-        // on the change tracker (Add/Update/Delete) to the database.
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-        return response;
+        return await _unitOfWork.ExecuteInTransactionAsync(ct => next(ct), cancellationToken);
     }
 }

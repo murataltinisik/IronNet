@@ -1,0 +1,154 @@
+# IronNet
+
+Building blocks for secure .NET 10 Web APIs built with MediatR and EF Core: a request pipeline
+(authorization, validation, rate limiting, caching, transactions, auditing, input guards),
+repositories with soft delete and paging, JWT with refresh-token rotation, Redis or in-memory
+caching, localization, storage, mail, encryption, hashing and middleware.
+
+Every package depends only on `IronNet.Core`; install just the ones you need, or the `IronNet`
+meta package for all of them.
+
+## Packages
+
+| Package | What it gives you |
+|---|---|
+| `IronNet.Core` | Contracts: entities, `ICommand<T>`, exceptions, attributes, service interfaces, paging types |
+| `IronNet.Behaviors` | MediatR behaviors and `AddIronNetBehaviors` |
+| `IronNet.Data` | `AsyncRepository`, `UnitOfWork`, EF Core conventions and interceptor |
+| `IronNet.Caching.Redis` / `IronNet.Caching.Memory` | `ICacheService` on Redis / in process |
+| `IronNet.Jwt` | Access tokens and rotating refresh tokens |
+| `IronNet.Security` | Argon2id hashing, AES-256-GCM encryption, TOTP |
+| `IronNet.Localization` | JSON language files (`lang/{code}.json`) |
+| `IronNet.Middleware` | Exception handling, security headers, HTTPS, correlation id, maintenance mode, honeypot, health checks |
+| `IronNet.Web` | Current user, client IP (proxy aware), cookies, headers, user agent |
+| `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
+
+## Quick start
+
+```csharp
+// Program.cs
+builder.Services.AddIronNetWeb(builder.Configuration);
+builder.Services.AddIronNetLocalization(builder.Configuration);
+builder.Services.AddIronNetRedisCache(builder.Configuration);   // or AddIronNetMemoryCache()
+builder.Services.AddIronNetJwt(builder.Configuration);
+builder.Services.AddIronNetSecurity(builder.Configuration);
+builder.Services.AddIronNetSmtpMail(builder.Configuration);
+builder.Services.AddIronNetMiddleware(builder.Configuration);
+builder.Services.AddIronNetBehaviorOptions(builder.Configuration);
+builder.Services.AddIronNetHealthChecks();
+
+builder.Services.AddDbContext<AppDbContext>(options => options
+    .UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure())
+    .UseIronNet());                                             // timestamps, soft delete, concurrency stamp
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork<AppDbContext>>();
+builder.Services.AddScoped<IDbConnectionChecker, DbConnectionChecker<AppDbContext>>();
+
+builder.Services.AddValidatorsFromAssembly(typeof(Program).Assembly);
+builder.Services.AddMediatR(cfg =>
+{
+    cfg.RegisterServicesFromAssembly(typeof(Program).Assembly);
+    cfg.AddIronNetBehaviors(pipeline =>
+    {
+        pipeline.Authentication.Add(typeof(ApiKeyVerificationBehavior<,>)); // your own, optional
+    });
+});
+
+var app = builder.Build();
+app.UseIronNetExceptionHandling();
+app.UseIronNetCorrelationId();
+app.UseIronNetRequestLocalization();
+app.UseIronNetSecurityHeaders();
+app.UseIronNetForceHttps();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseIronNetMaintenanceMode();
+app.MapIronNetHealthChecks("/health");                          // /health/live, /health/ready
+app.MapControllers();
+```
+
+```csharp
+// AppDbContext
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    modelBuilder.ApplyConfigurationsFromAssembly(GetType().Assembly);
+    modelBuilder.ApplyIronNetConventions();  // soft-delete filter where none is declared
+}
+```
+
+## The request pipeline
+
+`AddIronNetBehaviors` registers the behaviors in this order (outermost first):
+
+1. **Performance** – logs slow requests, emits an `Activity` ("IronNet" source).
+2. **RateLimit** – per request type and client IP; `[SkipRateLimit]`, `[RateLimit(30, 60)]`.
+3. **BruteForceProtection** – per login identifier (`IBruteForceProtectedRequest`).
+4. **RequireRecaptcha** – `[RequireRecaptcha(Action = "login")]` + `IRecaptchaRequest`.
+5. Your authentication behaviors, **Authorization** (`[AllowAnonymousRequest]`, `[RequireRole]`,
+   `[RequirePermission]`, `[AllowApiKey]`), **UserVerification**, your post-authentication behaviors.
+6. **XssSanitization** and **SqlInjectionGuard** – see below.
+7. **PaginationGuard** – `Page`/`Size` ≥ 1, `Size` ≤ `MaxPageSize`.
+8. **Validation** – FluentValidation.
+9. **Idempotency** (`[Idempotent]` + `IIdempotentRequest`) and **Caching** (`[Cacheable("Orders:{Page}", PerUser = true)]`).
+10. **AuditLog** (opt-in, `[AuditLog]` + your `IAuditLogWriter`) and **CacheRemove** (`[CacheRemove]`).
+11. **Transaction** – every `ICommand<T>` runs in one transaction and is saved after the handler.
+
+Handlers never call `SaveChangesAsync`; repositories never save either.
+
+### Input guards
+
+- `XssSanitizationBehavior` removes HTML from every string of the request, including nested
+  objects, lists and string arrays. `[AllowedHtml("b", "i")]` keeps the listed tags,
+  `[NoSanitize]` and `[SensitiveData]` skip a property. Plain text such as `Tom & Jerry` is untouched.
+- `SqlInjectionGuardBehavior` rejects (`SuspiciousInputException`, 400) only clear injection
+  patterns – `' OR 1=1`, `UNION SELECT`, `; DROP TABLE`, `WAITFOR DELAY`… It never rewrites input.
+  It is a tripwire; parameterized queries (EF Core) are the actual defence.
+
+### API keys
+
+`[AllowApiKey]` lets a request skip user authorization **only** when an application behavior
+verified a key for it:
+
+```csharp
+// after checking the X-Api-Key header against your store
+_apiKeyContext.MarkAuthenticated(apiKey.Prefix);
+```
+
+## Configuration
+
+All sections live under `IronNet:Services` unless noted.
+
+| Section | Keys (defaults) |
+|---|---|
+| `Proxy` | `KnownProxies` (`127.0.0.1`, `::1`), `KnownNetworks` (CIDR), `IgnoreForwardedHeaders` |
+| `Jwt` | `Secret` (≥ 32 bytes), `Issuer`, `Audience`, `ExpirationInMinutes` (60), `RefreshTokenExpirationInDays` (7) |
+| `Encryption` | `Key` (32-byte Base64 or a passphrase), `PreviousKeys` |
+| `Hashing` | `MemorySizeKb` (65536), `Iterations` (4), `DegreeOfParallelism` (4), `MaxConcurrentHashes` |
+| `Localization` | `LanguageFilesPath` (`lang`), `DefaultLanguage` (`en`) |
+| `Storage` | `RootPath`, `IsSaveWithExtension`, `MaxFileSizeBytes` (10 MB), `AllowedExtensions`, `BlockedExtensions` |
+| `Mail` | `Host`, `Port` (587; 465 = implicit TLS), `Username`, `Password`, `FromEmail`, `FromName`, `UseSsl`, `TimeoutSeconds` |
+| `Recaptcha` | `SecretKey`, `MinimumScore` (0.5), `AllowedHostnames` |
+| `Redis` | `ConnectionStringName` (`RedisServer`), `KeyPrefix`, `StampedeWaitMilliseconds` |
+| `GeoLocation` | `ApiKey`, `CacheMinutes` (360), `TimeoutSeconds` (3) |
+| `ExceptionHandling` | `NotifyOnUnhandledException`, `AlertRecipientEmail`, `ApplicationName`, `AlertThrottleMinutes` (10), `UseProblemDetails` |
+| `MaintenanceMode` | `ExemptRoles`, `ExemptPaths` (`/health`), `StatusCacheSeconds` (5) |
+| `SecurityHeaders` | `HstsMaxAgeDays` (365), `HstsIncludeSubDomains`, `ContentSecurityPolicy`, `ContentSecurityPolicyExemptPaths` |
+| `Cookie`, `Claims` | Cookie defaults; claim types read by `ICurrentUserService` |
+| `IronNet:Behaviors:*` | `RateLimit`, `BruteForce`, `Pagination` (`MaxPageSize` 100), `Performance` (`SlowRequestThresholdMs` 500) |
+
+Secrets belong in environment variables or a secret store
+(`IronNet__Services__Jwt__Secret=...`), not in `appsettings.json`.
+
+## Language keys
+
+Messages are translated through `ILocalizationService`; the keys IronNet uses are listed in
+[CHANGELOG.md](CHANGELOG.md) (upgrade notes) and in the Web API template's `lang/*.json`.
+
+## Development
+
+```bash
+dotnet build IronNet.sln
+dotnet test IronNet.Tests
+```
+
+Package versions are managed centrally in `Directory.Packages.props`; shared project settings
+are in `Directory.Build.props`.

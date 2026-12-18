@@ -5,67 +5,132 @@ using Microsoft.EntityFrameworkCore.Query;
 
 namespace IronNet.Core.Interfaces;
 
+/// <summary>
+/// Generic data access for one entity type. Soft-deleted rows are hidden by
+/// the entity's global query filter unless <c>withDeleted</c> is true.
+/// Nothing is written to the database until IUnitOfWork.SaveChangesAsync
+/// (TransactionBehavior calls it for commands).
+/// </summary>
 public interface IAsyncRepository<TEntity, TId> where TEntity : Entity<TId> where TId : notnull
 {
     public Task<bool> AnyAsync(
         bool withDeleted = false,
-        bool enableTracking = true, 
-        Expression<Func<TEntity, bool>>? predicate = null,
-        CancellationToken cancellationToken = default
-    );
-    
-    public Task<int> CountAsync(
-        bool withDeleted = false,
-        bool enableTracking = true, 
+        bool enableTracking = true,
         Expression<Func<TEntity, bool>>? predicate = null,
         CancellationToken cancellationToken = default
     );
 
-    public Task<TEntity?> GetByIdAsync(
-        TId id, 
+    public Task<int> CountAsync(
         bool withDeleted = false,
-        bool enableTracking = false,
-        Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null, 
+        bool enableTracking = true,
+        Expression<Func<TEntity, bool>>? predicate = null,
         CancellationToken cancellationToken = default
     );
-    
+
+    /// <summary>
+    /// Loads one entity by id. Tracked by default, so changes made to the
+    /// returned entity are saved by the next SaveChanges; pass
+    /// <c>enableTracking: false</c> for read-only use.
+    /// </summary>
+    public Task<TEntity?> GetByIdAsync(
+        TId id,
+        bool withDeleted = false,
+        bool enableTracking = true,
+        Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null,
+        CancellationToken cancellationToken = default
+    );
+
     public Task<TEntity?> GetSingleAsync(
         bool withDeleted = false,
         bool enableTracking = false,
         Expression<Func<TEntity, bool>>? predicate = null,
-        Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null, 
+        Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null,
         CancellationToken cancellationToken = default
     );
-    
+
     public Task<IEnumerable<TEntity>> GetAllAsync(
         bool withDeleted = false,
         bool enableTracking = false,
         Expression<Func<TEntity, bool>>? predicate = null,
         Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>>? orderBy = null,
-        Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null, 
+        Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null,
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>
+    /// Same as <see cref="GetAllAsync"/> but returns only the columns the
+    /// <paramref name="selector"/> reads (SQL SELECT of those columns), e.g.
+    /// <c>x => new ProductListItem(x.Id, x.Name)</c>. Use it for lists and
+    /// lookups: whole entities with every column are not loaded. Results are
+    /// never tracked.
+    /// </summary>
+    public Task<List<TResult>> GetAllAsync<TResult>(
+        Expression<Func<TEntity, TResult>> selector,
+        bool withDeleted = false,
+        Expression<Func<TEntity, bool>>? predicate = null,
+        Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>>? orderBy = null,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// One page of entities. Without <paramref name="orderBy"/> the rows are
+    /// ordered by CreatedAt descending, then Id, so a page never shows
+    /// different rows on two calls (SQL gives no order otherwise).
+    /// </summary>
     public Task<Paginate<TEntity, TId>> PaginateAsync(
-        int page, 
+        int page,
         int size,
         bool withDeleted = false,
         bool enableTracking = false,
         Expression<Func<TEntity, bool>>? predicate = null,
         Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>>? orderBy = null,
-        Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null, 
+        Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null,
         CancellationToken cancellationToken = default
     );
-    
+
+    /// <summary>
+    /// One page projected through <paramref name="selector"/> (only the
+    /// selected columns are read). Same default ordering as
+    /// <see cref="PaginateAsync"/>.
+    /// </summary>
+    public Task<PaginateResponse<TResult>> PaginateAsync<TResult>(
+        int page,
+        int size,
+        Expression<Func<TEntity, TResult>> selector,
+        bool withDeleted = false,
+        Expression<Func<TEntity, bool>>? predicate = null,
+        Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>>? orderBy = null,
+        CancellationToken cancellationToken = default
+    );
+
     public Task<TEntity> AddAsync(TEntity entity, CancellationToken cancellationToken = default);
     public Task<IEnumerable<TEntity>> AddRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default);
-    
+
     public Task<TEntity> UpdateAsync(TEntity entity, CancellationToken cancellationToken = default);
     public Task<IEnumerable<TEntity>> UpdateRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default);
-    
+
     public Task<TEntity> DeleteAsync(TEntity entity, bool isPermanent = false, CancellationToken cancellationToken = default);
     public Task<IEnumerable<TEntity>> DeleteRangeAsync(IEnumerable<TEntity> entities, bool isPermanent = false, CancellationToken cancellationToken = default);
-    
+
     public Task<TEntity> RestoreAsync(TEntity entity, CancellationToken cancellationToken = default);
     public Task<IEnumerable<TEntity>> RestoreRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Soft-deletes every row matching <paramref name="predicate"/> with a
+    /// single UPDATE statement, without loading the rows. Runs immediately
+    /// (not deferred to SaveChanges) but joins the current transaction, so
+    /// inside a command it is still rolled back on failure. Change tracking,
+    /// interceptors and [CacheRemove] keys based on single ids do not see
+    /// these rows.
+    /// </summary>
+    /// <returns>The number of rows updated.</returns>
+    public Task<int> BulkSoftDeleteAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Permanently deletes every row matching <paramref name="predicate"/>
+    /// with a single DELETE statement (soft-deleted rows included), without
+    /// loading them. Same immediacy rules as <see cref="BulkSoftDeleteAsync"/>.
+    /// </summary>
+    /// <returns>The number of rows deleted.</returns>
+    public Task<int> BulkDeleteAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default);
 }

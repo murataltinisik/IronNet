@@ -20,6 +20,9 @@ public interface IStorageService
     /// The name to save the file as (without extension), typically a
     /// generated unique name to avoid collisions with existing files.
     /// </param>
+    /// <param name="subFolder">
+    /// Optional folder under the storage root (one level, sanitized), e.g. "avatars".
+    /// </param>
     /// <param name="cancellationToken">A token to cancel the save operation.</param>
     /// <returns>
     /// A <see cref="FileResult"/> containing metadata about the saved file,

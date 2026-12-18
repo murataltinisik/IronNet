@@ -2,74 +2,140 @@ using System.Security.Cryptography;
 using System.Text;
 using IronNet.Core.Interfaces;
 using Konscious.Security.Cryptography;
+using Microsoft.Extensions.Options;
 
 namespace IronNet.Security.Hashing;
 
 /// <summary>
-/// Provides secure password hashing and verification using Argon2id,
-/// the Password Hashing Competition's winning algorithm and OWASP's
-/// current recommended choice. Argon2id is memory-hard, making it
-/// significantly more resistant to GPU/ASIC-accelerated brute-force
-/// attacks than traditional algorithms like BCrypt or PBKDF2.
+/// Argon2id password hashing.
+/// <para>
+/// New hashes use the standard PHC string format,
+/// <c>$argon2id$v=19$m=65536,t=4,p=4$&lt;salt&gt;$&lt;hash&gt;</c>, so the
+/// parameters travel with the hash and can be raised over time. Hashes from
+/// earlier versions (Base64 of salt|hash, m=64MB t=4 p=8) still verify and
+/// are reported by <see cref="NeedsRehash"/>.
+/// </para>
 /// </summary>
 public class HashService : IHashService
 {
-    // Degree of parallelism (number of threads). Higher values increase
-    // resistance to parallel attacks but also increase CPU usage.
-    private const int DegreeOfParallelism = 8;
-
-    // Memory cost in KB. This is Argon2's defining feature — a higher
-    // value makes GPU/ASIC attacks dramatically more expensive since
-    // those architectures have limited fast memory per core.
-    private const int MemorySize = 65536; // 64 MB
-
-    // Number of iterations over the memory. Higher values increase
-    // computation time, further slowing down brute-force attempts.
-    private const int Iterations = 4;
-
     private const int SaltSize = 16;
     private const int HashSize = 32;
+
+    private const int LegacyMemorySize = 65536;
+    private const int LegacyIterations = 4;
+    private const int LegacyParallelism = 8;
+
+    private readonly HashingOptions _options;
+    private readonly SemaphoreSlim _concurrency;
+
+    public HashService() : this(Microsoft.Extensions.Options.Options.Create(new HashingOptions())) { }
+
+    public HashService(IOptions<HashingOptions> options)
+    {
+        _options = options.Value;
+        int slots = _options.MaxConcurrentHashes > 0 ? _options.MaxConcurrentHashes : Environment.ProcessorCount;
+        _concurrency = new SemaphoreSlim(slots, slots);
+    }
 
     public string Hash(string value)
     {
         byte[] salt = RandomNumberGenerator.GetBytes(SaltSize);
-        byte[] hash = ComputeHash(value, salt);
+        byte[] hash = ComputeHash(value, salt, _options.MemorySizeKb, _options.Iterations, _options.DegreeOfParallelism);
 
-        // Store salt + hash together so Verify can later extract both
-        // without needing separate storage.
-        byte[] result = new byte[SaltSize + HashSize];
-        Buffer.BlockCopy(salt, 0, result, 0, SaltSize);
-        Buffer.BlockCopy(hash, 0, result, SaltSize, HashSize);
-
-        return Convert.ToBase64String(result);
+        return $"$argon2id$v=19$m={_options.MemorySizeKb},t={_options.Iterations},p={_options.DegreeOfParallelism}" +
+               $"${ToPhcBase64(salt)}${ToPhcBase64(hash)}";
     }
 
+    /// <summary>Returns false (never throws) for a malformed stored hash.</summary>
     public bool Verify(string value, string hash)
     {
-        byte[] fullHash = Convert.FromBase64String(hash);
+        if (!TryParse(hash, out var parsed)) return false;
 
-        byte[] salt = new byte[SaltSize];
-        Buffer.BlockCopy(fullHash, 0, salt, 0, SaltSize);
-
-        byte[] storedHash = new byte[HashSize];
-        Buffer.BlockCopy(fullHash, SaltSize, storedHash, 0, HashSize);
-
-        byte[] computedHash = ComputeHash(value, salt);
-
-        // Constant-time comparison prevents timing attacks.
-        return CryptographicOperations.FixedTimeEquals(storedHash, computedHash);
+        byte[] computed = ComputeHash(value, parsed.Salt, parsed.Memory, parsed.Iterations, parsed.Parallelism, parsed.Hash.Length);
+        return CryptographicOperations.FixedTimeEquals(parsed.Hash, computed);
     }
 
-    private static byte[] ComputeHash(string value, byte[] salt)
+    public bool NeedsRehash(string hash)
     {
-        using var argon2 = new Argon2id(Encoding.UTF8.GetBytes(value))
-        {
-            Salt = salt,
-            DegreeOfParallelism = DegreeOfParallelism,
-            MemorySize = MemorySize,
-            Iterations = Iterations
-        };
+        if (!hash.StartsWith("$argon2id$", StringComparison.Ordinal)) return true;
+        if (!TryParse(hash, out var parsed)) return true;
 
-        return argon2.GetBytes(HashSize);
+        return parsed.Memory < _options.MemorySizeKb
+               || parsed.Iterations < _options.Iterations
+               || parsed.Parallelism != _options.DegreeOfParallelism;
     }
+
+    private byte[] ComputeHash(string value, byte[] salt, int memory, int iterations, int parallelism, int length = HashSize)
+    {
+        _concurrency.Wait();
+        try
+        {
+            using var argon2 = new Argon2id(Encoding.UTF8.GetBytes(value))
+            {
+                Salt = salt,
+                DegreeOfParallelism = parallelism,
+                MemorySize = memory,
+                Iterations = iterations
+            };
+
+            return argon2.GetBytes(length);
+        }
+        finally
+        {
+            _concurrency.Release();
+        }
+    }
+
+    private readonly record struct ParsedHash(byte[] Salt, byte[] Hash, int Memory, int Iterations, int Parallelism);
+
+    private static bool TryParse(string stored, out ParsedHash parsed)
+    {
+        parsed = default;
+        if (string.IsNullOrEmpty(stored)) return false;
+
+        try
+        {
+            if (!stored.StartsWith('$'))
+            {
+                // Legacy: Base64(salt[16] | hash[32]) with fixed parameters.
+                byte[] full = Convert.FromBase64String(stored);
+                if (full.Length != SaltSize + HashSize) return false;
+
+                parsed = new ParsedHash(full[..SaltSize], full[SaltSize..], LegacyMemorySize, LegacyIterations, LegacyParallelism);
+                return true;
+            }
+
+            // $argon2id$v=19$m=..,t=..,p=..$salt$hash
+            string[] parts = stored.Split('$');
+            if (parts.Length != 6 || parts[1] != "argon2id") return false;
+
+            int memory = 0, iterations = 0, parallelism = 0;
+            foreach (string pair in parts[3].Split(','))
+            {
+                string[] kv = pair.Split('=');
+                if (kv.Length != 2 || !int.TryParse(kv[1], out int number)) return false;
+                switch (kv[0])
+                {
+                    case "m": memory = number; break;
+                    case "t": iterations = number; break;
+                    case "p": parallelism = number; break;
+                }
+            }
+
+            if (memory <= 0 || iterations <= 0 || parallelism <= 0) return false;
+
+            parsed = new ParsedHash(FromPhcBase64(parts[4]), FromPhcBase64(parts[5]), memory, iterations, parallelism);
+            return parsed.Hash.Length > 0;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
+    // PHC strings use Base64 without padding.
+    private static string ToPhcBase64(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=');
+
+    private static byte[] FromPhcBase64(string value)
+        => Convert.FromBase64String(value.PadRight(value.Length + (4 - value.Length % 4) % 4, '='));
 }

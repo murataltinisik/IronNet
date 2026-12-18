@@ -1,21 +1,19 @@
 using IronNet.Core.Interfaces;
+using IronNet.Web.Options;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
 
 namespace IronNet.Web.Cookie;
 
-/// <summary>
-/// Provides cookie read/write access backed by the current HTTP context,
-/// via <see cref="IHttpContextAccessor"/>. Must be used within an active
-/// HTTP request — calling any member outside a request pipeline (e.g. in
-/// a background job) will throw.
-/// </summary>
 public class CookieService : ICookieService
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly CookieSettings _settings;
 
-    public CookieService(IHttpContextAccessor httpContextAccessor)
+    public CookieService(IHttpContextAccessor httpContextAccessor, IOptions<CookieSettings> settings)
     {
         _httpContextAccessor = httpContextAccessor;
+        _settings = settings.Value;
     }
 
     private HttpContext Context =>
@@ -34,6 +32,7 @@ public class CookieService : ICookieService
         if (expiration.HasValue)
         {
             options.Expires = DateTimeOffset.UtcNow.Add(expiration.Value);
+            options.MaxAge = expiration.Value;
         }
 
         Context.Response.Cookies.Append(key, value, options);
@@ -41,9 +40,8 @@ public class CookieService : ICookieService
 
     public void Remove(string key)
     {
-        // A deletion must carry the same attributes as the original cookie.
-        // Browsers reject a Set-Cookie for a __Secure- prefixed name that
-        // lacks the Secure flag, so a bare Delete(key) would silently fail.
+        // Path and Domain must match the ones the cookie was written with,
+        // otherwise the browser keeps the original cookie.
         Context.Response.Cookies.Delete(key, BuildOptions());
     }
 
@@ -52,20 +50,12 @@ public class CookieService : ICookieService
         return Context.Request.Cookies.ContainsKey(key);
     }
 
-    // Shared by Set and Remove, so writing and deleting can never drift apart.
-    private static CookieOptions BuildOptions() => new()
+    private CookieOptions BuildOptions() => new()
     {
-        // HttpOnly prevents client-side JavaScript from accessing the
-        // cookie, mitigating XSS-based cookie theft.
-        HttpOnly = true,
-
-        // Secure ensures the cookie is only sent over HTTPS connections.
-        Secure = true,
-
-        // Lax SameSite policy mitigates CSRF attacks by restricting
-        // cross-site cookie transmission.
-        SameSite = SameSiteMode.Lax,
-
-        Path = "/"
+        HttpOnly = _settings.HttpOnly,
+        Secure = _settings.Secure,
+        SameSite = _settings.SameSite,
+        Path = _settings.Path,
+        Domain = _settings.Domain
     };
 }

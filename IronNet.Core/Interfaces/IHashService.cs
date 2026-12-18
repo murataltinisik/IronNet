@@ -29,4 +29,13 @@ public interface IHashService
     /// <param name="hash">The previously stored hash, as returned by <see cref="Hash"/>.</param>
     /// <returns><c>true</c> if the value matches the hash; otherwise, <c>false</c>.</returns>
     public bool Verify(string value, string hash);
+
+    /// <summary>
+    /// Whether a stored hash was produced with older/weaker parameters than
+    /// the current configuration (or in a legacy format). After a successful
+    /// login, call it and, when true, store <see cref="Hash"/> of the password
+    /// the user just typed; hashes are upgraded gradually without forcing a
+    /// password reset. The default body returns false.
+    /// </summary>
+    public bool NeedsRehash(string hash) => false;
 }

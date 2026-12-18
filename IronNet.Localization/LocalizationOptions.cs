@@ -1,19 +1,16 @@
 namespace IronNet.Localization;
 
-/// <summary>
-/// Configuration options for <see cref="LocalizationService"/>, bound
-/// from the consuming application's configuration (e.g. appsettings.json).
-/// </summary>
+/// <summary>Bound from "IronNet:Services:Localization".</summary>
 public class LocalizationOptions
 {
     /// <summary>
-    /// The directory containing language JSON files (e.g. "tr.json", "en.json").
+    /// Folder holding one "{language}.json" file per language (nested
+    /// objects become dotted keys: { "Exceptions": { "X": "..." } } → "Exceptions.X").
+    /// A relative path is resolved against the working directory first and the
+    /// application's base directory second.
     /// </summary>
     public string LanguageFilesPath { get; set; } = "lang";
 
-    /// <summary>
-    /// The language code to fall back to when no language is explicitly
-    /// specified, or when a key is missing from the requested language.
-    /// </summary>
+    /// <summary>Used when the request asks for nothing supported, and as the fallback for missing keys.</summary>
     public string DefaultLanguage { get; set; } = "en";
 }

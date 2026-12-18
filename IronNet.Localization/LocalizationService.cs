@@ -1,111 +1,141 @@
-using System.Collections.Concurrent;
+using System.Collections.Frozen;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using IronNet.Core.Interfaces;
 using Microsoft.Extensions.Options;
 
 namespace IronNet.Localization;
 
 /// <summary>
-/// Provides key-based translation lookup backed by per-language JSON
-/// files (e.g. "tr.json", "en.json") loaded from a configured directory.
-/// Files are loaded once and cached in memory for the lifetime of the
-/// application.
+/// JSON file based translations. The set of languages is fixed at startup
+/// from the files that exist, so a language code coming from a request
+/// (Accept-Language) can only ever select one of those files: it is never
+/// used to build a file path, and unknown codes do not allocate anything.
 /// </summary>
-public class LocalizationService : ILocalizationService
+public partial class LocalizationService : ILocalizationService
 {
     private readonly string _defaultLanguage;
-
-    // Caches each language's key-value pairs after first load, avoiding
-    // repeated disk reads and JSON parsing on every translation lookup.
-    private readonly ConcurrentDictionary<string, Dictionary<string, string>> _cache = new();
-
-    private readonly string _languageFilesPath;
-
-    // AsyncLocal ensures each request (and its async call chain) sees its
-    // own value, even though LocalizationService itself is registered as
-    // a Singleton — a plain field here would leak one request's language
-    // into every other concurrent request.
+    private readonly FrozenDictionary<string, Lazy<FrozenDictionary<string, string>>> _languages;
     private static readonly AsyncLocal<string?> _currentLocale = new();
-    
+
     public LocalizationService(IOptions<LocalizationOptions> options)
     {
-        _languageFilesPath = options.Value.LanguageFilesPath;
-        _defaultLanguage = options.Value.DefaultLanguage;
+        _defaultLanguage = Normalize(options.Value.DefaultLanguage) ?? "en";
+
+        string? directory = ResolveDirectory(options.Value.LanguageFilesPath);
+        var languages = new Dictionary<string, Lazy<FrozenDictionary<string, string>>>(StringComparer.OrdinalIgnoreCase);
+
+        if (directory is not null)
+        {
+            foreach (string file in Directory.EnumerateFiles(directory, "*.json"))
+            {
+                string? code = Normalize(Path.GetFileNameWithoutExtension(file));
+                if (code is null) continue;
+
+                // Lazy: a language's file is parsed the first time it is used.
+                languages[code] = new Lazy<FrozenDictionary<string, string>>(() => Load(file));
+            }
+        }
+
+        _languages = languages.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
     }
-    
+
     public string CurrentLocale => _currentLocale.Value ?? _defaultLanguage;
 
-    public void SetLocale(string language) => _currentLocale.Value = language;
+    /// <summary>All languages that have a translation file.</summary>
+    public IReadOnlyCollection<string> SupportedLanguages => _languages.Keys;
+
+    public bool IsSupported(string language)
+        => Normalize(language) is { } code && _languages.ContainsKey(code);
+
+    /// <summary>Unsupported or malformed codes fall back to the default language.</summary>
+    public void SetLocale(string language)
+        => _currentLocale.Value = IsSupported(language) ? Normalize(language) : _defaultLanguage;
 
     public string Translate(string key, string language, params object[] args)
     {
-        var translations = LoadLanguage(language);
+        string? template = Lookup(Normalize(language) ?? _defaultLanguage, key)
+                           ?? Lookup(_defaultLanguage, key);
 
-        // Fall back to the default language if the key is missing from
-        // the requested language's file (e.g. an untranslated new key).
-        if (!translations.TryGetValue(key, out var template) && language != _defaultLanguage)
+        if (template is null) return key;
+        if (args.Length == 0) return template;
+
+        try
         {
-            translations = LoadLanguage(_defaultLanguage);
-            translations.TryGetValue(key, out template);
+            return string.Format(template, args);
         }
-
-        // If still not found in any language, return the key itself so
-        // the caller sees something meaningful rather than a blank string.
-        if (template is null)
+        catch (FormatException)
         {
-            return key;
+            // A translator broke a placeholder ("{0" or "{1}" with one argument):
+            // show the unformatted text rather than turning the response into a 500.
+            return template;
         }
-
-        return args.Length > 0 ? string.Format(template, args) : template;
     }
 
     public string Translate(string key, params object[] args)
     {
-        // Without an explicit language, use the configured default.
-        // A future enhancement could resolve this from the current
-        // request's culture instead.
         return Translate(key, CurrentLocale, args);
     }
 
-    private Dictionary<string, string> LoadLanguage(string language)
+    private string? Lookup(string language, string key)
+        => _languages.TryGetValue(language, out var translations)
+           && translations.Value.TryGetValue(key, out var value)
+            ? value
+            : null;
+
+    private static FrozenDictionary<string, string> Load(string filePath)
     {
-        return _cache.GetOrAdd(language, lang =>
+        using var document = JsonDocument.Parse(File.ReadAllText(filePath), new JsonDocumentOptions
         {
-            string filePath = Path.Combine(_languageFilesPath, $"{lang}.json");
-
-            if (!File.Exists(filePath))
-                return new Dictionary<string, string>();
-
-            string json = File.ReadAllText(filePath);
-            using var document = JsonDocument.Parse(json);
-
-            var flattened = new Dictionary<string, string>();
-            Flatten(document.RootElement, prefix: string.Empty, flattened);
-
-            return flattened;
+            CommentHandling = JsonCommentHandling.Skip,
+            AllowTrailingCommas = true
         });
+
+        var flattened = new Dictionary<string, string>();
+        Flatten(document.RootElement, prefix: string.Empty, flattened);
+        return flattened.ToFrozenDictionary();
     }
-    
-    /// <summary>
-    /// Recursively flattens a nested JSON object into a single-level
-    /// dictionary, joining nested keys with a dot (e.g. "Messages.User"),
-    /// allowing translation keys to mirror the JSON file's structure.
-    /// </summary>
+
     private static void Flatten(JsonElement element, string prefix, Dictionary<string, string> result)
     {
         foreach (var property in element.EnumerateObject())
         {
             string key = string.IsNullOrEmpty(prefix) ? property.Name : $"{prefix}.{property.Name}";
 
-            if (property.Value.ValueKind == JsonValueKind.Object)
+            switch (property.Value.ValueKind)
             {
-                // Recurse into nested objects, building up the dotted key path
-                Flatten(property.Value, key, result);
-            }
-            else
-            {
-                result[key] = property.Value.GetString() ?? string.Empty;
+                case JsonValueKind.Object:
+                    Flatten(property.Value, key, result);
+                    break;
+                case JsonValueKind.String:
+                    result[key] = property.Value.GetString() ?? string.Empty;
+                    break;
+                case JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False:
+                    // GetString() throws for these; keep their literal text.
+                    result[key] = property.Value.GetRawText();
+                    break;
+                // Arrays and nulls carry no translatable text.
             }
         }
     }
+
+    private static string? ResolveDirectory(string path)
+    {
+        if (Path.IsPathRooted(path)) return Directory.Exists(path) ? path : null;
+
+        string fromWorkingDirectory = Path.GetFullPath(path);
+        if (Directory.Exists(fromWorkingDirectory)) return fromWorkingDirectory;
+
+        string fromBaseDirectory = Path.Combine(AppContext.BaseDirectory, path);
+        return Directory.Exists(fromBaseDirectory) ? fromBaseDirectory : null;
+    }
+
+    /// <summary>"tr", "en-US", "zh-Hans" → lower-case code; anything else (paths, scripts, garbage) → null.</summary>
+    private static string? Normalize(string? language)
+        => !string.IsNullOrWhiteSpace(language) && LanguageCode().IsMatch(language.Trim())
+            ? language.Trim().ToLowerInvariant()
+            : null;
+
+    [GeneratedRegex("^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})?$")]
+    private static partial Regex LanguageCode();
 }

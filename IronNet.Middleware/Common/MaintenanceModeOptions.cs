@@ -1,16 +1,24 @@
 namespace IronNet.Middleware.Common;
 
-/// <summary>
-/// Configuration for MaintenanceModeMiddleware, specifying which roles
-/// (if any) are exempt from maintenance mode — typically administrators
-/// who need to remain able to disable it once enabled.
-/// </summary>
+/// <summary>Bound from "IronNet:Services:MaintenanceMode".</summary>
 public class MaintenanceModeOptions
 {
     /// <summary>
-    /// Roles exempt from maintenance mode. An authenticated user holding
-    /// any of these roles bypasses the 503 response entirely. Empty by
-    /// default, meaning no one is exempt unless explicitly configured.
+    /// Roles that keep using the API during maintenance (e.g. SUPER_ADMIN).
+    /// Works only when UseAuthentication runs before UseIronNetMaintenanceMode.
     /// </summary>
     public string[] ExemptRoles { get; set; } = [];
+
+    /// <summary>
+    /// Path prefixes that stay available (health checks, the login endpoint
+    /// admins need to obtain a token), e.g. ["/health", "/api/auth/login"].
+    /// </summary>
+    public string[] ExemptPaths { get; set; } = ["/health"];
+
+    /// <summary>
+    /// How long each server instance keeps the maintenance status in memory
+    /// before asking the cache again. Avoids one Redis round-trip per request;
+    /// switching maintenance on/off takes effect within this many seconds.
+    /// </summary>
+    public int StatusCacheSeconds { get; set; } = 5;
 }

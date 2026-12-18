@@ -1,0 +1,40 @@
+<Project>
+
+    <!--
+      Settings shared by every project in the solution. Keeping them here means a
+      new IronNet.* project only has to declare its own references, and the target
+      framework / package metadata can never drift between projects.
+    -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <LangVersion>latest</LangVersion>
+
+        <!-- One version for the whole framework: the packages are released together. -->
+        <Version>1.1.0</Version>
+        <Authors>murataltinisik</Authors>
+        <Company>IronNet</Company>
+        <Product>IronNet</Product>
+        <Description>IronNet: a MediatR based application framework for ASP.NET Core Web APIs (pipeline behaviors, data access, caching, security, middleware).</Description>
+        <PackageTags>ironnet;aspnetcore;mediatr;cqrs;efcore;redis</PackageTags>
+        <RepositoryUrl>https://github.com/murataltinisik/IronNet</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+
+        <!-- XML docs ship inside the packages so IntelliSense shows the comments. -->
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <!-- CS1591: not every public member has an XML comment yet. -->
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
+    </PropertyGroup>
+
+    <!-- Tests may exercise internal helpers (parsers, matchers) directly. -->
+    <ItemGroup>
+        <InternalsVisibleTo Include="IronNet.Tests" />
+    </ItemGroup>
+
+    <ItemGroup Condition="'$(IsPackable)' != 'false'">
+        <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="\" Visible="false" />
+    </ItemGroup>
+
+</Project>

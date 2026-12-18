@@ -47,13 +47,17 @@ public class RequireRecaptchaBehavior<TRequest, TResponse> : IPipelineBehavior<T
         // Ask Google whether the token is genuine and how human the client looked.
         var result = await _recaptchaService.VerifyAsync(recaptchaRequest.RecaptchaToken, cancellationToken);
 
-        // All three must hold:
+        // All of these must hold:
         // - IsSuccess: the token is genuine, unexpired, and hasn't been used before.
-        // - Action: the token was generated for this endpoint, so a token
-        //   issued on one page (e.g. "login") can't be replayed against
-        //   another (e.g. "register").
+        // - Action: when the attribute names one, the token was generated
+        //   for this endpoint, so a token issued on one page (e.g. "login")
+        //   can't be replayed against another (e.g. "register").
         // - Score: the client looked human enough for this endpoint's threshold.
+        bool actionMatches = string.IsNullOrEmpty(attribute.Action)
+                             || string.Equals(result.Action, attribute.Action, StringComparison.Ordinal);
+
         bool isValid = result.IsSuccess
+                       && actionMatches
                        && result.Score >= attribute.MinimumScore;
 
         // Deliberately one generic message for every failure reason, so a

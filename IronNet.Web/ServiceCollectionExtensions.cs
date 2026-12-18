@@ -2,37 +2,45 @@ using IronNet.Core.Interfaces;
 using IronNet.Web.Cookie;
 using IronNet.Web.Header;
 using IronNet.Web.Ip;
+using IronNet.Web.Options;
 using IronNet.Web.User;
 using IronNet.Web.UserAgent;
-using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace IronNet.Web;
 
-/// <summary>
-/// Provides extension methods for registering IronNet's web-context-dependent
-/// services (e.g. cookies) with the dependency injection container. These
-/// services require an active HTTP request and are only usable within a
-/// web application pipeline.
-/// </summary>
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="CookieService"/> along with the
-    /// <see cref="IHttpContextAccessor"/> it depends on to access the
-    /// current request/response.
+    /// Registers the HTTP-context services (IP, cookies, headers, user agent,
+    /// current user, API key context) with default options.
     /// </summary>
     public static void AddIronNetWeb(this IServiceCollection services)
     {
-        // Required for accessing the current HttpContext outside of a
-        // controller (e.g. from a service constructor). Safe to call
-        // multiple times — internally registered only once.
         services.AddHttpContextAccessor();
+        services.AddOptions<ForwardedHeadersTrust>();
+        services.AddOptions<CookieSettings>();
+        services.AddOptions<CurrentUserClaims>();
 
         services.AddScoped<IIpService, IpService>();
         services.AddScoped<ICookieService, CookieService>();
         services.AddScoped<IUserAgentService, UserAgentService>();
         services.AddScoped<IHttpHeaderService, HttpHeaderService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
+        services.AddScoped<IApiKeyContext, ApiKeyContext>();
+    }
+
+    /// <summary>
+    /// Same as <see cref="AddIronNetWeb(IServiceCollection)"/>, and binds the
+    /// options from configuration: "IronNet:Services:Proxy" (trusted proxies),
+    /// "IronNet:Services:Cookie" and "IronNet:Services:Claims".
+    /// </summary>
+    public static void AddIronNetWeb(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddIronNetWeb();
+        services.Configure<ForwardedHeadersTrust>(configuration.GetSection("IronNet:Services:Proxy"));
+        services.Configure<CookieSettings>(configuration.GetSection("IronNet:Services:Cookie"));
+        services.Configure<CurrentUserClaims>(configuration.GetSection("IronNet:Services:Claims"));
     }
 }

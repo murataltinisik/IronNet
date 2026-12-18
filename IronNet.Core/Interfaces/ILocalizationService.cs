@@ -41,4 +41,12 @@ public interface ILocalizationService
     /// (resolved from context, e.g. Accept-Language header or user preference).
     /// </summary>
     string Translate(string key, params object[] args);
+
+    /// <summary>
+    /// Whether a translation file exists for the language (e.g. "tr", "en").
+    /// RequestLocalizationMiddleware uses it to pick the first supported
+    /// language from Accept-Language instead of trusting the header.
+    /// The default body accepts everything, for older implementations.
+    /// </summary>
+    bool IsSupported(string language) => true;
 }

@@ -1,26 +1,38 @@
 namespace IronNet.Storage;
 
-/// <summary>
-/// Configuration options for <see cref="StorageService"/>, bound from
-/// the consuming application's configuration (e.g. appsettings.json).
-/// </summary>
+/// <summary>Bound from "IronNet:Services:Storage".</summary>
 public class StorageOptions
 {
-    /// <summary>
-    /// The root directory on disk where all files are saved. Can be
-    /// absolute (e.g. "/var/app/uploads") or relative to the application's
-    /// working directory (e.g. "wwwroot/uploads"). Subfolders passed to
-    /// <see cref="StorageService.SaveAsync"/> are created underneath this path.
-    /// </summary>
+    /// <summary>Root folder for every stored file. Nothing outside it can be read, written or deleted.</summary>
     public string RootPath { get; set; } = "wwwroot/uploads";
-    
+
     /// <summary>
-    /// When <c>true</c>, files are saved with their real extension
-    /// (e.g. "file.pdf"). When <c>false</c>, the extension separator
-    /// is replaced with a non-standard delimiter (e.g. "file__pdf"),
-    /// preventing the file system or a web server from recognizing and
-    /// directly executing/serving the file by its true type — an extra
-    /// layer of defense against uploaded files being run as scripts.
+    /// true: files keep their extension ("a.png"). false: the extension is
+    /// masked ("a__png") so a file under a statically served folder is never
+    /// executed or rendered by the web server.
     /// </summary>
     public bool IsSaveWithExtension { get; set; } = true;
+
+    /// <summary>Largest accepted file in bytes; 0 = no limit. Default 10 MB.</summary>
+    public long MaxFileSizeBytes { get; set; } = 10 * 1024 * 1024;
+
+    /// <summary>
+    /// When not empty, only these extensions are accepted (without the dot,
+    /// case-insensitive), e.g. ["jpg", "png", "pdf"]. Prefer an allow-list
+    /// for every upload endpoint.
+    /// </summary>
+    public string[] AllowedExtensions { get; set; } = [];
+
+    /// <summary>
+    /// Always rejected, even when listed in AllowedExtensions: files a web
+    /// server or browser may execute (server scripts, executables, HTML/SVG
+    /// that run script in the site's origin). Replace the list in
+    /// configuration if one of them must really be accepted.
+    /// </summary>
+    public string[] BlockedExtensions { get; set; } =
+    [
+        "exe", "dll", "com", "bat", "cmd", "msi", "ps1", "sh", "cgi", "pl", "py",
+        "php", "phtml", "php3", "php4", "php5", "asp", "aspx", "ashx", "asmx", "axd", "cshtml", "jsp",
+        "html", "htm", "xhtml", "shtml", "svg", "js", "mjs", "hta", "config"
+    ];
 }

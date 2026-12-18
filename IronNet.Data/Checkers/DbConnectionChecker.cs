@@ -5,7 +5,7 @@ namespace IronNet.Data.Checkers;
 
 /// <summary>
 /// EF Core implementation of <see cref="IDbConnectionChecker"/>.
-/// Uses <see cref="DatabaseFacade.CanConnectAsync"/> to verify connectivity.
+/// Uses DatabaseFacade.CanConnectAsync to verify connectivity.
 /// </summary>
 public class DbConnectionChecker<TContext> : IDbConnectionChecker where TContext : DbContext
 {

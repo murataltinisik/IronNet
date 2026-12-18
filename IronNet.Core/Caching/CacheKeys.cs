@@ -1,17 +1,27 @@
 namespace IronNet.Core.Caching;
 
 /// <summary>
-/// Centralizes cache key naming conventions, so the format used to write
-/// a key (e.g. during login) and the format used to read it (e.g. in
-/// UserVerificationBehavior) can never drift apart. Declared as partial
-/// so consuming applications can extend it with their own project-specific
-/// key conventions in a separate file, without modifying the framework's
-/// own definitions.
+/// Cache keys shared between the framework and the application. Partial so an
+/// application can add its own keys to the same class.
 /// </summary>
 public static partial class CacheKeys
 {
     public static string User(Guid userId) => $"Users:{userId}";
-    public static string TokenKey(string refreshToken) => $"RefreshToken:{refreshToken}";
+
+    /// <summary>
+    /// Key of a stored refresh token. JwtService passes the SHA-256 hash of the
+    /// token here, never the token itself, so a Redis dump does not hand out
+    /// usable refresh tokens.
+    /// </summary>
+    public static string TokenKey(string refreshTokenHash) => $"RefreshToken:{refreshTokenHash}";
+
     public static string TokenFamilyKey(string familyId) => $"RefreshTokenFamily:{familyId}";
+
+    /// <summary>Set once a family is revoked; any token of that family is rejected afterwards.</summary>
+    public static string TokenFamilyRevokedKey(string familyId) => $"RefreshTokenFamily:{familyId}:revoked";
+
+    /// <summary>Single-use marker written atomically when a refresh token is rotated.</summary>
+    public static string TokenUsedKey(string refreshTokenHash) => $"RefreshToken:{refreshTokenHash}:used";
+
     public static string MaintenanceStatus => "Maintenance:status";
 }

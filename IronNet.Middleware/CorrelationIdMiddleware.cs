@@ -1,17 +1,16 @@
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http;
 
 namespace IronNet.Middleware;
 
 /// <summary>
-/// Assigns a unique correlation ID to every request, either reusing one
-/// supplied by the client (e.g. from an upstream service) via the
-/// X-Correlation-Id header, or generating a new one. The ID is echoed
-/// back in the response header and stored on HttpContext.Items so
-/// downstream code (e.g. RequestEnrichmentMiddleware) can attach it to
-/// log entries, allowing all logs from a single request to be traced
-/// together.
+/// Gives every request a correlation id (X-Correlation-Id), reusing the
+/// caller's when it is a sane value, and echoes it in the response. The id
+/// ends up in logs and error responses; a client-supplied value is accepted
+/// only if it is short and made of safe characters, so it cannot inject fake
+/// lines or markup into logs and alert mails.
 /// </summary>
-public class CorrelationIdMiddleware
+public partial class CorrelationIdMiddleware
 {
     public const string HeaderName = "X-Correlation-Id";
     public const string HttpContextItemKey = "CorrelationId";
@@ -25,8 +24,10 @@ public class CorrelationIdMiddleware
 
     public async Task InvokeAsync(HttpContext context)
     {
-        string correlationId = context.Request.Headers.TryGetValue(HeaderName, out var existing) && !string.IsNullOrWhiteSpace(existing)
-            ? existing.ToString()
+        string? incoming = context.Request.Headers[HeaderName].FirstOrDefault();
+
+        string correlationId = incoming is not null && SafeId().IsMatch(incoming)
+            ? incoming
             : Guid.NewGuid().ToString();
 
         context.Items[HttpContextItemKey] = correlationId;
@@ -34,4 +35,7 @@ public class CorrelationIdMiddleware
 
         await _next(context);
     }
+
+    [GeneratedRegex("^[A-Za-z0-9._-]{1,64}$")]
+    private static partial Regex SafeId();
 }

@@ -6,83 +6,136 @@ using Microsoft.Extensions.Options;
 namespace IronNet.Security.Encryption;
 
 /// <summary>
-/// Provides AES-CBC based symmetric encryption and decryption for
-/// protecting sensitive string data. The encryption key is derived
-/// from configuration supplied by the consuming application, and a
-/// fresh random IV is generated for every encryption operation.
+/// Symmetric encryption for values stored at rest (API secrets, TOTP
+/// secrets, connection strings…).
+/// <para>
+/// Format "v2:" + Base64(nonce[12] | tag[16] | ciphertext) using AES-256-GCM.
+/// GCM authenticates the data: a modified or truncated ciphertext fails to
+/// decrypt instead of producing attacker-controlled plaintext (the old
+/// AES-CBC format without a MAC allowed padding-oracle and bit-flipping
+/// attacks).
+/// </para>
+/// <para>
+/// Values written by earlier versions (no prefix, AES-CBC) are still
+/// decrypted, so existing data keeps working; they are rewritten in the new
+/// format the next time the application encrypts them.
+/// </para>
 /// </summary>
 public class EncryptionService : IEncryptionService
 {
-    // The derived 256-bit AES key, computed once at construction time
-    // and reused for every Encrypt/Decrypt call on this instance.
-    private readonly byte[] _key;
+    private const string VersionPrefix = "v2:";
+    private const int NonceSize = 12;
+    private const int TagSize = 16;
+
+    private readonly byte[][] _gcmKeys;
+    private readonly byte[][] _legacyKeys;
 
     public EncryptionService(IOptions<EncryptionOptions> options)
     {
         if (string.IsNullOrWhiteSpace(options.Value.Key))
             throw new InvalidOperationException("Encryption key is not configured.");
 
-        // Derive a fixed 256-bit key via SHA-256, so the consumer can supply
-        // a key of any length without worrying about AES's exact size requirement.
-        _key = SHA256.HashData(Encoding.UTF8.GetBytes(options.Value.Key));
+        string[] keys = [options.Value.Key, .. options.Value.PreviousKeys.Where(k => !string.IsNullOrWhiteSpace(k))];
+
+        _gcmKeys = keys.Select(DeriveKey).ToArray();
+        // The legacy format used SHA-256 of the configured string as the AES key.
+        _legacyKeys = keys.Select(k => SHA256.HashData(Encoding.UTF8.GetBytes(k))).ToArray();
     }
 
-    /// <summary>
-    /// Encrypts the given plain text using AES-CBC with a randomly
-    /// generated IV, returning a Base64 string containing the IV
-    /// followed by the ciphertext.
-    /// </summary>
     public string Encrypt(string plainText)
     {
-        using var aes = Aes.Create();
-        aes.Key = _key;
-
-        // A new random IV must be generated for every encryption call.
-        // Reusing an IV across multiple encryptions of the same key
-        // would leak information about the plaintext in CBC mode.
-        aes.GenerateIV();
-
-        using var encryptor = aes.CreateEncryptor();
         byte[] plainBytes = Encoding.UTF8.GetBytes(plainText);
-        byte[] cipherBytes = encryptor.TransformFinalBlock(plainBytes, 0, plainBytes.Length);
+        byte[] output = new byte[NonceSize + TagSize + plainBytes.Length];
 
-        // Prepend the IV to the ciphertext so Decrypt can retrieve it later.
-        // The IV itself is not secret, it just needs to travel alongside
-        // the ciphertext so the exact same value is used to decrypt it.
-        byte[] result = new byte[aes.IV.Length + cipherBytes.Length];
-        Buffer.BlockCopy(aes.IV, 0, result, 0, aes.IV.Length);
-        Buffer.BlockCopy(cipherBytes, 0, result, aes.IV.Length, cipherBytes.Length);
+        Span<byte> nonce = output.AsSpan(0, NonceSize);
+        Span<byte> tag = output.AsSpan(NonceSize, TagSize);
+        Span<byte> cipher = output.AsSpan(NonceSize + TagSize);
 
-        // Base64-encode the combined IV + ciphertext so the result is a
-        // safe, storable/transmittable string (e.g. for database columns, JSON, etc.).
-        return Convert.ToBase64String(result);
+        RandomNumberGenerator.Fill(nonce);
+
+        using var aes = new AesGcm(_gcmKeys[0], TagSize);
+        aes.Encrypt(nonce, plainBytes, cipher, tag);
+
+        return VersionPrefix + Convert.ToBase64String(output);
+    }
+
+    public string Decrypt(string cipherText)
+    {
+        if (cipherText.StartsWith(VersionPrefix, StringComparison.Ordinal))
+            return DecryptGcm(Convert.FromBase64String(cipherText[VersionPrefix.Length..]));
+
+        return DecryptLegacy(Convert.FromBase64String(cipherText));
+    }
+
+    private string DecryptGcm(byte[] data)
+    {
+        if (data.Length < NonceSize + TagSize)
+            throw new CryptographicException("The encrypted value is too short.");
+
+        ReadOnlySpan<byte> nonce = data.AsSpan(0, NonceSize);
+        ReadOnlySpan<byte> tag = data.AsSpan(NonceSize, TagSize);
+        ReadOnlySpan<byte> cipher = data.AsSpan(NonceSize + TagSize);
+        byte[] plain = new byte[cipher.Length];
+
+        // Current key first, then the rotated-out ones. A wrong key fails the
+        // tag check, so trying them in turn cannot yield wrong plaintext.
+        foreach (byte[] key in _gcmKeys)
+        {
+            try
+            {
+                using var aes = new AesGcm(key, TagSize);
+                aes.Decrypt(nonce, cipher, tag, plain);
+                return Encoding.UTF8.GetString(plain);
+            }
+            catch (AuthenticationTagMismatchException)
+            {
+            }
+        }
+
+        throw new CryptographicException("The value could not be decrypted with any configured key, or it was tampered with.");
+    }
+
+    private string DecryptLegacy(byte[] fullBytes)
+    {
+        foreach (byte[] key in _legacyKeys)
+        {
+            try
+            {
+                using var aes = Aes.Create();
+                aes.Key = key;
+
+                byte[] iv = fullBytes[..(aes.BlockSize / 8)];
+                byte[] cipherBytes = fullBytes[iv.Length..];
+                aes.IV = iv;
+
+                using var decryptor = aes.CreateDecryptor();
+                return Encoding.UTF8.GetString(decryptor.TransformFinalBlock(cipherBytes, 0, cipherBytes.Length));
+            }
+            catch (CryptographicException)
+            {
+            }
+        }
+
+        throw new CryptographicException("The value could not be decrypted with any configured key.");
     }
 
     /// <summary>
-    /// Decrypts a Base64 string previously produced by <see cref="Encrypt"/>,
-    /// extracting the prepended IV before decrypting the remaining ciphertext.
+    /// A Base64 string of exactly 32 bytes is used as-is. Anything else is a
+    /// passphrase: HKDF turns it into a 256-bit key, with a fixed context so
+    /// the same passphrase never yields the legacy CBC key.
     /// </summary>
-    public string Decrypt(string cipherText)
+    private static byte[] DeriveKey(string configured)
     {
-        byte[] fullBytes = Convert.FromBase64String(cipherText);
+        try
+        {
+            byte[] raw = Convert.FromBase64String(configured);
+            if (raw.Length == 32) return raw;
+        }
+        catch (FormatException)
+        {
+        }
 
-        using var aes = Aes.Create();
-        aes.Key = _key;
-
-        // The IV was prepended during encryption using a fixed length
-        // equal to the AES block size (16 bytes for a 128-bit block size).
-        byte[] iv = new byte[aes.BlockSize / 8];
-        byte[] cipherBytes = new byte[fullBytes.Length - iv.Length];
-
-        // Split the combined buffer back into its IV and ciphertext components.
-        Buffer.BlockCopy(fullBytes, 0, iv, 0, iv.Length);
-        Buffer.BlockCopy(fullBytes, iv.Length, cipherBytes, 0, cipherBytes.Length);
-
-        aes.IV = iv;
-
-        using var decryptor = aes.CreateDecryptor();
-        byte[] plainBytes = decryptor.TransformFinalBlock(cipherBytes, 0, cipherBytes.Length);
-
-        return Encoding.UTF8.GetString(plainBytes);
+        return HKDF.DeriveKey(HashAlgorithmName.SHA256, Encoding.UTF8.GetBytes(configured), 32,
+            salt: [], info: "IronNet.Encryption.v2"u8.ToArray());
     }
 }

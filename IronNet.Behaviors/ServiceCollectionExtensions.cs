@@ -1,0 +1,107 @@
+using IronNet.Behaviors.Options;
+using MediatR;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace IronNet.Behaviors;
+
+/// <summary>Application-specific behaviors that AddIronNetBehaviors slots into the framework order.</summary>
+public sealed class IronNetPipeline
+{
+    /// <summary>
+    /// Run before AuthorizationBehavior: authentication steps such as an API
+    /// key verifier (it must call IApiKeyContext.MarkAuthenticated).
+    /// </summary>
+    public List<Type> Authentication { get; } = [];
+
+    /// <summary>Run right after the user was verified (e.g. a session check).</summary>
+    public List<Type> AfterAuthentication { get; } = [];
+
+    /// <summary>Run after validation and caching, just outside the transaction.</summary>
+    public List<Type> BeforeTransaction { get; } = [];
+
+    /// <summary>
+    /// Add the framework's AuditLogBehavior (requires an IAuditLogWriter
+    /// registration). Named differently from the template's own AuditBehavior
+    /// so both can be referenced from one file.
+    /// </summary>
+    public bool UseAuditBehavior { get; set; }
+}
+
+public static class ServiceCollectionExtensions
+{
+    /// <summary>
+    /// Binds behavior options from "IronNet:Behaviors" (RateLimit, BruteForce,
+    /// Pagination, Performance). Without this call the defaults apply.
+    /// </summary>
+    public static IServiceCollection AddIronNetBehaviorOptions(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<RateLimitOptions>(configuration.GetSection("IronNet:Behaviors:RateLimit"));
+        services.Configure<BruteForceOptions>(configuration.GetSection("IronNet:Behaviors:BruteForce"));
+        services.Configure<PaginationOptions>(configuration.GetSection("IronNet:Behaviors:Pagination"));
+        services.Configure<PerformanceOptions>(configuration.GetSection("IronNet:Behaviors:Performance"));
+        return services;
+    }
+
+    /// <summary>
+    /// Registers every IronNet behavior in the order the framework is designed
+    /// for. The first registered runs outermost. Order matters for security
+    /// and correctness, which is why it is fixed here instead of copied into
+    /// each application:
+    /// <list type="number">
+    /// <item>Performance — measures everything below.</item>
+    /// <item>RateLimit — cheapest rejection, before any work.</item>
+    /// <item>BruteForceProtection — before reCAPTCHA so a locked account does not cost a Google call.</item>
+    /// <item>RequireRecaptcha — bots out before validation and database access.</item>
+    /// <item>pipeline.Authentication (e.g. API key verifier), then Authorization, UserVerification, pipeline.AfterAuthentication.</item>
+    /// <item>XssSanitization, SqlInjectionGuard, PaginationGuard, Validation — input is clean and valid from here on.</item>
+    /// <item>Idempotency, Caching — may answer without running the handler.</item>
+    /// <item>Audit, CacheRemove — outside the transaction: they act only after the commit.</item>
+    /// <item>pipeline.BeforeTransaction, then Transaction (innermost, wraps the handler).</item>
+    /// </list>
+    /// <example>
+    /// services.AddMediatR(cfg =>
+    /// {
+    ///     cfg.RegisterServicesFromAssembly(typeof(Program).Assembly);
+    ///     cfg.AddIronNetBehaviors(p =>
+    ///     {
+    ///         p.Authentication.Add(typeof(ApiKeyVerificationBehavior&lt;,&gt;));
+    ///         p.AfterAuthentication.Add(typeof(SessionBehavior&lt;,&gt;));
+    ///     });
+    /// });
+    /// </example>
+    /// </summary>
+    public static MediatRServiceConfiguration AddIronNetBehaviors(this MediatRServiceConfiguration config, Action<IronNetPipeline>? configure = null)
+    {
+        var pipeline = new IronNetPipeline();
+        configure?.Invoke(pipeline);
+
+        void Add(Type behavior) => config.AddOpenBehavior(behavior);
+
+        Add(typeof(PerformanceBehavior<,>));
+        Add(typeof(RateLimitBehavior<,>));
+        Add(typeof(BruteForceProtectionBehavior<,>));
+        Add(typeof(RequireRecaptchaBehavior<,>));
+
+        pipeline.Authentication.ForEach(Add);
+        Add(typeof(AuthorizationBehavior<,>));
+        Add(typeof(UserVerificationBehavior<,>));
+        pipeline.AfterAuthentication.ForEach(Add);
+
+        Add(typeof(XssSanitizationBehavior<,>));
+        Add(typeof(SqlInjectionGuardBehavior<,>));
+        Add(typeof(PaginationGuardBehavior<,>));
+        Add(typeof(ValidationBehavior<,>));
+
+        Add(typeof(IdempotencyBehavior<,>));
+        Add(typeof(CachingBehavior<,>));
+
+        if (pipeline.UseAuditBehavior) Add(typeof(AuditLogBehavior<,>));
+        Add(typeof(CacheRemoveBehavior<,>));
+
+        pipeline.BeforeTransaction.ForEach(Add);
+        Add(typeof(TransactionBehavior<,>));
+
+        return config;
+    }
+}

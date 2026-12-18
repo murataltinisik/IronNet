@@ -1,42 +1,38 @@
 using IronNet.Core.Interfaces;
+using IronNet.Web.Options;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
 
 namespace IronNet.Web.Ip;
 
 /// <summary>
-/// Provides access to the current request's client connection details
-/// (IP address, user agent) via <see cref="IHttpContextAccessor"/>.
+/// Client IP and User-Agent of the current request. The IP honours
+/// X-Forwarded-For only when the connection comes from a trusted proxy
+/// (see <see cref="ForwardedHeadersTrust"/>), so rate limiting, brute-force
+/// protection, IP blacklists and audit logs cannot be fooled by a header.
 /// </summary>
 public class IpService : IIpService
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly ForwardedHeadersTrust _trust;
 
-    public IpService(IHttpContextAccessor httpContextAccessor)
+    public IpService(IHttpContextAccessor httpContextAccessor, IOptions<ForwardedHeadersTrust> trust)
     {
         _httpContextAccessor = httpContextAccessor;
+        _trust = trust.Value;
     }
 
-    private HttpContext Context =>
-        _httpContextAccessor.HttpContext
-        ?? throw new InvalidOperationException("No active HTTP context is available.");
-
+    /// <summary>The client IP, or null outside an HTTP request (background jobs, tests).</summary>
     public string? GetIpAddress()
     {
-        // Reverse proxies (Nginx, Cloudflare, load balancers) forward the
-        // original client IP in this header. Without checking it first,
-        // every request would appear to come from the proxy itself.
-        var forwardedFor = Context.Request.Headers["X-Forwarded-For"].FirstOrDefault();
+        var context = _httpContextAccessor.HttpContext;
+        if (context is null) return null;
 
-        if (!string.IsNullOrWhiteSpace(forwardedFor))
-        {
-            // X-Forwarded-For can contain a comma-separated chain of IPs
-            // (client, proxy1, proxy2, ...); the first entry is the original client.
-            return forwardedFor.Split(',')[0].Trim();
-        }
-
-        return Context.Connection.RemoteIpAddress?.ToString();
+        return _trust.ResolveClientIp(
+            context.Connection.RemoteIpAddress,
+            context.Request.Headers["X-Forwarded-For"].ToString());
     }
 
     public string? GetUserAgent()
-        => Context.Request.Headers["User-Agent"].FirstOrDefault();
+        => _httpContextAccessor.HttpContext?.Request.Headers.UserAgent.FirstOrDefault();
 }

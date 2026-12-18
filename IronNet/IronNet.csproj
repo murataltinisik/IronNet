@@ -1,9 +1,31 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
+    <!--
+      Meta package: referencing "IronNet" pulls in every IronNet module at the same
+      version. It has no code of its own.
+    -->
     <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
+        <IncludeBuildOutput>false</IncludeBuildOutput>
+        <NoWarn>$(NoWarn);NU5128</NoWarn>
     </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../IronNet.Behaviors/IronNet.Behaviors.csproj" />
+        <ProjectReference Include="../IronNet.Caching.Memory/IronNet.Caching.Memory.csproj" />
+        <ProjectReference Include="../IronNet.Caching.Redis/IronNet.Caching.Redis.csproj" />
+        <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
+        <ProjectReference Include="../IronNet.Data/IronNet.Data.csproj" />
+        <ProjectReference Include="../IronNet.GeoLocation/IronNet.GeoLocation.csproj" />
+        <ProjectReference Include="../IronNet.Jwt/IronNet.Jwt.csproj" />
+        <ProjectReference Include="../IronNet.Localization/IronNet.Localization.csproj" />
+        <ProjectReference Include="../IronNet.Mail.Smtp/IronNet.Mail.Smtp.csproj" />
+        <ProjectReference Include="../IronNet.Middleware/IronNet.Middleware.csproj" />
+        <ProjectReference Include="../IronNet.Recaptcha/IronNet.Recaptcha.csproj" />
+        <ProjectReference Include="../IronNet.Security/IronNet.Security.csproj" />
+        <ProjectReference Include="../IronNet.Ssh/IronNet.Ssh.csproj" />
+        <ProjectReference Include="../IronNet.Storage/IronNet.Storage.csproj" />
+        <ProjectReference Include="../IronNet.Utilities/IronNet.Utilities.csproj" />
+        <ProjectReference Include="../IronNet.Web/IronNet.Web.csproj" />
+    </ItemGroup>
 
 </Project>

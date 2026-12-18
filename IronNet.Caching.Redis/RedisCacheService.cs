@@ -1,166 +1,178 @@
 using System.Text.Json;
 using IronNet.Core.Interfaces;
+using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 
 namespace IronNet.Caching.Redis;
 
 /// <summary>
-/// Provides a Redis-backed implementation of <see cref="ICacheService"/>,
-/// using <see cref="StackExchange.Redis"/> as the underlying client and
-/// <see cref="System.Text.Json"/> for value serialization.
+/// Redis implementation of <see cref="ICacheService"/>. Values are stored as
+/// JSON strings. StackExchange.Redis does not accept cancellation tokens per
+/// command, so cancellation is honoured before each call.
 /// </summary>
 public class RedisCacheService : ICacheService
 {
-    // The Redis database handle used to execute all cache commands.
-    // Obtained once from the shared IConnectionMultiplexer, which itself
-    // should be registered as a singleton in the DI container.
+    // INCRBY and EXPIRE in one script: if the process dies between the two
+    // separate commands the key would never expire (a permanent ban/counter).
+    private const string IncrementScript = """
+        local value = redis.call('INCRBY', KEYS[1], ARGV[1])
+        if tonumber(ARGV[2]) > 0 and redis.call('PTTL', KEYS[1]) == -1 then
+            redis.call('PEXPIRE', KEYS[1], ARGV[2])
+        end
+        return value
+        """;
+
+    private const int ScanPageSize = 500;
+    private static readonly TimeSpan LockLifetime = TimeSpan.FromSeconds(30);
+
+    private readonly IConnectionMultiplexer _connection;
     private readonly IDatabase _database;
+    private readonly RedisOptions _options;
 
     public RedisCacheService(IConnectionMultiplexer connectionMultiplexer)
+        : this(connectionMultiplexer, Options.Create(new RedisOptions())) { }
+
+    public RedisCacheService(IConnectionMultiplexer connectionMultiplexer, IOptions<RedisOptions> options)
     {
+        _connection = connectionMultiplexer;
+        _options = options.Value;
         _database = connectionMultiplexer.GetDatabase();
     }
 
-    /// <summary>
-    /// Removes the value associated with the specified key, if it exists.
-    /// </summary>
-    public async Task RemoveAsync(string key, CancellationToken cancellationToken = default)
-        // Maps directly to Redis' DEL command; no-ops silently if the key doesn't exist.
-        => await _database.KeyDeleteAsync(key);
+    private RedisKey Key(string key) => _options.KeyPrefix + key;
 
+    public async Task RemoveAsync(string key, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        await _database.KeyDeleteAsync(Key(key));
+    }
+
+    /// <summary>
+    /// Deletes every key starting with the prefix on every primary node (a
+    /// cluster spreads keys over several). Uses incremental SCAN, never KEYS,
+    /// so Redis is not blocked, and deletes in pages.
+    /// </summary>
     public async Task RemoveByPrefixAsync(string prefix, CancellationToken cancellationToken = default)
     {
-        // SCAN-based iteration (via IServer.Keys) is used instead of the
-        // KEYS command, which blocks the Redis server while it scans the
-        // entire keyspace — unsafe for production workloads.
-        var endpoints = _database.Multiplexer.GetEndPoints();
-        var server = _database.Multiplexer.GetServer(endpoints.First());
+        string pattern = EscapeGlob(_options.KeyPrefix + prefix) + "*";
 
-        var keysToDelete = server.Keys(pattern: $"{prefix}*").ToArray();
-
-        if (keysToDelete.Length > 0)
+        foreach (var endpoint in _connection.GetEndPoints())
         {
-            await _database.KeyDeleteAsync(keysToDelete);
+            var server = _connection.GetServer(endpoint);
+            if (!server.IsConnected || server.IsReplica) continue;
+
+            var page = new List<RedisKey>(ScanPageSize);
+
+            await foreach (var key in server.KeysAsync(_database.Database, pattern, ScanPageSize).WithCancellation(cancellationToken))
+            {
+                page.Add(key);
+                if (page.Count < ScanPageSize) continue;
+
+                await DeleteKeysAsync(page);
+                page.Clear();
+            }
+
+            if (page.Count > 0) await DeleteKeysAsync(page);
         }
     }
 
     public async Task<long> IncrementAsync(string key, long amount = 1, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
     {
-        // StringIncrementAsync (Redis' INCRBY) is atomic at the server level,
-        // eliminating the read-then-write race condition that a manual
-        // Get + Set pair would introduce under concurrent requests.
-        long newValue = await _database.StringIncrementAsync(key, amount);
+        cancellationToken.ThrowIfCancellationRequested();
 
-        // Only set the expiration when this increment created the key
-        // (i.e. its value now equals the increment amount), so an existing
-        // counter's TTL isn't repeatedly reset on every request.
-        if (newValue == amount && expiration.HasValue)
-        {
-            await _database.KeyExpireAsync(key, expiration.Value);
-        }
-
-        return newValue;
+        long expiryMs = expiration.HasValue ? (long)expiration.Value.TotalMilliseconds : 0;
+        var result = await _database.ScriptEvaluateAsync(IncrementScript, [Key(key)], [amount, expiryMs]);
+        return (long)result;
     }
-    
-    /// <summary>
-    /// Determines whether a value exists for the specified key.
-    /// </summary>
-    public async Task<bool> HasAsync(string key, CancellationToken cancellationToken = default)
-        // Maps to Redis' EXISTS command.
-        => await _database.KeyExistsAsync(key);
 
-    /// <summary>
-    /// Retrieves the value associated with the specified key, or <c>default</c>
-    /// if no value exists.
-    /// </summary>
+    public async Task<bool> HasAsync(string key, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return await _database.KeyExistsAsync(Key(key));
+    }
+
     public async Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
     {
-        // Fetch the raw string value stored under this key (Redis' GET command).
-        RedisValue redisValue = await _database.StringGetAsync(key);
-
-        // A missing key returns an empty RedisValue rather than throwing,
-        // so this check must happen before attempting to deserialize.
-        if (redisValue.IsNullOrEmpty) return default;
-
-        // Explicit cast to string resolves ambiguity between JsonSerializer's
-        // string/ReadOnlySpan<byte>/ReadOnlySpan<char> Deserialize overloads.
-        return JsonSerializer.Deserialize<T>((string)redisValue!);
+        cancellationToken.ThrowIfCancellationRequested();
+        RedisValue redisValue = await _database.StringGetAsync(Key(key));
+        return Deserialize<T>(redisValue);
     }
 
-    /// <summary>
-    /// Retrieves the value associated with the specified key and immediately
-    /// removes it from the cache. Returns <c>default</c> if no value exists.
-    /// </summary>
+    /// <summary>Reads and deletes in one atomic GETDEL: two callers can never both pull the same value.</summary>
     public async Task<T?> PullAsync<T>(string key, CancellationToken cancellationToken = default)
     {
-        RedisValue redisValue = await _database.StringGetAsync(key);
-        if (redisValue.IsNullOrEmpty) return default;
-
-        // Delete only after a successful read, so the value is consumed exactly once.
-        await _database.KeyDeleteAsync(key);
-        return JsonSerializer.Deserialize<T>((string)redisValue!);
+        cancellationToken.ThrowIfCancellationRequested();
+        RedisValue redisValue = await _database.StringGetDeleteAsync(Key(key));
+        return Deserialize<T>(redisValue);
     }
 
-    /// <summary>
-    /// Stores a value under the specified key, optionally expiring it
-    /// after the given duration. If no expiration is provided, the value
-    /// persists until explicitly removed.
-    /// </summary>
     public async Task SetAsync<T>(string key, T value, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
     {
-        // Serialize to JSON since Redis only stores strings/bytes, not arbitrary objects.
-        string serializedValue = JsonSerializer.Serialize(value);
-
-        // Expiration only has an implicit conversion from non-nullable TimeSpan,
-        // so we must unwrap the nullable TimeSpan ourselves. A null expiration
-        // maps to Expiration.Default (no expiry set).
+        cancellationToken.ThrowIfCancellationRequested();
         Expiration expiry = expiration.HasValue ? expiration.Value : Expiration.Default;
+        await _database.StringSetAsync(Key(key), JsonSerializer.Serialize(value), expiry);
+    }
 
-        // StringSetAsync's third parameter already accepts TimeSpan? directly;
-        // passing null here means the key never expires.
-        await _database.StringSetAsync(key, serializedValue, expiry);
+    public async Task<bool> SetIfNotExistsAsync<T>(string key, T value, TimeSpan expiration, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return await _database.StringSetAsync(Key(key), JsonSerializer.Serialize(value), expiration, When.NotExists);
     }
 
     /// <summary>
-    /// Retrieves the value for the given key if it exists; otherwise invokes
-    /// <paramref name="factory"/> to compute the value, stores it with the
-    /// given expiration, and returns it.
+    /// Cache-aside with stampede protection: when the key is missing, only
+    /// one caller (the one that wins a short-lived lock) runs the factory;
+    /// the others wait for its result instead of all hitting the database at
+    /// once. If the winner is slow or dies, waiters fall back to running the
+    /// factory themselves after StampedeWaitMilliseconds.
     /// </summary>
     public async Task<T?> RememberAsync<T>(string key, Func<Task<T>> factory, TimeSpan? expiration = null, CancellationToken cancellationToken = default)
     {
-        RedisValue redisValue = await _database.StringGetAsync(key);
+        cancellationToken.ThrowIfCancellationRequested();
 
-        if (redisValue.IsNullOrEmpty)
+        RedisValue redisValue = await _database.StringGetAsync(Key(key));
+        if (!redisValue.IsNullOrEmpty) return Deserialize<T>(redisValue);
+
+        string lockKey = $"{key}:lock";
+        string lockToken = Guid.NewGuid().ToString("N");
+        bool ownsLock = await _database.StringSetAsync(Key(lockKey), lockToken, LockLifetime, When.NotExists);
+
+        if (!ownsLock)
         {
-            // Expiration only has an implicit conversion from non-nullable TimeSpan,
-            // so we must unwrap the nullable TimeSpan ourselves. A null expiration
-            // maps to Expiration.Default (no expiry set).
-            Expiration expiry = expiration.HasValue ? expiration.Value : Expiration.Default;
+            var deadline = DateTime.UtcNow.AddMilliseconds(_options.StampedeWaitMilliseconds);
+            int delay = 25;
 
-            // Cache miss: compute the value via the factory, persist it,
-            // and return it directly (avoids a redundant round-trip to Redis).
-            T value = await factory();
-            await _database.StringSetAsync(key, JsonSerializer.Serialize(value), expiry);
-            return value;
+            while (DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(delay, cancellationToken);
+                redisValue = await _database.StringGetAsync(Key(key));
+                if (!redisValue.IsNullOrEmpty) return Deserialize<T>(redisValue);
+                delay = Math.Min(delay * 2, 250);
+            }
         }
 
-        // Cache hit: deserialize and return the existing value.
-        return JsonSerializer.Deserialize<T>((string)redisValue!);
+        try
+        {
+            T value = await factory();
+            Expiration expiry = expiration.HasValue ? expiration.Value : Expiration.Default;
+            await _database.StringSetAsync(Key(key), JsonSerializer.Serialize(value), expiry);
+            return value;
+        }
+        finally
+        {
+            if (ownsLock)
+            {
+                // Delete only our own lock (it may have expired and been taken by someone else).
+                await _database.ScriptEvaluateAsync(
+                    "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end",
+                    [Key(lockKey)], [lockToken]);
+            }
+        }
     }
 
-    /// <summary>
-    /// Retrieves the value for the given key if it exists; otherwise invokes
-    /// <paramref name="factory"/> to compute the value and stores it
-    /// permanently (no expiration).
-    /// </summary>
     public async Task<T?> RememberForeverAsync<T>(string key, Func<Task<T>> factory, CancellationToken cancellationToken = default)
-        // Delegates to RememberAsync with a null expiration, avoiding duplicated logic.
         => await RememberAsync(key, factory, expiration: null, cancellationToken);
-    
-    /// <summary>
-    /// Sends a lightweight ping to the underlying cache store and returns
-    /// <c>true</c> if a response is received; otherwise <c>false</c>.
-    /// </summary>
+
     public async Task<bool> IsConnectedAsync(CancellationToken cancellationToken = default)
     {
         try
@@ -172,4 +184,18 @@ public class RedisCacheService : ICacheService
             return false;
         }
     }
+
+    private async Task DeleteKeysAsync(List<RedisKey> keys)
+    {
+        // Keys from SCAN already carry the prefix, so they go to Redis as-is.
+        // One DEL per key: in a cluster a multi-key DEL fails across slots.
+        await Task.WhenAll(keys.Select(k => _database.KeyDeleteAsync(k)));
+    }
+
+    private static T? Deserialize<T>(RedisValue value)
+        => value.IsNullOrEmpty ? default : JsonSerializer.Deserialize<T>((string)value!);
+
+    /// <summary>Glob characters in a prefix must match literally, not as wildcards.</summary>
+    private static string EscapeGlob(string value)
+        => value.Replace("\\", "\\\\").Replace("*", "\\*").Replace("?", "\\?").Replace("[", "\\[").Replace("]", "\\]");
 }

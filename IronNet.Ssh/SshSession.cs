@@ -5,8 +5,8 @@ using Renci.SshNet;
 namespace IronNet.Ssh;
 
 /// <summary>
-/// Wraps an already-connected SshClient, exposing command execution
-/// while keeping the connection open across multiple calls.
+/// An open SSH connection that can run several commands. Dispose it to
+/// disconnect. Cancelling a command's token stops the remote command.
 /// </summary>
 public class SshSession : ISshSession
 {
@@ -25,16 +25,13 @@ public class SshSession : ISshSession
         if (!IsConnected)
             throw new InvalidOperationException("The SSH session is not connected.");
 
-        return await Task.Run(() =>
-        {
-            using var sshCommand = _client.CreateCommand(command);
-            string output = sshCommand.Execute();
+        using var sshCommand = _client.CreateCommand(command);
+        await sshCommand.ExecuteAsync(cancellationToken);
 
-            return new SshCommandResult(
-                Output: output,
-                Error: sshCommand.Error,
-                ExitCode: sshCommand.ExitStatus);
-        }, cancellationToken);
+        return new SshCommandResult(
+            Output: sshCommand.Result,
+            Error: sshCommand.Error,
+            ExitCode: sshCommand.ExitStatus);
     }
 
     public void Dispose()

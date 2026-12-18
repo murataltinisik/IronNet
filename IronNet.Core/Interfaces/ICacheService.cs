@@ -70,4 +70,24 @@ public interface ICacheService
     /// permanently (no expiration).
     /// </summary>
     Task<T?> RememberForeverAsync<T>(string key, Func<Task<T>> factory, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Stores <paramref name="value"/> only if <paramref name="key"/> does not
+    /// exist yet, as one atomic operation (Redis: SET NX). Exactly one of
+    /// several concurrent callers gets <c>true</c>, which makes it the
+    /// building block for distributed locks ("only one request may run this"),
+    /// single-use tokens and the idempotency guard.
+    /// <para>
+    /// The default body is NOT atomic (check, then set) and exists only so
+    /// older ICacheService implementations keep compiling; every
+    /// implementation shipped with IronNet overrides it.
+    /// </para>
+    /// </summary>
+    /// <returns><c>true</c> when the value was stored; <c>false</c> when the key already existed.</returns>
+    async Task<bool> SetIfNotExistsAsync<T>(string key, T value, TimeSpan expiration, CancellationToken cancellationToken = default)
+    {
+        if (await HasAsync(key, cancellationToken)) return false;
+        await SetAsync(key, value, expiration, cancellationToken);
+        return true;
+    }
 }

@@ -1,9 +1,11 @@
 using System.Security.Cryptography;
 using System.Text;
+using IronNet.Behaviors.Options;
 using IronNet.Core.Exceptions;
 using IronNet.Core.Interfaces;
 using IronNet.Core.Security;
 using MediatR;
+using Microsoft.Extensions.Options;
 
 namespace IronNet.Behaviors;
 
@@ -18,24 +20,30 @@ public class BruteForceProtectionBehavior<TRequest, TResponse> : IPipelineBehavi
     where TRequest : IRequest<TResponse>
     where TResponse : class
 {
-    // Failed attempts allowed before the first lockout.
-    private const int MaxAttempts = 5;
-
-    // First lockout length; doubles with every further failure, up to MaxLockout.
-    private static readonly TimeSpan BaseLockout = TimeSpan.FromMinutes(1);
-    private static readonly TimeSpan MaxLockout = TimeSpan.FromMinutes(30);
-
-    // How long failed attempts are remembered. Must be well above MaxLockout,
-    // otherwise the counter expires during a lockout and the escalation resets.
-    private static readonly TimeSpan AttemptWindow = TimeSpan.FromHours(1);
+    // Limits come from BruteForceOptions ("IronNet:Behaviors:BruteForce").
+    private readonly int MaxAttempts;
+    private readonly TimeSpan BaseLockout;
+    private readonly TimeSpan MaxLockout;
+    private readonly TimeSpan AttemptWindow;
 
     private readonly ICacheService _cacheService;
     private readonly ILocalizationService _localizationService;
 
     public BruteForceProtectionBehavior(ICacheService cacheService, ILocalizationService localizationService)
+        : this(cacheService, localizationService, Microsoft.Extensions.Options.Options.Create(new BruteForceOptions())) { }
+
+    public BruteForceProtectionBehavior(ICacheService cacheService, ILocalizationService localizationService, IOptions<BruteForceOptions> options)
     {
         _cacheService = cacheService;
         _localizationService = localizationService;
+
+        var settings = options.Value;
+        MaxAttempts = Math.Max(1, settings.MaxAttempts);
+        BaseLockout = TimeSpan.FromMinutes(Math.Max(1, settings.BaseLockoutMinutes));
+        MaxLockout = TimeSpan.FromMinutes(Math.Max(settings.BaseLockoutMinutes, settings.MaxLockoutMinutes));
+        // Never shorter than twice the longest lockout, or the counter would
+        // expire during a lockout and the escalation would reset.
+        AttemptWindow = TimeSpan.FromMinutes(Math.Max(settings.AttemptWindowMinutes, settings.MaxLockoutMinutes * 2));
     }
 
     public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
@@ -90,7 +98,7 @@ public class BruteForceProtectionBehavior<TRequest, TResponse> : IPipelineBehavi
         }
     }
 
-    private static TimeSpan CalculateLockout(long attempts)
+    private TimeSpan CalculateLockout(long attempts)
     {
         // Capping the exponent keeps the bit shift from overflowing.
         int doublings = (int)Math.Min(attempts - MaxAttempts, 10);

@@ -23,7 +23,7 @@ namespace IronNet.Behaviors;
 /// </para>
 /// <para>
 /// The consuming application is responsible for writing a
-/// <see cref="UserStatusCacheEntry"/> to <see cref="CacheKeys.UserStatus"/>
+/// <see cref="UserStatusCacheEntry"/> to <see cref="CacheKeys.User"/>
 /// at login time (and updating it whenever a user's status changes,
 /// e.g. an admin banning or locking an account). If no entry is found —
 /// due to the cache being flushed, the entry expiring, or the write

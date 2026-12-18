@@ -5,17 +5,26 @@ using MediatR;
 
 namespace IronNet.Behaviors;
 
+/// <summary>
+/// Enforces [AllowAnonymousRequest], [AllowApiKey], [RequireRole] and
+/// [RequirePermission]. Every other request requires an authenticated user.
+/// [AllowApiKey] skips the user checks only when the application verified a
+/// key for this request (IApiKeyContext); without a verified key the normal
+/// checks apply, so a missing verifier closes the endpoint instead of opening it.
+/// </summary>
 public class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : IRequest<TResponse>
     where TResponse : class
 {
     private readonly ILocalizationService _localizationService;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IApiKeyContext _apiKeyContext;
 
-    public AuthorizationBehavior(ILocalizationService localizationService, ICurrentUserService currentUserService)
+    public AuthorizationBehavior(ILocalizationService localizationService, ICurrentUserService currentUserService, IApiKeyContext apiKeyContext)
     {
         _localizationService = localizationService;
         _currentUserService = currentUserService;
+        _apiKeyContext = apiKeyContext;
     }
 
     public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
@@ -28,7 +37,7 @@ public class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
             .GetCustomAttributes(typeof(AllowApiKeyAttribute), inherit: true)
             .Any();
         
-        if (isAnonymousAllowed || allowsApiKey)
+        if (isAnonymousAllowed || (allowsApiKey && _apiKeyContext.IsAuthenticated))
         {
             return await next(cancellationToken);
         }

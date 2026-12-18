@@ -1,14 +1,16 @@
 using System.Text.Json;
 using IronNet.Core.Interfaces;
 using IronNet.Core.Recaptcha;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace IronNet.Recaptcha;
 
 /// <summary>
-/// Provides reCAPTCHA v3 token verification by calling Google's
-/// siteverify API and evaluating the returned confidence score
-/// against a configurable minimum threshold.
+/// Verifies reCAPTCHA v3 tokens with Google. Any failure to reach Google is
+/// reported as an unsuccessful result (and logged), never as an exception:
+/// a Google outage must not turn login/register into 500 errors and alert mails.
 /// </summary>
 public class RecaptchaService : IRecaptchaService
 {
@@ -16,11 +18,16 @@ public class RecaptchaService : IRecaptchaService
 
     private readonly HttpClient _httpClient;
     private readonly RecaptchaOptions _options;
+    private readonly ILogger<RecaptchaService> _logger;
 
     public RecaptchaService(HttpClient httpClient, IOptions<RecaptchaOptions> options)
+        : this(httpClient, options, NullLogger<RecaptchaService>.Instance) { }
+
+    public RecaptchaService(HttpClient httpClient, IOptions<RecaptchaOptions> options, ILogger<RecaptchaService> logger)
     {
         _httpClient = httpClient;
         _options = options.Value;
+        _logger = logger;
 
         if (string.IsNullOrWhiteSpace(_options.SecretKey))
             throw new InvalidOperationException("Recaptcha secret key is not configured.");
@@ -28,30 +35,49 @@ public class RecaptchaService : IRecaptchaService
 
     public async Task<RecaptchaResult> VerifyAsync(string token, CancellationToken cancellationToken = default)
     {
-        var parameters = new Dictionary<string, string>
+        if (string.IsNullOrWhiteSpace(token))
+            return new RecaptchaResult(IsSuccess: false, Score: 0.0);
+
+        RecaptchaApiResponse? apiResponse;
+
+        try
         {
-            ["secret"] = _options.SecretKey,
-            ["response"] = token
-        };
+            var parameters = new Dictionary<string, string>
+            {
+                ["secret"] = _options.SecretKey,
+                ["response"] = token
+            };
 
-        using var content = new FormUrlEncodedContent(parameters);
+            using var content = new FormUrlEncodedContent(parameters);
+            using var response = await _httpClient.PostAsync(VerifyUrl, content, cancellationToken);
 
-        // Google's siteverify endpoint expects a POST with form-encoded body,
-        // not JSON, per their documented API contract.
-        using var response = await _httpClient.PostAsync(VerifyUrl, content, cancellationToken);
-        response.EnsureSuccessStatusCode();
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogWarning("reCAPTCHA verification returned HTTP {StatusCode}", (int)response.StatusCode);
+                return new RecaptchaResult(IsSuccess: false, Score: 0.0);
+            }
 
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        var apiResponse = await JsonSerializer.DeserializeAsync<RecaptchaApiResponse>(stream, cancellationToken: cancellationToken);
+            await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+            apiResponse = await JsonSerializer.DeserializeAsync<RecaptchaApiResponse>(stream, cancellationToken: cancellationToken);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(exception, "reCAPTCHA verification could not reach Google");
+            return new RecaptchaResult(IsSuccess: false, Score: 0.0);
+        }
 
         if (apiResponse is null)
         {
             return new RecaptchaResult(IsSuccess: false, Score: 0.0);
         }
 
-        // A verification only counts as successful if Google validated the
-        // token AND the returned score meets the configured minimum threshold.
-        bool isSuccess = apiResponse.Success && apiResponse.Score >= _options.MinimumScore;
+        bool hostnameOk = _options.AllowedHostnames.Length == 0
+                          || (apiResponse.Hostname is not null
+                              && _options.AllowedHostnames.Contains(apiResponse.Hostname, StringComparer.OrdinalIgnoreCase));
+
+        bool isSuccess = apiResponse.Success
+                         && hostnameOk
+                         && apiResponse.Score >= _options.MinimumScore;
 
         return new RecaptchaResult(isSuccess, apiResponse.Score, apiResponse.Action);
     }

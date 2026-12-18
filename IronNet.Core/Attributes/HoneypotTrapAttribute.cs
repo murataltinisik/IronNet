@@ -7,5 +7,5 @@ namespace IronNet.Core.Attributes;
 /// endpoint; when present, the middleware reports the hit to
 /// IHoneypotTrapHandler before the controller action runs.
 /// </summary>
-[AttributeUsage(AttributeTargets.Class)]
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
 public class HoneypotTrapAttribute : Attribute {}

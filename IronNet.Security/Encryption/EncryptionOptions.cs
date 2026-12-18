@@ -1,14 +1,19 @@
 namespace IronNet.Security.Encryption;
 
-/// <summary>
-/// Configuration options for <see cref="EncryptionService"/>, bound from
-/// the consuming application's configuration (e.g. appsettings.json).
-/// </summary>
+/// <summary>Bound from "IronNet:Services:Encryption".</summary>
 public class EncryptionOptions
 {
     /// <summary>
-    /// The base64-encoded 256-bit (32-byte) key used for AES encryption.
-    /// Must be kept secret and consistent across encrypt/decrypt operations.
+    /// The current key. Either 32 random bytes in Base64 (recommended,
+    /// e.g. <c>openssl rand -base64 32</c>) or any passphrase, from which a key
+    /// is derived. Everything new is encrypted with this key.
     /// </summary>
     public string Key { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Earlier keys, still accepted for decryption. Key rotation: move the old
+    /// value from Key to here, set a new Key, re-encrypt stored values at your
+    /// own pace (decrypt + encrypt), then remove the old key.
+    /// </summary>
+    public string[] PreviousKeys { get; set; } = [];
 }

@@ -10,157 +10,92 @@ namespace IronNet.Data.Repositories;
 
 /// <summary>
 /// Provides a generic, Entity Framework Core-backed implementation of
-/// <see cref="IAsyncRepository{TEntity, TId}"/>. Supports query composition
-/// (filtering, ordering, eager loading), soft-delete semantics, and pagination
-/// out of the box, allowing consuming applications to bind this repository
-/// to their own <see cref="DbContext"/> implementation.
+/// <see cref="IAsyncRepository{TEntity, TId}"/>. Derive a repository per
+/// entity from it; add entity-specific queries in the derived class using
+/// <see cref="Query"/> and <see cref="Context"/>.
 /// </summary>
-/// <typeparam name="TContext">
-/// The application-specific <see cref="DbContext"/> type supplied by the consumer.
-/// </typeparam>
-/// <typeparam name="TEntity">The entity type managed by this repository.</typeparam>
-/// <typeparam name="TId">The type of the entity's unique identifier.</typeparam>
 public class AsyncRepository<TContext, TEntity, TId> : IAsyncRepository<TEntity, TId>
     where TContext : DbContext
     where TEntity : Entity<TId>
     where TId : notnull
 {
-    // The consumer-provided DbContext instance this repository operates against.
-    private readonly TContext Context;
+    /// <summary>The DbContext; protected so derived repositories can write custom queries.</summary>
+    protected readonly TContext Context;
 
     public AsyncRepository(TContext context) => Context = context;
 
-    /// <summary>
-    /// Returns the base <see cref="IQueryable{T}"/> for <typeparamref name="TEntity"/>.
-    /// Centralizing this call keeps all query-building methods consistent and
-    /// makes it easy to inject cross-cutting query logic later if needed.
-    /// </summary>
+    /// <summary>The entity's DbSet as a query root (global query filters apply).</summary>
     protected IQueryable<TEntity> Query() => Context.Set<TEntity>();
 
-    /// <summary>
-    /// Determines whether any entity matches the given <paramref name="predicate"/>.
-    /// </summary>
     public async Task<bool> AnyAsync(bool withDeleted = false, bool enableTracking = true, Expression<Func<TEntity, bool>>? predicate = null, CancellationToken cancellationToken = default)
     {
-        // Start with the base queryable for this entity type
-        IQueryable<TEntity> queryable = Query();
-
-        // Disable change tracking when the caller only needs a read-only check,
-        // reducing memory overhead since EF Core won't snapshot the entities
-        if (!enableTracking) queryable = queryable.AsNoTracking();
-
-        // Bypass any global query filters (e.g. soft-delete filter) if the
-        // caller explicitly wants to include soft-deleted records
-        if (withDeleted) queryable = queryable.IgnoreQueryFilters();
-
-        // Apply the caller's filter expression, if provided
-        if (predicate is not null) queryable = queryable.Where(predicate);
-
-        // Translate to SQL EXISTS and execute
+        IQueryable<TEntity> queryable = Prepare(withDeleted, enableTracking, predicate);
         return await queryable.AnyAsync(cancellationToken);
     }
 
-    /// <summary>
-    /// Counts the number of entities matching the given <paramref name="predicate"/>.
-    /// </summary>
     public async Task<int> CountAsync(bool withDeleted = false, bool enableTracking = true, Expression<Func<TEntity, bool>>? predicate = null, CancellationToken cancellationToken = default)
     {
-        IQueryable<TEntity> queryable = Query();
-
-        if (!enableTracking) queryable = queryable.AsNoTracking();
-
-        if (withDeleted) queryable = queryable.IgnoreQueryFilters();
-
-        if (predicate is not null) queryable = queryable.Where(predicate);
-
-        // Translate to SQL COUNT and execute
+        IQueryable<TEntity> queryable = Prepare(withDeleted, enableTracking, predicate);
         return await queryable.CountAsync(cancellationToken);
     }
 
-    /// <summary>
-    /// Retrieves a single entity by its unique identifier, optionally
-    /// eager-loading related data via <paramref name="include"/>.
-    /// </summary>
-    public async Task<TEntity?> GetByIdAsync(TId id, bool withDeleted = false, bool enableTracking = false, Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null, CancellationToken cancellationToken = default)
+    public async Task<TEntity?> GetByIdAsync(TId id, bool withDeleted = false, bool enableTracking = true, Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null, CancellationToken cancellationToken = default)
     {
-        IQueryable<TEntity> queryable = Query();
+        IQueryable<TEntity> queryable = Prepare(withDeleted, enableTracking, x => x.Id.Equals(id));
 
-        if (withDeleted) queryable = queryable.IgnoreQueryFilters();
-
-        // Filter down to the entity whose Id matches the requested identifier
-        queryable = queryable.Where(x => x.Id.Equals(id));
-
-        // Apply eager-loading (e.g. .Include(x => x.Orders)) if the caller supplied one
         if (include is not null) queryable = include(queryable);
 
-        // SingleOrDefaultAsync enforces that at most one record matches the Id,
-        // throwing if duplicates exist (which would indicate a data integrity issue)
+        // SingleOrDefault: two rows with one id would be a data integrity bug worth surfacing.
         return await queryable.SingleOrDefaultAsync(cancellationToken);
     }
 
-    /// <summary>
-    /// Retrieves a single entity matching the given <paramref name="predicate"/>.
-    /// Throws if more than one entity matches.
-    /// </summary>
     public async Task<TEntity?> GetSingleAsync(bool withDeleted = false, bool enableTracking = false, Expression<Func<TEntity, bool>>? predicate = null, Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null, CancellationToken cancellationToken = default)
     {
-        IQueryable<TEntity> queryable = Query();
-
-        if (withDeleted) queryable = queryable.IgnoreQueryFilters();
-
-        if (!enableTracking) queryable = queryable.AsNoTracking();
-
-        if (predicate is not null) queryable = queryable.Where(predicate);
+        IQueryable<TEntity> queryable = Prepare(withDeleted, enableTracking, predicate);
 
         if (include is not null) queryable = include(queryable);
 
         return await queryable.SingleOrDefaultAsync(cancellationToken);
     }
 
-    /// <summary>
-    /// Retrieves all entities matching the given <paramref name="predicate"/>,
-    /// with optional ordering and eager loading.
-    /// </summary>
     public async Task<IEnumerable<TEntity>> GetAllAsync(bool withDeleted = false, bool enableTracking = false, Expression<Func<TEntity, bool>>? predicate = null, Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>>? orderBy = null, Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null, CancellationToken cancellationToken = default)
     {
-        IQueryable<TEntity> queryable = Query();
+        IQueryable<TEntity> queryable = Prepare(withDeleted, enableTracking, predicate);
 
-        if (withDeleted) queryable = queryable.IgnoreQueryFilters();
-
-        if (!enableTracking) queryable = queryable.AsNoTracking();
-
-        // Apply ordering before filtering/including so the final SQL
-        // statement composes correctly regardless of call order
         if (orderBy is not null) queryable = orderBy(queryable);
-
-        if (predicate is not null) queryable = queryable.Where(predicate);
 
         if (include is not null) queryable = include(queryable);
 
-        // Materialize the full result set into memory
         return await queryable.ToListAsync(cancellationToken);
     }
 
-    /// <summary>
-    /// Retrieves a single page of entities matching the given <paramref name="predicate"/>,
-    /// along with pagination metadata (total count, total pages, etc.).
-    /// </summary>
-    public async Task<Paginate<TEntity, TId>> PaginateAsync(int page, int size, bool withDeleted = false, bool enableTracking = false, Expression<Func<TEntity, bool>>? predicate = null, Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>>? orderBy = null, Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null, CancellationToken cancellationToken = default)
+    public async Task<List<TResult>> GetAllAsync<TResult>(Expression<Func<TEntity, TResult>> selector, bool withDeleted = false, Expression<Func<TEntity, bool>>? predicate = null, Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>>? orderBy = null, CancellationToken cancellationToken = default)
     {
-        IQueryable<TEntity> queryable = Query();
-
-        if (withDeleted) queryable = queryable.IgnoreQueryFilters();
-
-        if (!enableTracking) queryable = queryable.AsNoTracking();
-
-        if (predicate is not null) queryable = queryable.Where(predicate);
+        IQueryable<TEntity> queryable = Prepare(withDeleted, enableTracking: false, predicate);
 
         if (orderBy is not null) queryable = orderBy(queryable);
 
+        return await queryable.Select(selector).ToListAsync(cancellationToken);
+    }
+
+    public async Task<Paginate<TEntity, TId>> PaginateAsync(int page, int size, bool withDeleted = false, bool enableTracking = false, Expression<Func<TEntity, bool>>? predicate = null, Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>>? orderBy = null, Func<IQueryable<TEntity>, IIncludableQueryable<TEntity, object>>? include = null, CancellationToken cancellationToken = default)
+    {
+        IQueryable<TEntity> queryable = Prepare(withDeleted, enableTracking, predicate);
+
+        queryable = orderBy is not null ? orderBy(queryable) : DefaultOrder(queryable);
+
         if (include is not null) queryable = include(queryable);
 
-        // ToPaginateAsync extension method defined in IronNet.Data.Pagination
         return await queryable.ToPaginateAsync<TEntity, TId>(page, size, cancellationToken);
+    }
+
+    public async Task<PaginateResponse<TResult>> PaginateAsync<TResult>(int page, int size, Expression<Func<TEntity, TResult>> selector, bool withDeleted = false, Expression<Func<TEntity, bool>>? predicate = null, Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>>? orderBy = null, CancellationToken cancellationToken = default)
+    {
+        IQueryable<TEntity> queryable = Prepare(withDeleted, enableTracking: false, predicate);
+
+        queryable = orderBy is not null ? orderBy(queryable) : DefaultOrder(queryable);
+
+        return await queryable.Select(selector).ToPaginateResponseAsync(page, size, cancellationToken);
     }
 
     /// <summary>
@@ -171,78 +106,64 @@ public class AsyncRepository<TContext, TEntity, TId> : IAsyncRepository<TEntity,
     {
         entity.CreatedAt = DateTime.UtcNow;
         entity.UpdatedAt = DateTime.UtcNow;
-        
-        // Track the entity as "Added" in the change tracker
+
         await Context.AddAsync(entity, cancellationToken);
 
         return entity;
     }
 
-    /// <summary>
-    /// Stages a collection of new entities for insertion, stamping their
-    /// audit timestamps before tracking.
-    /// </summary>
     public async Task<IEnumerable<TEntity>> AddRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default)
     {
-        // Stamp creation/update timestamps up front, since bulk inserts
-        // bypass any per-entity logic that might otherwise handle this
-        foreach (TEntity entity in entities)
+        // Materialized once: a lazy sequence (e.g. a Select) would create new
+        // objects on every enumeration, so the stamped ones would not be the
+        // tracked ones and the returned ones would not have their ids.
+        List<TEntity> list = entities.ToList();
+        DateTime now = DateTime.UtcNow;
+
+        foreach (TEntity entity in list)
         {
-            entity.CreatedAt = DateTime.UtcNow;
-            entity.UpdatedAt = DateTime.UtcNow;
+            entity.CreatedAt = now;
+            entity.UpdatedAt = now;
         }
 
-        await Context.AddRangeAsync(entities, cancellationToken);
+        await Context.AddRangeAsync(list, cancellationToken);
 
-        return entities;
+        return list;
     }
 
-    /// <summary>
-    /// Stages an existing entity for update, refreshing its <c>UpdatedAt</c> timestamp.
-    /// </summary>
-    public async Task<TEntity> UpdateAsync(TEntity entity, CancellationToken cancellationToken = default)
+    public Task<TEntity> UpdateAsync(TEntity entity, CancellationToken cancellationToken = default)
     {
-        // Refresh the audit timestamp to reflect this modification
         entity.UpdatedAt = DateTime.UtcNow;
 
-        // Mark the entity as "Modified" in the change tracker
         Context.Update(entity);
 
-        return entity;
+        return Task.FromResult(entity);
     }
 
-    /// <summary>
-    /// Stages a collection of existing entities for update, refreshing
-    /// each entity's <c>UpdatedAt</c> timestamp.
-    /// </summary>
-    public async Task<IEnumerable<TEntity>> UpdateRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default)
+    public Task<IEnumerable<TEntity>> UpdateRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default)
     {
-        foreach (TEntity entity in entities) entity.UpdatedAt = DateTime.UtcNow;
+        List<TEntity> list = entities.ToList();
+        foreach (TEntity entity in list) entity.UpdatedAt = DateTime.UtcNow;
 
-        // NOTE: DbContext.UpdateRange does not accept a CancellationToken overload;
-        // the token is intentionally not passed here.
-        Context.UpdateRange(entities);
+        Context.UpdateRange(list);
 
-        return entities;
+        return Task.FromResult<IEnumerable<TEntity>>(list);
     }
 
     /// <summary>
-    /// Deletes an entity. By default this performs a soft delete
-    /// (flagging <c>IsDeleted</c> and stamping <c>DeletedAt</c>) so the record
-    /// remains recoverable. Pass <paramref name="isPermanent"/> as <c>true</c>
-    /// to physically remove the row instead.
+    /// Soft delete (default) sets IsDeleted/DeletedAt; the row stays and is
+    /// hidden by the query filter. <paramref name="isPermanent"/> removes it.
+    /// Soft delete does not cascade to child rows: delete or soft-delete
+    /// dependent entities explicitly (BulkSoftDeleteAsync is cheap for that).
     /// </summary>
     public Task<TEntity> DeleteAsync(TEntity entity, bool isPermanent = false, CancellationToken cancellationToken = default)
     {
         if (isPermanent)
         {
-            // Physically remove the row from the data store
             Context.Remove(entity);
         }
         else
         {
-            // Soft delete: flag the entity rather than removing it,
-            // preserving historical data for auditing/recovery purposes
             entity.IsDeleted = true;
             entity.DeletedAt = DateTime.UtcNow;
             Context.Update(entity);
@@ -251,35 +172,28 @@ public class AsyncRepository<TContext, TEntity, TId> : IAsyncRepository<TEntity,
         return Task.FromResult(entity);
     }
 
-    /// <summary>
-    /// Deletes a collection of entities, applying the same soft/hard delete
-    /// semantics as <see cref="DeleteAsync"/> to each one.
-    /// </summary>
     public Task<IEnumerable<TEntity>> DeleteRangeAsync(IEnumerable<TEntity> entities, bool isPermanent = false, CancellationToken cancellationToken = default)
     {
+        List<TEntity> list = entities.ToList();
+
         if (isPermanent)
         {
-            Context.RemoveRange(entities);
+            Context.RemoveRange(list);
         }
         else
         {
-            foreach (TEntity entity in entities)
+            foreach (TEntity entity in list)
             {
                 entity.IsDeleted = true;
                 entity.DeletedAt = DateTime.UtcNow;
             }
 
-            // NOTE: DbContext.UpdateRange does not accept a CancellationToken overload
-            Context.UpdateRange(entities);
+            Context.UpdateRange(list);
         }
 
-        return Task.FromResult(entities);
+        return Task.FromResult<IEnumerable<TEntity>>(list);
     }
 
-    /// <summary>
-    /// Reverses a previous soft delete, clearing the <c>IsDeleted</c> flag
-    /// and <c>DeletedAt</c> timestamp so the entity becomes visible again.
-    /// </summary>
     public Task<TEntity> RestoreAsync(TEntity entity, CancellationToken cancellationToken = default)
     {
         entity.IsDeleted = false;
@@ -289,20 +203,58 @@ public class AsyncRepository<TContext, TEntity, TId> : IAsyncRepository<TEntity,
         return Task.FromResult(entity);
     }
 
-    /// <summary>
-    /// Reverses a previous soft delete for a collection of entities.
-    /// </summary>
     public Task<IEnumerable<TEntity>> RestoreRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default)
     {
-        foreach (TEntity entity in entities)
+        List<TEntity> list = entities.ToList();
+
+        foreach (TEntity entity in list)
         {
             entity.IsDeleted = false;
             entity.DeletedAt = null;
         }
 
-        // NOTE: DbContext.UpdateRange does not accept a CancellationToken overload
-        Context.UpdateRange(entities);
+        Context.UpdateRange(list);
 
-        return Task.FromResult(entities);
+        return Task.FromResult<IEnumerable<TEntity>>(list);
     }
+
+    public async Task<int> BulkSoftDeleteAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
+    {
+        DateTime now = DateTime.UtcNow;
+
+        return await Query()
+            .Where(predicate)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.IsDeleted, true)
+                .SetProperty(x => x.DeletedAt, now)
+                .SetProperty(x => x.UpdatedAt, now), cancellationToken);
+    }
+
+    public async Task<int> BulkDeleteAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
+    {
+        return await Query()
+            .IgnoreQueryFilters()
+            .Where(predicate)
+            .ExecuteDeleteAsync(cancellationToken);
+    }
+
+    private IQueryable<TEntity> Prepare(bool withDeleted, bool enableTracking, Expression<Func<TEntity, bool>>? predicate)
+    {
+        IQueryable<TEntity> queryable = Query();
+
+        if (withDeleted) queryable = queryable.IgnoreQueryFilters();
+
+        if (!enableTracking) queryable = queryable.AsNoTracking();
+
+        if (predicate is not null) queryable = queryable.Where(predicate);
+
+        return queryable;
+    }
+
+    /// <summary>
+    /// Newest first, then Id as a tie-breaker: rows created in the same
+    /// instant must still have a fixed order, or a row can appear on two pages.
+    /// </summary>
+    private static IOrderedQueryable<TEntity> DefaultOrder(IQueryable<TEntity> queryable)
+        => queryable.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id);
 }

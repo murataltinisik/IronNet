@@ -31,7 +31,7 @@ public interface IMailService
     /// <param name="isHtml">Whether the body should be interpreted as HTML.</param>
     /// <param name="cancellationToken">A token to cancel the entire operation.</param>
     /// <returns>
-    /// A <see cref="BulkMailResult"/> summarizing how many recipients
+    /// A <see cref="BulkSmtpMailResult"/> summarizing how many recipients
     /// succeeded and which ones failed, along with their error messages.
     /// </returns>
     Task<BulkSmtpMailResult> SendBulkAsync(
