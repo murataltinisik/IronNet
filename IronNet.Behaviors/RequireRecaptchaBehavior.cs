@@ -53,6 +53,7 @@ public class RequireRecaptchaBehavior<TRequest, TResponse> : IPipelineBehavior<T
         //   can't be replayed against another (e.g. "register").
         // - Score: the client looked human enough for this endpoint's threshold.
         bool actionMatches = string.IsNullOrEmpty(attribute.Action)
+                             || !result.HasActions
                              || string.Equals(result.Action, attribute.Action, StringComparison.Ordinal);
 
         bool isValid = result.IsSuccess

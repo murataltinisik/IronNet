@@ -93,7 +93,9 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
 1. **Performance** – logs slow requests, emits an `Activity` ("IronNet" source).
 2. **RateLimit** – per request type and client IP; `[SkipRateLimit]`, `[RateLimit(30, 60)]`.
 3. **BruteForceProtection** – per login identifier (`IBruteForceProtectedRequest`).
-4. **RequireRecaptcha** – `[RequireRecaptcha(Action = "login")]` + `IRecaptchaRequest`.
+4. **RequireRecaptcha** – `[RequireRecaptcha(Action = "login")]` + `IRecaptchaRequest`. The provider is chosen at
+   registration: `AddIronNetRecaptcha`, `AddIronNetTurnstile` (Cloudflare) or `AddIronNetHCaptcha`; hCaptcha has
+   no actions, so `Action` is not checked with it.
 5. Your authentication behaviors, **Authorization** (`[AllowAnonymousRequest]`, `[RequireRole]`,
    `[RequirePermission]`, `[AllowApiKey]`), **UserVerification**, your post-authentication behaviors.
 6. **XssSanitization** and **SqlInjectionGuard** – see below.
@@ -629,6 +631,8 @@ All sections live under `IronNet:Services` unless noted.
 | `ClamAv` | `Host`, `Port` (3310), `TimeoutSeconds`, `FailOpen` |
 | `Mail` | `Host`, `Port` (587; 465 = implicit TLS), `Username`, `Password`, `FromEmail`, `FromName`, `UseSsl`, `TimeoutSeconds` |
 | `Recaptcha` | `SecretKey`, `MinimumScore` (0.5), `AllowedHostnames` |
+| `Turnstile` | `SecretKey`, `AllowedHostnames` |
+| `HCaptcha` | `SecretKey`, `SiteKey`, `AllowedHostnames` |
 | `Redis` | `ConnectionStringName` (`RedisServer`), `KeyPrefix`, `StampedeWaitMilliseconds` |
 | `GeoLocation` | `ApiKey`, `CacheMinutes` (360), `TimeoutSeconds` (3) |
 | `ExceptionHandling` | `NotifyOnUnhandledException`, `AlertRecipientEmail`, `ApplicationName`, `AlertThrottleMinutes` (10), `UseProblemDetails` |

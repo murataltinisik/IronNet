@@ -25,4 +25,18 @@ public static class ServiceCollectionExtensions
         // avoiding socket exhaustion from manually created HttpClient instances.
         services.AddHttpClient<IRecaptchaService, RecaptchaService>();
     }
+
+    /// <summary>Cloudflare Turnstile as the IRecaptchaService behind [RequireRecaptcha].</summary>
+    public static void AddIronNetTurnstile(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddIronNetOptions<TurnstileOptions>(configuration, "IronNet:Services:Turnstile");
+        services.AddHttpClient<IRecaptchaService, TurnstileService>(c => c.Timeout = TimeSpan.FromSeconds(10));
+    }
+
+    /// <summary>hCaptcha as the IRecaptchaService behind [RequireRecaptcha].</summary>
+    public static void AddIronNetHCaptcha(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddIronNetOptions<HCaptchaOptions>(configuration, "IronNet:Services:HCaptcha");
+        services.AddHttpClient<IRecaptchaService, HCaptchaService>(c => c.Timeout = TimeSpan.FromSeconds(10));
+    }
 }
