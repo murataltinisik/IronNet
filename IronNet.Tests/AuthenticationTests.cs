@@ -88,8 +88,8 @@ internal sealed class FakeAuthenticator(string rpId, string origin, bool rsa = f
             w.WriteStartMap(4);
             w.WriteInt32(1); w.WriteInt32(3);
             w.WriteInt32(3); w.WriteInt32(-257);
-            w.WriteInt32(-1); w.WriteByteString(p.Modulus);
-            w.WriteInt32(-2); w.WriteByteString(p.Exponent);
+            w.WriteInt32(-1); w.WriteByteString(p.Modulus!);
+            w.WriteInt32(-2); w.WriteByteString(p.Exponent!);
         }
         else
         {
@@ -98,8 +98,8 @@ internal sealed class FakeAuthenticator(string rpId, string origin, bool rsa = f
             w.WriteInt32(1); w.WriteInt32(2);
             w.WriteInt32(3); w.WriteInt32(-7);
             w.WriteInt32(-1); w.WriteInt32(1);
-            w.WriteInt32(-2); w.WriteByteString(p.Q.X);
-            w.WriteInt32(-3); w.WriteByteString(p.Q.Y);
+            w.WriteInt32(-2); w.WriteByteString(p.Q.X!);
+            w.WriteInt32(-3); w.WriteByteString(p.Q.Y!);
         }
         w.WriteEndMap();
         return w.Encode();

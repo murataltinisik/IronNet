@@ -501,6 +501,34 @@ modelBuilder.ApplyIronNetChangeHistory();   // EntityChanges table
 var history = await context.HistoryOf<Product>(id).ToListAsync();
 ```
 
+## Personal data (KVKK / GDPR)
+
+```csharp
+[DataSubject(nameof(Id))]                      // whose data a row is; or [DataSubject] on a property
+public class Customer : Entity<Guid>
+{
+    [PersonalData(ErasureMode.Unique)] public string Email { get; set; }   // "erased-…", stays unique
+    [PersonalData] public string FullName { get; set; }                    // "[erased]"
+    [PersonalData] public string? Phone { get; set; }                      // null
+}
+
+public class Invoice : Entity<int>
+{
+    [DataSubject] public Guid CustomerId { get; set; }
+    [PersonalData(ErasureMode.Keep)] public string BillingAddress { get; set; }   // exported, kept (tax law)
+}
+
+[EraseByDeleting] public class SupportMessage : Entity<int> { [DataSubject] public string AuthorId { get; set; } ... }
+
+services.AddIronNetPersonalData<AppDbContext>();
+var export = await _personalData.ExportAsync(userId);   // right of access: export.ToJson()
+var report = await _personalData.EraseAsync(userId);    // right to erasure, one SaveChanges
+```
+
+Rows are found through every `[DataSubject]` property, including soft-deleted rows and rows of
+every tenant. `[PersonalData]` values are masked in the change history, and erasure also masks
+them in history written before the attribute was added.
+
 ## Import and export (CSV, Excel)
 
 ```csharp

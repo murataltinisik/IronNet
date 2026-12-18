@@ -108,7 +108,8 @@ public sealed class ChangeHistoryInterceptor(IServiceProvider? services) : SaveC
         {
             var info = property.Metadata.PropertyInfo;
             if (info is null || info.IsDefined(typeof(IgnoreChangesAttribute)) || Noise.Contains(info.Name)) continue;
-            bool sensitive = info.IsDefined(typeof(SensitiveDataAttribute));
+            // Personal data is masked too: an erasure must not leave the values in the history.
+            bool sensitive = info.IsDefined(typeof(SensitiveDataAttribute)) || info.IsDefined(typeof(PersonalDataAttribute));
 
             switch (entry.State)
             {
