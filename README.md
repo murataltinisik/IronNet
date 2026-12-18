@@ -520,6 +520,43 @@ var banner = runtimeSettings.Get("Shop:Banner");
 
 Language keys: `Exceptions.Settings.NotAllowed`, `Exceptions.Settings.Invalid`.
 
+## Workflows and approvals
+
+A state machine per entity, with who may make each move:
+
+```csharp
+public sealed class ExpenseWorkflow : Workflow<Expense, ExpenseState, ExpenseAction>
+{
+    public ExpenseWorkflow()
+    {
+        Permit(ExpenseState.Draft, ExpenseAction.Submit, ExpenseState.Pending)
+            .When((e, user) => e.OwnerId == user.UserId, "Exceptions.Expense.NotOwner");
+        Permit(ExpenseState.Pending, ExpenseAction.Approve, ExpenseState.Approved)
+            .RequirePermission("Expenses.Approve")
+            .When((e, user) => e.OwnerId != user.UserId, "Exceptions.Expense.OwnApproval");
+        Permit(ExpenseState.Pending, ExpenseAction.Reject, ExpenseState.Rejected)
+            .RequirePermission("Expenses.Approve").RequireComment();
+        Permit([ExpenseState.Draft, ExpenseState.Pending], ExpenseAction.Cancel, ExpenseState.Cancelled);
+    }
+}
+
+builder.Services.AddIronNetWorkflows<AppDbContext>(typeof(ExpenseWorkflow).Assembly);
+// OnModelCreating: modelBuilder.ApplyIronNetWorkflows();
+
+// in a command handler
+_workflows.Fire(_expenseWorkflow, expense, ExpenseAction.Approve, request.Comment);
+await _unitOfWork.SaveChangesAsync(ct);
+```
+
+The entity implements `IHasState<TState>`; its state changes only through `Fire`, so a request cannot jump
+from Draft to Approved by sending the field. `Fire` answers 409 when the trigger is not possible in the current
+state (someone moved it meanwhile), 403 without the permission or role, 400 when a rule fails or a required
+comment is missing. Each move adds a `WorkflowTransition` row (who, impersonator, from, to, comment, time;
+`HistoryAsync`) and raises `WorkflowStateChanged` on entities with domain events, in the same SaveChanges.
+`Available(...)` lists the triggers the current user may fire, for the buttons of the UI.
+Language keys: `Exceptions.Workflow.InvalidTransition`, `Exceptions.Workflow.NotPermitted`,
+`Exceptions.Workflow.CommentRequired`.
+
 ## Webhooks
 
 ```csharp
