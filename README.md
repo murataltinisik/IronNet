@@ -35,6 +35,7 @@ meta package for all of them.
 | `IronNet.Http` | Retries, timeouts and a circuit breaker for every outgoing `HttpClient`; correlation id propagation |
 | `IronNet.Versioning` | API versions (URL, header, query), deprecation and sunset headers, 410 for retired versions |
 | `IronNet.Search` | Full-text search: in-memory index or Meilisearch, weighted fields, filters, sync from EF Core |
+| `IronNet.Imaging` | Images without EXIF/GPS, orientation applied, resize, thumbnails, WebP/JPEG/PNG (SkiaSharp) |
 | `IronNet.Notifications` | Notification center: in-app list and read state, preferences, SignalR, e-mail/SMS/push fan-out |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
@@ -590,6 +591,26 @@ removes deleted and soft-deleted ones after SaveChanges; a search server that is
 ```
 
 `Memory` (default) keeps the index in the process: tests, development and small data sets.
+
+## Images
+
+```csharp
+builder.Services.AddIronNetImaging(builder.Configuration);
+
+// an avatar: metadata removed, at most 1024 px, with two thumbnails
+var image = await _storage.SaveImageAsync(_images, file.OpenReadStream(), $"avatar-{userId}",
+    [new ImageSize(64, 64, ResizeMode.Cover), new ImageSize(256, 256)],
+    maxSize: new ImageSize(1024, 1024), format: ImageFormat.Webp, subFolder: "avatars");
+// image.Original.FileLocation, image.Thumbnails["64x64"].FileLocation
+```
+
+`IImageProcessor` (SkiaSharp, MIT) decodes and encodes every image again, so nothing of the original metadata
+survives: EXIF, the **GPS position** of a phone photo, camera serial numbers, embedded thumbnails. The camera's
+orientation is applied to the pixels first, so portraits stay upright. `Fit` keeps the whole image inside the
+box, `Cover` fills it and crops the center; images are never enlarged. Transparent images saved as JPEG get a
+white background. The header is checked before decoding: more than `MaxPixels` (40 MP) or `MaxInputBytes`
+(25 MB) is refused (`Exceptions.Image.TooLarge`), so a small file claiming 50,000 × 50,000 pixels cannot
+exhaust memory; unreadable data is `Exceptions.Image.Invalid`.
 
 ## Webhooks
 

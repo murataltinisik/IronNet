@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Image processing for IronNet (SkiaSharp, MIT): metadata (EXIF, GPS) removed by re-encoding, camera orientation applied, resize and crop, thumbnails, JPEG/PNG/WebP output and decompression-bomb limits; store an image with its thumbnails in one call.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
+        <PackageReference Include="SkiaSharp" />
+        <!-- Linux servers and containers have no system Skia; this build needs no fontconfig either. -->
+        <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+        <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    </ItemGroup>
+
+</Project>
