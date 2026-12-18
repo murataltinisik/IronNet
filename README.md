@@ -184,6 +184,26 @@ await _mail.QueueAsync(new TemplatedMail
 Values are HTML-encoded (`{{{ }}}` writes trusted HTML as is); templates cannot run code.
 `App.X` reads `MailTemplates:Globals`. `QueueAsync` needs `AddIronNetBackgroundJobs`.
 
+## Two-factor authentication
+
+```csharp
+// setup: show the QR code, store the secret encrypted after the first valid code
+var setup = _twoFactor.BeginSetup("Shop", user.Email);
+var recovery = _twoFactor.GenerateRecoveryCodes();      // show Codes once, store Hashes
+
+// login, after the password check
+if (!_twoFactor.IsDeviceRemembered(cookie, user.Id, user.SecurityStamp)
+    && !await _twoFactor.VerifyCodeAsync(user.Id, secret, request.Code))
+    throw new InvalidCredentialsException(...);
+claims.Add(new Claim("amr", "mfa"));
+claims.Add(new Claim("pv", await _permissionVersions.GetVersionAsync(user.Id)));
+```
+
+Mark sensitive requests with `[RequireTwoFactor]` or require it per role
+(`IronNet:Behaviors:TwoFactor:RequiredForRoles`). After changing a user's roles call
+`_permissionVersions.InvalidateUserAsync(userId)` (`InvalidateAllAsync()` after changing a role):
+with `pipeline.UsePermissionVersion = true` older tokens get 401 and the client refreshes them.
+
 ## Configuration
 
 All sections live under `IronNet:Services` unless noted.
@@ -207,7 +227,7 @@ All sections live under `IronNet:Services` unless noted.
 | `BackgroundJobs` | `WorkerCount` (4), `BatchSize` (20), `PollingIntervalSeconds` (5), `MaxAttempts` (5), `LockSeconds` (300), `RetentionDays` (7) |
 | `MailTemplates` | `TemplatesPath` (`Templates/Mail`), `DefaultLanguage` (`en`), `LayoutName` (`_layout`), `CacheTemplates` (true), `Globals` |
 | `Cookie`, `Claims` | Cookie defaults; claim types read by `ICurrentUserService` |
-| `IronNet:Behaviors:*` | `RateLimit`, `BruteForce`, `Pagination` (`MaxPageSize` 100), `Performance` (`SlowRequestThresholdMs` 500) |
+| `IronNet:Behaviors:*` | `TwoFactor` (`RequiredForRoles`), `RateLimit`, `BruteForce`, `Pagination` (`MaxPageSize` 100), `Performance` (`SlowRequestThresholdMs` 500) |
 
 Secrets belong in environment variables or a secret store
 (`IronNet__Services__Jwt__Secret=...`), not in `appsettings.json`.

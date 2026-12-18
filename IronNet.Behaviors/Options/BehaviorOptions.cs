@@ -43,3 +43,14 @@ public class PerformanceOptions
     /// <summary>Requests slower than this are logged as warnings.</summary>
     public int SlowRequestThresholdMs { get; set; } = 500;
 }
+
+/// <summary>Bound from "IronNet:Behaviors:TwoFactor".</summary>
+public class TwoFactorOptions
+{
+    /// <summary>
+    /// Users in these roles must have signed in with a second factor for every
+    /// request (except [AllowAnonymousRequest] and [AllowWithoutTwoFactor]
+    /// requests), e.g. ["SUPER_ADMIN"].
+    /// </summary>
+    public string[] RequiredForRoles { get; set; } = [];
+}

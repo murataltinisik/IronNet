@@ -18,4 +18,13 @@ public class CurrentUserClaims
 
     /// <summary>Refresh token family id (one per login session).</summary>
     public string FamilyId { get; set; } = "fid";
+
+    /// <summary>Authentication methods claim (RFC 8176 "amr").</summary>
+    public string AuthenticationMethod { get; set; } = "amr";
+
+    /// <summary>"amr" values that mean a second factor was used.</summary>
+    public string[] TwoFactorMethods { get; set; } = ["mfa", "otp", "hwk"];
+
+    /// <summary>Claim holding the permission version (see IPermissionVersionService).</summary>
+    public string PermissionVersion { get; set; } = "pv";
 }

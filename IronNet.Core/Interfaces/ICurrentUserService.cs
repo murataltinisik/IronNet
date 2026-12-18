@@ -53,4 +53,16 @@ public interface ICurrentUserService
     /// holds no permissions.
     /// </summary>
     IReadOnlyCollection<string> Permissions { get; }
+
+    /// <summary>
+    /// The first value of a claim of the current user (e.g. "pv"), or null.
+    /// Default implementation returns null so existing implementations still compile.
+    /// </summary>
+    string? GetClaim(string claimType) => null;
+
+    /// <summary>
+    /// True when the current token says the user passed a second factor
+    /// ("amr" claim containing "mfa"). Default false.
+    /// </summary>
+    bool IsTwoFactorAuthenticated => false;
 }

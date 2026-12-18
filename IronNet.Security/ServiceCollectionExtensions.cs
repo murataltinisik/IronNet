@@ -2,6 +2,7 @@ using IronNet.Core.Interfaces;
 using IronNet.Security.Encryption;
 using IronNet.Security.Hashing;
 using IronNet.Security.Totp;
+using IronNet.Security.TwoFactor;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -20,5 +21,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IHashService, HashService>();
         services.AddSingleton<IEncryptionService, EncryptionService>();
         services.AddSingleton<ITotpService, TotpService>();
+        // Scoped: it uses ICacheService, whose lifetime the caching package decides.
+        services.AddScoped<ITwoFactorService, TwoFactorService>();
     }
 }

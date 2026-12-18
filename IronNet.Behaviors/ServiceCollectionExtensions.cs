@@ -1,7 +1,9 @@
 using IronNet.Behaviors.Options;
 using MediatR;
 using Microsoft.Extensions.Configuration;
+using IronNet.Core.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace IronNet.Behaviors;
 
@@ -26,6 +28,12 @@ public sealed class IronNetPipeline
     /// so both can be referenced from one file.
     /// </summary>
     public bool UseAuditBehavior { get; set; }
+
+    /// <summary>
+    /// Add PermissionVersionBehavior (tokens with an outdated "pv" claim get
+    /// 401). Needs IPermissionVersionService (AddIronNetBehaviorOptions registers it).
+    /// </summary>
+    public bool UsePermissionVersion { get; set; }
 }
 
 public static class ServiceCollectionExtensions
@@ -40,6 +48,8 @@ public static class ServiceCollectionExtensions
         services.Configure<BruteForceOptions>(configuration.GetSection("IronNet:Behaviors:BruteForce"));
         services.Configure<PaginationOptions>(configuration.GetSection("IronNet:Behaviors:Pagination"));
         services.Configure<PerformanceOptions>(configuration.GetSection("IronNet:Behaviors:Performance"));
+        services.Configure<TwoFactorOptions>(configuration.GetSection("IronNet:Behaviors:TwoFactor"));
+        services.TryAddScoped<IPermissionVersionService, PermissionVersionService>();
         return services;
     }
 
@@ -53,7 +63,7 @@ public static class ServiceCollectionExtensions
     /// <item>RateLimit — cheapest rejection, before any work.</item>
     /// <item>BruteForceProtection — before reCAPTCHA so a locked account does not cost a Google call.</item>
     /// <item>RequireRecaptcha — bots out before validation and database access.</item>
-    /// <item>pipeline.Authentication (e.g. API key verifier), then Authorization, UserVerification, pipeline.AfterAuthentication.</item>
+    /// <item>pipeline.Authentication (e.g. API key verifier), PermissionVersion (opt-in), Authorization, UserVerification, TwoFactor, pipeline.AfterAuthentication.</item>
     /// <item>XssSanitization, SqlInjectionGuard, PaginationGuard, Validation — input is clean and valid from here on.</item>
     /// <item>Idempotency, Caching — may answer without running the handler.</item>
     /// <item>Audit, CacheRemove — outside the transaction: they act only after the commit.</item>
@@ -84,8 +94,10 @@ public static class ServiceCollectionExtensions
         Add(typeof(RequireRecaptchaBehavior<,>));
 
         pipeline.Authentication.ForEach(Add);
+        if (pipeline.UsePermissionVersion) Add(typeof(PermissionVersionBehavior<,>));
         Add(typeof(AuthorizationBehavior<,>));
         Add(typeof(UserVerificationBehavior<,>));
+        Add(typeof(TwoFactorBehavior<,>));
         pipeline.AfterAuthentication.ForEach(Add);
 
         Add(typeof(XssSanitizationBehavior<,>));

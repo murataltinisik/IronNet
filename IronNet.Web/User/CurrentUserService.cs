@@ -39,4 +39,10 @@ public class CurrentUserService : ICurrentUserService
 
     public IReadOnlyCollection<string> Permissions =>
         User?.FindAll(_claims.Permission).Select(c => c.Value).ToList() ?? [];
+
+    public string? GetClaim(string claimType) => User?.FindFirst(claimType)?.Value;
+
+    // "amr" may appear once per method ("pwd", "mfa"); any second factor counts.
+    public bool IsTwoFactorAuthenticated =>
+        User?.FindAll(_claims.AuthenticationMethod).Any(c => _claims.TwoFactorMethods.Contains(c.Value, StringComparer.OrdinalIgnoreCase)) ?? false;
 }
