@@ -23,6 +23,7 @@ meta package for all of them.
 | `IronNet.Mail.Templates` | Per-language mail templates, layouts, queued sending |
 | `IronNet.Middleware` | Exception handling, security headers, HTTPS, correlation id, maintenance mode, honeypot, health checks |
 | `IronNet.Web` | Current user, client IP (proxy aware), cookies, headers, user agent |
+| `IronNet.Telemetry` | OpenTelemetry traces and metrics with OTLP export |
 | `IronNet.Storage.S3`, `IronNet.Storage.Azure` | IStorageService on S3 (MinIO, R2…) or Azure Blob, presigned URLs |
 | `IronNet.MultiTenancy` | Tenant of each request from a claim, header or subdomain |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
@@ -261,6 +262,32 @@ public sealed class OpenOrdersOf : Specification<Order>
 var orders = await _orders.ListAsync(new OpenOrdersOf(id).And(new PaidOrders()));
 ```
 
+## Telemetry
+
+```csharp
+builder.Services.AddIronNetTelemetry(builder.Configuration);   // IronNet:Telemetry:OtlpEndpoint = http://collector:4317
+```
+
+Traces: HTTP requests, outgoing HTTP calls, every MediatR request, background jobs, webhook deliveries.
+Metrics: `ironnet.request.duration`, `ironnet.outbox.messages`, `ironnet.jobs.runs` / `.duration`,
+`ironnet.webhooks.deliveries`, `ironnet.security.refusals`, `ironnet.features.evaluations`, plus ASP.NET
+Core, HttpClient and runtime metrics. Without an endpoint nothing is exported.
+
+## Feature flags
+
+```csharp
+builder.Services.AddIronNetFeatureFlags(builder.Configuration);
+
+[FeatureGate("NewCheckout")] public class PlaceOrderCommand : IRequest<OrderDto> { ... }
+
+if (await _features.IsEnabledAsync("Reports")) { ... }
+await _flagManager.SetAsync(new FeatureFlag { Name = "NewCheckout", Enabled = true, Percentage = 10, Roles = ["BETA"] });
+```
+
+```json
+"FeatureFlags": { "Flags": { "NewCheckout": { "Enabled": true, "Percentage": 20, "Users": ["42"], "Tenants": ["acme"] } } }
+```
+
 ## Cloud storage
 
 ```csharp
@@ -321,6 +348,8 @@ All sections live under `IronNet:Services` unless noted.
 | `Hashing` | `MemorySizeKb` (65536), `Iterations` (4), `DegreeOfParallelism` (4), `MaxConcurrentHashes` |
 | `Localization` | `LanguageFilesPath` (`lang`), `DefaultLanguage` (`en`) |
 | `Storage` | `RootPath`, `IsSaveWithExtension`, `MaxFileSizeBytes` (10 MB), `AllowedExtensions`, `BlockedExtensions`, `VerifyFileContent` (true) |
+| `Telemetry` | `ServiceName`, `Environment`, `OtlpEndpoint`, `OtlpProtocol` (grpc), `OtlpHeaders`, `SamplingRatio` (1), `IncludeUser`, `IgnoredPaths` |
+| `FeatureFlags` | `Flags:{Name}`: `Enabled`, `Percentage`, `Users`, `Roles`, `Tenants`, `StartsAt`, `EndsAt` |
 | `S3` | `BucketName`, `Region`, `ServiceUrl`, `ForcePathStyle`, `AccessKey`, `SecretKey`, `KeyPrefix` (uploads) |
 | `AzureBlob` | `ConnectionString`, `ContainerName` (uploads), `CreateContainer`, `KeyPrefix` |
 | `MultiTenancy` | `Sources` (Claim, Header), `ClaimType` (tenant_id), `HeaderName` (X-Tenant), `RootDomain`, `RequireTenant`, `ExcludedPaths` |

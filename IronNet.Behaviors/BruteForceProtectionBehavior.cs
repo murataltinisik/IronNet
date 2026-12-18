@@ -1,3 +1,4 @@
+using IronNet.Core.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using IronNet.Behaviors.Options;
@@ -68,8 +69,11 @@ public class BruteForceProtectionBehavior<TRequest, TResponse> : IPipelineBehavi
         // The response is identical whether or not the account exists, so
         // it reveals nothing about which usernames/emails are registered.
         if (lockedUntil > now)
+        {
+            IronNetTelemetry.Refusals.Add(1, new KeyValuePair<string, object?>("reason", "brute_force"));
             throw new RateLimitExceededException(
                 _localizationService.Translate("Exceptions.RateLimitExceeded", lockedUntil - now));
+        }
 
         try
         {

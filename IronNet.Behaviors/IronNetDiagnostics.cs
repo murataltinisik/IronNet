@@ -1,17 +1,14 @@
 using System.Diagnostics;
+using IronNet.Core.Diagnostics;
 
 namespace IronNet.Behaviors;
 
 /// <summary>
-/// OpenTelemetry-compatible tracing without an OpenTelemetry dependency:
-/// PerformanceBehavior opens one Activity per MediatR request on this source.
-/// To export them, add the source to your tracer:
-/// <c>builder.Services.AddOpenTelemetry().WithTracing(t => t.AddSource(IronNetDiagnostics.SourceName))</c>.
-/// When nothing listens, starting an activity costs almost nothing.
+/// Kept for existing setups that reference it; the source now lives in
+/// <see cref="IronNetTelemetry"/> (Core), together with IronNet's metrics.
 /// </summary>
 public static class IronNetDiagnostics
 {
-    public const string SourceName = "IronNet";
-
-    public static readonly ActivitySource ActivitySource = new(SourceName, typeof(IronNetDiagnostics).Assembly.GetName().Version?.ToString());
+    public const string SourceName = IronNetTelemetry.Name;
+    public static readonly ActivitySource ActivitySource = IronNetTelemetry.ActivitySource;
 }

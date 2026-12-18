@@ -1,3 +1,4 @@
+using IronNet.Core.Diagnostics;
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text.Json;
@@ -116,6 +117,12 @@ public sealed class BackgroundJobWorker : BackgroundService
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<IBackgroundJobStore>();
+        string jobName = JobName(record.Type);
+        using var activity = IronNetTelemetry.ActivitySource.StartActivity($"job {jobName}");
+        activity?.SetTag("job.id", record.Id);
+        activity?.SetTag("job.attempt", record.Attempts + 1);
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
+        string outcome = "succeeded";
 
         try
         {
@@ -132,6 +139,9 @@ public sealed class BackgroundJobWorker : BackgroundService
             int attempts = record.Attempts + 1;
             DateTime now = _time.GetUtcNow().UtcDateTime;
             DateTime? retryAt = attempts >= _options.MaxAttempts ? null : now.Add(Backoff(attempts));
+            outcome = retryAt is null ? "dead_lettered" : "failed";
+            activity?.SetStatus(System.Diagnostics.ActivityStatusCode.Error, exception.GetType().Name);
+            activity?.AddException(exception);
 
             if (retryAt is null)
                 _logger.LogError(exception, "Background job {JobId} ({Type}) was dead-lettered after {Attempts} attempts", record.Id, record.Type, attempts);
@@ -140,6 +150,19 @@ public sealed class BackgroundJobWorker : BackgroundService
 
             await store.FailAsync(record.Id, exception.ToString(), retryAt, now, CancellationToken.None);
         }
+        finally
+        {
+            var job = new KeyValuePair<string, object?>("job", jobName);
+            IronNetTelemetry.Jobs.Add(1, job, new KeyValuePair<string, object?>("outcome", outcome));
+            IronNetTelemetry.JobDuration.Record(System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalSeconds, job, new KeyValuePair<string, object?>("outcome", outcome));
+        }
+    }
+
+    /// <summary>"Ns.SendMailJob, Assembly" → "SendMailJob": a short, low-cardinality metric tag.</summary>
+    private static string JobName(string type)
+    {
+        string name = type.Split(',')[0];
+        return name[(name.LastIndexOfAny(['.', '+']) + 1)..];
     }
 
     public static TimeSpan Backoff(int attempts)

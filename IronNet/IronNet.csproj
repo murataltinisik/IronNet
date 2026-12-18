@@ -32,6 +32,7 @@
         <ProjectReference Include="../IronNet.MultiTenancy/IronNet.MultiTenancy.csproj" />
         <ProjectReference Include="../IronNet.Storage.S3/IronNet.Storage.S3.csproj" />
         <ProjectReference Include="../IronNet.Storage.Azure/IronNet.Storage.Azure.csproj" />
+        <ProjectReference Include="../IronNet.Telemetry/IronNet.Telemetry.csproj" />
     </ItemGroup>
 
 </Project>

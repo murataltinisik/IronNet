@@ -1,3 +1,4 @@
+using IronNet.Core.Diagnostics;
 using System.Reflection;
 using IronNet.Behaviors.Options;
 using IronNet.Core.Attributes;
@@ -66,6 +67,7 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
 
         if (bannedUntil > now)
         {
+            IronNetTelemetry.Refusals.Add(1, new KeyValuePair<string, object?>("reason", "rate_limit"));
             throw new RateLimitExceededException(
                 _localizationService.Translate("Exceptions.RateLimitExceeded", bannedUntil - now));
         }
@@ -83,6 +85,7 @@ public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest
 
             await _cacheService.SetAsync(banKey, banEnds, banDuration, cancellationToken);
 
+            IronNetTelemetry.Refusals.Add(1, new KeyValuePair<string, object?>("reason", "rate_limit"));
             throw new RateLimitExceededException(
                 _localizationService.Translate("Exceptions.RateLimitExceeded", (long)banDuration.TotalSeconds));
         }

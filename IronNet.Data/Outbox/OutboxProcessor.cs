@@ -1,3 +1,4 @@
+using IronNet.Core.Diagnostics;
 using IronNet.Core.Events;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -52,6 +53,7 @@ public class OutboxProcessor<TContext> where TContext : DbContext
 
                 message.ProcessedAt = _time.GetUtcNow().UtcDateTime;
                 message.LastError = null;
+                IronNetTelemetry.OutboxMessages.Add(1, new KeyValuePair<string, object?>("outcome", "published"));
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -61,11 +63,13 @@ public class OutboxProcessor<TContext> where TContext : DbContext
                 if (message.Attempts >= _options.MaxAttempts)
                 {
                     message.DeadLetteredAt = _time.GetUtcNow().UtcDateTime;
+                    IronNetTelemetry.OutboxMessages.Add(1, new KeyValuePair<string, object?>("outcome", "dead_lettered"));
                     _logger.LogError(exception, "Outbox message {MessageId} ({Type}) was dead-lettered after {Attempts} attempts", message.Id, message.Type, message.Attempts);
                 }
                 else
                 {
                     message.NextAttemptAt = _time.GetUtcNow().UtcDateTime.Add(Backoff(message.Attempts));
+                    IronNetTelemetry.OutboxMessages.Add(1, new KeyValuePair<string, object?>("outcome", "failed"));
                     _logger.LogWarning(exception, "Outbox message {MessageId} ({Type}) failed, attempt {Attempts}", message.Id, message.Type, message.Attempts);
                 }
             }

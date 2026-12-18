@@ -54,6 +54,20 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Feature flags from "IronNet:FeatureFlags:Flags", overridable at run
+    /// time through ICacheService: IFeatureFlags for checks in code,
+    /// IFeatureFlagManager for an admin panel, [FeatureGate] on requests.
+    /// </summary>
+    public static IServiceCollection AddIronNetFeatureFlags(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<Features.FeatureFlagOptions>(configuration.GetSection("IronNet:FeatureFlags"));
+        services.TryAddScoped<Features.FeatureFlagService>();
+        services.TryAddScoped<IronNet.Core.Features.IFeatureFlags>(sp => sp.GetRequiredService<Features.FeatureFlagService>());
+        services.TryAddScoped<IronNet.Core.Features.IFeatureFlagManager>(sp => sp.GetRequiredService<Features.FeatureFlagService>());
+        return services;
+    }
+
+    /// <summary>
     /// Registers every IronNet behavior in the order the framework is designed
     /// for. The first registered runs outermost. Order matters for security
     /// and correctness, which is why it is fixed here instead of copied into
@@ -64,6 +78,7 @@ public static class ServiceCollectionExtensions
     /// <item>BruteForceProtection — before reCAPTCHA so a locked account does not cost a Google call.</item>
     /// <item>RequireRecaptcha — bots out before validation and database access.</item>
     /// <item>pipeline.Authentication (e.g. API key verifier), PermissionVersion (opt-in), Authorization, UserVerification, TwoFactor, pipeline.AfterAuthentication.</item>
+    /// <item>FeatureGate — [FeatureGate] requests, once the user (and tenant) is known.</item>
     /// <item>XssSanitization, SqlInjectionGuard, PaginationGuard, Validation — input is clean and valid from here on.</item>
     /// <item>Idempotency, Caching — may answer without running the handler.</item>
     /// <item>Audit, CacheRemove — outside the transaction: they act only after the commit.</item>
@@ -99,6 +114,7 @@ public static class ServiceCollectionExtensions
         Add(typeof(UserVerificationBehavior<,>));
         Add(typeof(TwoFactorBehavior<,>));
         pipeline.AfterAuthentication.ForEach(Add);
+        Add(typeof(FeatureGateBehavior<,>));
 
         Add(typeof(XssSanitizationBehavior<,>));
         Add(typeof(SqlInjectionGuardBehavior<,>));

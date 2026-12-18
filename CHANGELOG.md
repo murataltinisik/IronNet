@@ -3,6 +3,7 @@
 ## 1.2.0 (in progress)
 
 ### Fixed
+- A brace-less `if` while adding the brute-force refusal metric would have refused every login; caught by the compiler's unreachable-code warning before the commit.
 - An upload smaller than 4 KB skipped the size limit after the content check was added (caught by the tests before release).
 
 ### Added
@@ -19,6 +20,8 @@
 - **Multi-tenancy**: `ITenantEntity`, `ITenantContext` (with `Use(tenantId)` for jobs), `ITenantDbContext` + `ApplyIronNetMultiTenancy(this)`: a named EF query filter per tenant entity (no tenant → no rows), TenantId stamped on insert, writing into or moving rows to another tenant throws, `AcrossTenants()` for host queries. The repository's `withDeleted` now lifts only the soft-delete filter. Cache, cache-removal and idempotency keys are prefixed with the tenant. New package **IronNet.MultiTenancy**: `AddIronNetMultiTenancy` / `UseIronNetMultiTenancy` resolve the tenant from a claim, header or subdomain; a token's tenant cannot be overridden (403); optional `ITenantValidator`; keys `Exceptions.Tenant.Invalid / Mismatch / NotFound / Required`.
 - **Entity change history**: `[TrackChanges]` entities get an `EntityChange` row per insert, update, soft delete, restore and delete (fields with old/new values, user, tenant, time) in the same SaveChanges; `[SensitiveData]` values are masked, `[IgnoreChanges]` fields skipped, database-generated keys filled in. `UseIronNetChangeHistory(sp)`, `ApplyIronNetChangeHistory()`, `context.HistoryOf<T>(id)`.
 - **Cloud storage**: new packages **IronNet.Storage.S3** (`AddIronNetS3Storage`; AWS or S3-compatible: MinIO, R2, Spaces) and **IronNet.Storage.Azure** (`AddIronNetAzureBlobStorage`). Same upload checks as local storage (shared `UploadValidator`: extension, size, content signature, virus scanners; content is staged and checked before it leaves the server), keys confined to a prefix. `IStorageService.GetUrlAsync` (presigned GET / SAS, optional download name), `CreateUploadAsync` (direct browser upload: presigned PUT / create-only SAS) and `ConfirmUploadAsync` (checks a direct upload, deletes it if it fails). `RemoteStorageService` base for other stores.
+- **Telemetry**: `IronNetTelemetry` in Core (ActivitySource and Meter "IronNet", no OpenTelemetry dependency): request duration by request and outcome, outbox messages, background job runs and durations (with spans), webhook deliveries (with spans), security refusals, feature flag evaluations. New package **IronNet.Telemetry**: `AddIronNetTelemetry(configuration)` sets up OpenTelemetry traces and metrics for ASP.NET Core, HttpClient, the runtime and IronNet, OTLP export (grpc/http, headers), sampling, ignored paths, optional user/tenant tags. `IronNetDiagnostics` remains as an alias.
+- **Feature flags**: `[FeatureGate("X")]` on requests (404 while off), `IFeatureFlags.IsEnabledAsync`, `IFeatureFlagManager` (list, set, reset at run time through ICacheService, so Redis spreads changes to every instance). Flags from `IronNet:FeatureFlags:Flags` with enabled switch, user list, roles, tenants, sticky percentage rollout and time window. `AddIronNetFeatureFlags(configuration)`; key `Exceptions.Feature.Disabled`.
 
 ## 1.1.0
 

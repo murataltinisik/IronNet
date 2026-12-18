@@ -1,3 +1,4 @@
+using IronNet.Core.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
@@ -91,8 +92,20 @@ public sealed class WebhookSender(IHttpClientFactory httpClients, IOptions<Webho
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(Math.Max(1, options.Value.TimeoutSeconds)));
 
-        using var response = await httpClients.CreateClient(HttpClientName).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
-        if (!response.IsSuccessStatusCode) throw new WebhookDeliveryException(response.StatusCode, url);
+        using var activity = IronNetTelemetry.ActivitySource.StartActivity($"webhook {eventName}", System.Diagnostics.ActivityKind.Producer);
+        activity?.SetTag("webhook.id", deliveryId);
+        try
+        {
+            using var response = await httpClients.CreateClient(HttpClientName).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            if (!response.IsSuccessStatusCode) throw new WebhookDeliveryException(response.StatusCode, url);
+            IronNetTelemetry.Webhooks.Add(1, new KeyValuePair<string, object?>("outcome", "delivered"));
+        }
+        catch
+        {
+            activity?.SetStatus(System.Diagnostics.ActivityStatusCode.Error);
+            IronNetTelemetry.Webhooks.Add(1, new KeyValuePair<string, object?>("outcome", "failed"));
+            throw;
+        }
     }
 
     internal static void ValidateUrl(string url, WebhookOptions options)
