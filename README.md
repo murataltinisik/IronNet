@@ -34,6 +34,7 @@ meta package for all of them.
 | `IronNet.Messaging` | SMS (Netgsm, İleti Merkezi, Twilio) and push (Firebase Cloud Messaging) |
 | `IronNet.Http` | Retries, timeouts and a circuit breaker for every outgoing `HttpClient`; correlation id propagation |
 | `IronNet.Versioning` | API versions (URL, header, query), deprecation and sunset headers, 410 for retired versions |
+| `IronNet.Search` | Full-text search: in-memory index or Meilisearch, weighted fields, filters, sync from EF Core |
 | `IronNet.Notifications` | Notification center: in-app list and read state, preferences, SignalR, e-mail/SMS/push fan-out |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
@@ -556,6 +557,39 @@ comment is missing. Each move adds a `WorkflowTransition` row (who, impersonator
 `Available(...)` lists the triggers the current user may fire, for the buttons of the UI.
 Language keys: `Exceptions.Workflow.InvalidTransition`, `Exceptions.Workflow.NotPermitted`,
 `Exceptions.Workflow.CommentRequired`.
+
+## Full-text search
+
+```csharp
+[SearchIndex("products")]
+public class Product : Entity<Guid>
+{
+    [Searchable(3)] public string Name { get; set; }
+    [Searchable] public string Description { get; set; }
+    [SearchFilter] public string Category { get; set; }
+    [SearchStored] public decimal Price { get; set; }   // returned, not searched
+}
+
+builder.Services.AddIronNetSearch(builder.Configuration).Sync<Product>();
+builder.Services.AddDbContext<AppDbContext>((sp, o) => o.UseSqlServer(cs).UseIronNetSearch(sp));
+
+var result = await _products.SearchAsync(new SearchQuery("darbeli matk", Page: 0, Size: 20,
+    Filters: new Dictionary<string, string> { ["Category"] = "tools" }));   // ISearchIndex<Product>
+```
+
+Every word must match, the last one as a prefix (search as you type); matches in heavier fields rank first.
+Turkish letters and accents are folded ("ISIKLI" finds "Işıklı"). Hits hold the key and the indexed
+properties only, nothing else of the entity leaks into the index. `Sync<T>()` indexes saved entities and
+removes deleted and soft-deleted ones after SaveChanges; a search server that is down does not fail the save
+(the error is logged, `ReindexAsync` repairs the index). `Index<T>()` registers an index without sync.
+
+```json
+"IronNet": { "Services": { "Search": {
+  "Provider": "Meilisearch", "Url": "http://localhost:7700", "ApiKey": "", "IndexPrefix": "prod_"
+} } }
+```
+
+`Memory` (default) keeps the index in the process: tests, development and small data sets.
 
 ## Webhooks
 

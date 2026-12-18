@@ -41,6 +41,7 @@
         <ProjectReference Include="../IronNet.Messaging/IronNet.Messaging.csproj" />
         <ProjectReference Include="../IronNet.Http/IronNet.Http.csproj" />
         <ProjectReference Include="../IronNet.Versioning/IronNet.Versioning.csproj" />
+        <ProjectReference Include="../IronNet.Search/IronNet.Search.csproj" />
     </ItemGroup>
 
 </Project>
