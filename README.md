@@ -20,6 +20,7 @@ meta package for all of them.
 | `IronNet.Jwt` | Access tokens and rotating refresh tokens |
 | `IronNet.Security` | Argon2id hashing, AES-256-GCM encryption, TOTP |
 | `IronNet.Localization` | JSON language files (`lang/{code}.json`) |
+| `IronNet.Mail.Templates` | Per-language mail templates, layouts, queued sending |
 | `IronNet.Middleware` | Exception handling, security headers, HTTPS, correlation id, maintenance mode, honeypot, health checks |
 | `IronNet.Web` | Current user, client IP (proxy aware), cookies, headers, user agent |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
@@ -160,6 +161,29 @@ exponential backoff and dead-lettered after `MaxAttempts`. Several API instances
 EF store: each job and each recurring occurrence runs once. Handlers may still run twice after a
 crash, so keep them idempotent.
 
+## Mail templates
+
+```text
+Templates/Mail/
+  en/_layout.html          <html>…<title>{{ subject }}</title>…{{{ body }}}…</html>
+  en/PasswordReset.html    Subject: Reset your password, {{ Name }}
+                           <p>Hello {{ Name }}, <a href="{{ Link }}">reset it</a>.</p>
+  tr/PasswordReset.html
+```
+
+```csharp
+builder.Services.AddIronNetMailTemplates(builder.Configuration);
+
+await _mail.QueueAsync(new TemplatedMail
+{
+    To = [user.Email], Template = "PasswordReset", Language = user.Language,
+    Model = new { user.Name, Link = resetUrl }
+});
+```
+
+Values are HTML-encoded (`{{{ }}}` writes trusted HTML as is); templates cannot run code.
+`App.X` reads `MailTemplates:Globals`. `QueueAsync` needs `AddIronNetBackgroundJobs`.
+
 ## Configuration
 
 All sections live under `IronNet:Services` unless noted.
@@ -181,6 +205,7 @@ All sections live under `IronNet:Services` unless noted.
 | `SecurityHeaders` | `HstsMaxAgeDays` (365), `HstsIncludeSubDomains`, `ContentSecurityPolicy`, `ContentSecurityPolicyExemptPaths` |
 | `Outbox` | `BatchSize` (50), `PollingIntervalSeconds` (5), `MaxAttempts` (10), `LockSeconds` (60), `RetentionDays` (7) |
 | `BackgroundJobs` | `WorkerCount` (4), `BatchSize` (20), `PollingIntervalSeconds` (5), `MaxAttempts` (5), `LockSeconds` (300), `RetentionDays` (7) |
+| `MailTemplates` | `TemplatesPath` (`Templates/Mail`), `DefaultLanguage` (`en`), `LayoutName` (`_layout`), `CacheTemplates` (true), `Globals` |
 | `Cookie`, `Claims` | Cookie defaults; claim types read by `ICurrentUserService` |
 | `IronNet:Behaviors:*` | `RateLimit`, `BruteForce`, `Pagination` (`MaxPageSize` 100), `Performance` (`SlowRequestThresholdMs` 500) |
 

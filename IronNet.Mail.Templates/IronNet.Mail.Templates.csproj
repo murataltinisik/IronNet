@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Mail templates for IronNet: per-language HTML files with layouts, a small logic-less template language, plain-text bodies and queued sending with retries.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
+        <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    </ItemGroup>
+
+</Project>

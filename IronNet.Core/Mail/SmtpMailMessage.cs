@@ -26,6 +26,12 @@ public class SmtpMailMessage
     /// </summary>
     public bool IsHtml { get; set; } = true;
 
+    /// <summary>
+    /// Plain-text alternative sent with an HTML body (multipart/alternative).
+    /// Ignored when IsHtml is false (Body is the text then).
+    /// </summary>
+    public string? TextBody { get; set; }
+
     /// <summary>Files to attach to the email.</summary>
     public List<SmtpMailAttachment> Attachments { get; set; } = [];
 }

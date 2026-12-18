@@ -145,7 +145,9 @@ public class SmtpMailService : IMailService
         var bodyBuilder = new BodyBuilder
         {
             HtmlBody = message.IsHtml ? message.Body : null,
-            TextBody = !message.IsHtml ? message.Body : null
+            // An HTML mail may carry a plain-text alternative: spam filters score
+            // HTML-only mail worse and some clients show only text.
+            TextBody = !message.IsHtml ? message.Body : message.TextBody
         };
 
         foreach (var attachment in message.Attachments)

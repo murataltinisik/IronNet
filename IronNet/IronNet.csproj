@@ -20,6 +20,7 @@
         <ProjectReference Include="../IronNet.Jwt/IronNet.Jwt.csproj" />
         <ProjectReference Include="../IronNet.Localization/IronNet.Localization.csproj" />
         <ProjectReference Include="../IronNet.Mail.Smtp/IronNet.Mail.Smtp.csproj" />
+        <ProjectReference Include="../IronNet.Mail.Templates/IronNet.Mail.Templates.csproj" />
         <ProjectReference Include="../IronNet.Middleware/IronNet.Middleware.csproj" />
         <ProjectReference Include="../IronNet.Recaptcha/IronNet.Recaptcha.csproj" />
         <ProjectReference Include="../IronNet.Security/IronNet.Security.csproj" />
