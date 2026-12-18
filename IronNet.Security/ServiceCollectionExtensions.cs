@@ -21,6 +21,7 @@ public static class ServiceCollectionExtensions
         services.AddIronNetOptions<HashingOptions>(configuration, "IronNet:Services:Hashing");
         services.AddSingleton<IHashService, HashService>();
         services.AddSingleton<IEncryptionService, EncryptionService>();
+        services.AddSingleton<IBlindIndexer, BlindIndexer>();
         services.AddSingleton<ITotpService, TotpService>();
         // Scoped: it uses ICacheService, whose lifetime the caching package decides.
         services.AddScoped<ITwoFactorService, TwoFactorService>();

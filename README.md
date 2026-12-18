@@ -340,6 +340,28 @@ the tenant id; cache keys are separated per tenant. Put the tenant in the token 
 claim: a header or subdomain naming another tenant is then refused. Jobs switch tenants with
 `using (tenantContext.Use(id)) { ... }`; host reports use `query.AcrossTenants()`.
 
+## Field encryption
+
+```csharp
+public class Customer
+{
+    [Encrypted] public string IdentityNumber { get; set; } = "";
+    [BlindIndex(nameof(IdentityNumber))] public string? IdentityNumberIndex { get; set; }
+}
+
+public class AppDbContext(DbContextOptions<AppDbContext> options, IEncryptionService encryption) : DbContext(options)
+{
+    protected override void OnModelCreating(ModelBuilder b) => b.ApplyIronNetEncryption(encryption);
+}
+
+services.AddDbContext<AppDbContext>((sp, o) => o.UseSqlServer(cs).UseIronNetEncryption(sp));
+
+var customer = await db.Customers.SingleOrDefaultAsync(c => c.IdentityNumberIndex == indexer.Compute(input));
+```
+
+The database holds only ciphertext; code sees plain text. Set `IronNet:Services:Encryption:BlindIndexKey` once and never
+change it; `Key` can rotate (`PreviousKeys`).
+
 ## Change history
 
 ```csharp

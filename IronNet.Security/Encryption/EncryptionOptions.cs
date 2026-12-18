@@ -18,6 +18,13 @@ public class EncryptionOptions : IValidatedOptions
     /// </summary>
     public string[] PreviousKeys { get; set; } = [];
 
+    /// <summary>
+    /// Key of the blind indexes (IBlindIndexer). It must never change once
+    /// indexes are stored, so it is kept apart from <see cref="Key"/>, which
+    /// rotates. Empty: derived from Key (then do not rotate Key while indexes exist).
+    /// </summary>
+    public string BlindIndexKey { get; set; } = string.Empty;
+
     /// <summary>Checked at startup; see IValidatedOptions.</summary>
     public IEnumerable<string> Validate() => new OptionErrors()
         .Required(Key, "Key")
