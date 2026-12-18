@@ -39,6 +39,7 @@ meta package for all of them.
 | `IronNet.Reports` | Reports defined in code: download, or subscribe on a cron schedule and get them by e-mail (CSV/Excel) |
 | `IronNet.OpenApi` | OpenAPI operations show each request's permissions, roles, rate limit, 2FA, API key, idempotency and cache |
 | `IronNet.Notifications` | Notification center: in-app list and read state, preferences, SignalR, e-mail/SMS/push fan-out |
+| `IronNet.Turkiye` | TCKN, VKN, IBAN, mobile and plate checks (FluentValidation), the 81 provinces, amounts in Turkish words |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
 
@@ -660,6 +661,34 @@ body, or `[HandlesRequest(typeof(...))]`) and writes into the operation what Iro
 - everything as an `x-ironnet` extension for tools and generated clients.
 
 Responses documented with XML comments or `[ProducesResponseType]` keep their own text.
+
+## Turkish values
+
+```csharp
+public class CreateCustomerValidator : AbstractValidator<CreateCustomerCommand>
+{
+    public CreateCustomerValidator()
+    {
+        RuleFor(x => x.IdentityNumber).NotEmpty().Tckn();
+        RuleFor(x => x.TaxNumber).TaxNumber();          // VKN or TCKN
+        RuleFor(x => x.Iban).Iban();                    // Turkish IBANs; Iban(turkishOnly: false) for any country
+        RuleFor(x => x.Phone).TurkishMobile();
+        RuleFor(x => x.Plate).LicensePlate();
+        RuleFor(x => x.City).Province();
+    }
+}
+
+TurkishIds.IsValidTckn("10000000146");                       // check digits of the population register
+Iban.Format("tr330006100519786457841326");                   // "TR33 0006 1005 1978 6457 8413 26"
+Iban.TurkishBankName(iban);                                  // "Garanti BBVA", from the EFT code
+Provinces.Find("sanliurfa");                                 // Province(63, "Şanlıurfa")
+TurkishNumberWords.InvoiceLine(1234.50m);                    // "YALNIZ BİN İKİ YÜZ OTUZ DÖRT TÜRK LİRASI ELLİ KURUŞ"
+```
+
+The checks prove a value is well formed, not that it exists (that needs NVI, GİB or the bank). Empty values
+pass, so combine them with `NotEmpty()`. Messages are language keys `Validation.TcknValidator`,
+`VknValidator`, `TaxNumberValidator`, `IbanValidator`, `TurkishMobileValidator`, `LicensePlateValidator`
+and `ProvinceValidator` (with `UseIronNetValidationLocalization`), in English otherwise.
 
 ## Webhooks
 

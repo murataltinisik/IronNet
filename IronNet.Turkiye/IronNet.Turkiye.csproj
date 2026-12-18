@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Turkey-specific helpers for IronNet: TCKN, VKN, IBAN, mobile phone and licence plate checks with FluentValidation rules, the 81 provinces, amounts in Turkish words for invoices, and CBRT (TCMB) exchange rates.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
+        <PackageReference Include="FluentValidation" />
+    </ItemGroup>
+
+</Project>
