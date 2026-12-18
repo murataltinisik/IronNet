@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Turkish e-invoices for IronNet: e-Fatura and e-Arşiv documents in UBL-TR 1.2 (sales, returns, withholding, exemptions, foreign currency), totals calculated to the kuruş, GİB invoice numbers, checks before sending, and an IEInvoiceProvider abstraction for the integrator (special integrator) that signs and delivers them.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    </ItemGroup>
+
+</Project>

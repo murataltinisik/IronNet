@@ -41,6 +41,7 @@ meta package for all of them.
 | `IronNet.Notifications` | Notification center: in-app list and read state, preferences, SignalR, e-mail/SMS/push fan-out |
 | `IronNet.Turkiye` | TCKN, VKN, IBAN, mobile and plate checks (FluentValidation), the 81 provinces, amounts in Turkish words, TCMB exchange rates |
 | `IronNet.Payments` | iyzico, PayTR and Stripe hosted payment pages: checkout, verified callbacks, refunds |
+| `IronNet.EInvoice` | e-Fatura / e-Arşiv in UBL-TR 1.2, totals to the kuruş, checks before sending, integrator abstraction |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
 
@@ -755,6 +756,41 @@ so mark orders paid idempotently. PayTR's notification URL is set in its panel a
 | `Iyzico` | `ApiKey`, `SecretKey`, `BaseUrl` (sandbox by default; `https://api.iyzipay.com` in production) |
 | `PayTR` | `MerchantId`, `MerchantKey`, `MerchantSalt`, `TestMode`, `Debug`, `TimeoutMinutes` (30) |
 | `Stripe` | `SecretKey`, `WebhookSecret`, `WebhookToleranceSeconds` (300) |
+
+## E-invoices (e-Fatura, e-Arşiv)
+
+```csharp
+builder.Services.AddIronNetEInvoice();                                  // + your integrator as IEInvoiceProvider
+builder.Services.AddScoped<IEInvoiceProvider, MyIntegratorClient>();     // AddIronNetEInvoice(inMemory: true) in development
+
+var profile = await _einvoices.ProfileForAsync(buyer);                   // e-Fatura user? TEMELFATURA : EARSIVFATURA
+var invoice = new Invoice
+{
+    Number = await _numbers.NextAsync("IRN", 2026),                      // IInvoiceNumberSequence: no gaps within a year
+    IssueDate = today, Profile = profile, Seller = company, Buyer = buyer,
+    Lines =
+    [
+        new InvoiceLine { Name = "Yazılım lisansı", Quantity = 2, UnitPrice = 500, DiscountPercent = 10, VatRate = 20 },
+        new InvoiceLine { Name = "Temizlik", Quantity = 8, UnitCode = "HUR", UnitPrice = 250, VatRate = 20,
+                          Withholding = new Withholding("616", 50) },      // with Type = InvoiceType.Withholding
+    ],
+    Notes = [TurkishNumberWords.InvoiceLine(total)]                      // IronNet.Turkiye
+};
+var submission = await _einvoices.SendAsync(invoice);                    // keep invoice.Uuid (ETTN) and the status
+```
+
+`InvoiceTotals.Of` calculates each line (quantity × price − discount, VAT and withholding rounded per line)
+and sums them, so totals equal the printed lines. `UblWriter.ToXml / ToBytes` writes UBL-TR 1.2 in the UBL
+schema's element order: SATIS, IADE (with `ReturnOf`), TEVKIFAT, ISTISNA (0 % with the exemption code),
+OZELMATRAH, IHRACKAYITLI; foreign currencies with `PricingExchangeRate` (the TCMB rate of the previous day);
+e-Arşiv with its send type. `InvoiceChecks.Validate` reports what GİB would refuse (number format and year,
+VKN/TCKN, person or company names, VAT rates, missing exemption codes, withholding without TEVKIFAT, returns
+without a reference) and `SendAsync` refuses e-Arşiv to a registered e-Fatura user and e-Fatura to anyone
+else (`InvalidInvoiceException`, 400, with `Errors`).
+
+Signing with the financial seal and delivery go through a special integrator: each has its own API, so
+implement `IEInvoiceProvider` (`FindRecipientAsync`, `SendAsync`, `GetStatusAsync`) for yours.
+`InMemoryEInvoiceProvider` stands in for development and tests.
 
 ## Webhooks
 

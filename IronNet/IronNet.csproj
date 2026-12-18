@@ -47,6 +47,7 @@
         <ProjectReference Include="../IronNet.OpenApi/IronNet.OpenApi.csproj" />
         <ProjectReference Include="../IronNet.Turkiye/IronNet.Turkiye.csproj" />
         <ProjectReference Include="../IronNet.Payments/IronNet.Payments.csproj" />
+        <ProjectReference Include="../IronNet.EInvoice/IronNet.EInvoice.csproj" />
     </ItemGroup>
 
 </Project>
