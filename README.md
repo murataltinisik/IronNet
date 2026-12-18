@@ -23,6 +23,7 @@ meta package for all of them.
 | `IronNet.Mail.Templates` | Per-language mail templates, layouts, queued sending |
 | `IronNet.Middleware` | Exception handling, security headers, HTTPS, correlation id, maintenance mode, honeypot, health checks |
 | `IronNet.Web` | Current user, client IP (proxy aware), cookies, headers, user agent |
+| `IronNet.Storage.S3`, `IronNet.Storage.Azure` | IStorageService on S3 (MinIO, R2…) or Azure Blob, presigned URLs |
 | `IronNet.MultiTenancy` | Tenant of each request from a claim, header or subdomain |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
@@ -260,6 +261,21 @@ public sealed class OpenOrdersOf : Specification<Order>
 var orders = await _orders.ListAsync(new OpenOrdersOf(id).And(new PaidOrders()));
 ```
 
+## Cloud storage
+
+```csharp
+builder.Services.AddIronNetS3Storage(builder.Configuration);          // or AddIronNetAzureBlobStorage
+var file = await _storage.SaveAsync(stream, "photo.png", id.ToString(), "avatars");
+string? link = await _storage.GetUrlAsync(file.FileLocation, TimeSpan.FromMinutes(10), "photo.png");
+
+// large files straight from the browser
+var target = await _storage.CreateUploadAsync("video.mp4", id.ToString(), "videos", TimeSpan.FromMinutes(15));
+// ...client PUTs the file to target.Url with target.Headers, then:
+var checkedFile = await _storage.ConfirmUploadAsync(target.FileLocation, "video.mp4");
+```
+
+Upload rules stay in `IronNet:Services:Storage`; the bucket/account in `S3` or `AzureBlob`.
+
 ## Multi-tenancy
 
 ```csharp
@@ -305,6 +321,8 @@ All sections live under `IronNet:Services` unless noted.
 | `Hashing` | `MemorySizeKb` (65536), `Iterations` (4), `DegreeOfParallelism` (4), `MaxConcurrentHashes` |
 | `Localization` | `LanguageFilesPath` (`lang`), `DefaultLanguage` (`en`) |
 | `Storage` | `RootPath`, `IsSaveWithExtension`, `MaxFileSizeBytes` (10 MB), `AllowedExtensions`, `BlockedExtensions`, `VerifyFileContent` (true) |
+| `S3` | `BucketName`, `Region`, `ServiceUrl`, `ForcePathStyle`, `AccessKey`, `SecretKey`, `KeyPrefix` (uploads) |
+| `AzureBlob` | `ConnectionString`, `ContainerName` (uploads), `CreateContainer`, `KeyPrefix` |
 | `MultiTenancy` | `Sources` (Claim, Header), `ClaimType` (tenant_id), `HeaderName` (X-Tenant), `RootDomain`, `RequireTenant`, `ExcludedPaths` |
 | `Webhooks` | `TimeoutSeconds` (10), `AllowPrivateNetworks`, `AllowHttp`, `ToleranceSeconds` (300) |
 | `ClamAv` | `Host`, `Port` (3310), `TimeoutSeconds`, `FailOpen` |

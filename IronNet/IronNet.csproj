@@ -30,6 +30,8 @@
         <ProjectReference Include="../IronNet.Web/IronNet.Web.csproj" />
         <ProjectReference Include="../IronNet.Webhooks/IronNet.Webhooks.csproj" />
         <ProjectReference Include="../IronNet.MultiTenancy/IronNet.MultiTenancy.csproj" />
+        <ProjectReference Include="../IronNet.Storage.S3/IronNet.Storage.S3.csproj" />
+        <ProjectReference Include="../IronNet.Storage.Azure/IronNet.Storage.Azure.csproj" />
     </ItemGroup>
 
 </Project>

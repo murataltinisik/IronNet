@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Azure Blob Storage for IronNet, with the same upload checks as local storage and SAS download/upload URLs.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../IronNet.Storage/IronNet.Storage.csproj" />
+        <PackageReference Include="Azure.Storage.Blobs" />
+    </ItemGroup>
+
+</Project>

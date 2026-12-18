@@ -44,6 +44,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Webhooks", "IronNet
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.MultiTenancy", "IronNet.MultiTenancy\IronNet.MultiTenancy.csproj", "{4692C99F-1060-4BE8-BCDB-4BE35FA1E811}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Storage.S3", "IronNet.Storage.S3\IronNet.Storage.S3.csproj", "{6BB18284-47C0-4E7D-8142-8D59995121EA}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Storage.Azure", "IronNet.Storage.Azure\IronNet.Storage.Azure.csproj", "{1576A66A-57B4-4AD0-9DB4-37153CC279F1}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -318,6 +322,30 @@ Global
 		{4692C99F-1060-4BE8-BCDB-4BE35FA1E811}.Release|x64.Build.0 = Release|Any CPU
 		{4692C99F-1060-4BE8-BCDB-4BE35FA1E811}.Release|x86.ActiveCfg = Release|Any CPU
 		{4692C99F-1060-4BE8-BCDB-4BE35FA1E811}.Release|x86.Build.0 = Release|Any CPU
+		{6BB18284-47C0-4E7D-8142-8D59995121EA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6BB18284-47C0-4E7D-8142-8D59995121EA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6BB18284-47C0-4E7D-8142-8D59995121EA}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{6BB18284-47C0-4E7D-8142-8D59995121EA}.Debug|x64.Build.0 = Debug|Any CPU
+		{6BB18284-47C0-4E7D-8142-8D59995121EA}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{6BB18284-47C0-4E7D-8142-8D59995121EA}.Debug|x86.Build.0 = Debug|Any CPU
+		{6BB18284-47C0-4E7D-8142-8D59995121EA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6BB18284-47C0-4E7D-8142-8D59995121EA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6BB18284-47C0-4E7D-8142-8D59995121EA}.Release|x64.ActiveCfg = Release|Any CPU
+		{6BB18284-47C0-4E7D-8142-8D59995121EA}.Release|x64.Build.0 = Release|Any CPU
+		{6BB18284-47C0-4E7D-8142-8D59995121EA}.Release|x86.ActiveCfg = Release|Any CPU
+		{6BB18284-47C0-4E7D-8142-8D59995121EA}.Release|x86.Build.0 = Release|Any CPU
+		{1576A66A-57B4-4AD0-9DB4-37153CC279F1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1576A66A-57B4-4AD0-9DB4-37153CC279F1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1576A66A-57B4-4AD0-9DB4-37153CC279F1}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{1576A66A-57B4-4AD0-9DB4-37153CC279F1}.Debug|x64.Build.0 = Debug|Any CPU
+		{1576A66A-57B4-4AD0-9DB4-37153CC279F1}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{1576A66A-57B4-4AD0-9DB4-37153CC279F1}.Debug|x86.Build.0 = Debug|Any CPU
+		{1576A66A-57B4-4AD0-9DB4-37153CC279F1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1576A66A-57B4-4AD0-9DB4-37153CC279F1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1576A66A-57B4-4AD0-9DB4-37153CC279F1}.Release|x64.ActiveCfg = Release|Any CPU
+		{1576A66A-57B4-4AD0-9DB4-37153CC279F1}.Release|x64.Build.0 = Release|Any CPU
+		{1576A66A-57B4-4AD0-9DB4-37153CC279F1}.Release|x86.ActiveCfg = Release|Any CPU
+		{1576A66A-57B4-4AD0-9DB4-37153CC279F1}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

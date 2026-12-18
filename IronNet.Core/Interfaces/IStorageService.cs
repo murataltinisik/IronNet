@@ -59,4 +59,32 @@ public interface IStorageService
     /// <param name="fileLocation">The path of the file to check.</param>
     /// <param name="cancellationToken">A token to cancel the check operation.</param>
     Task<bool> ExistsAsync(string fileLocation, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// A time-limited link to download the file directly from the store
+    /// (S3 presigned GET, Azure SAS). Null for stores without such links (the
+    /// local disk store: serve the file through the API or static files).
+    /// </summary>
+    /// <param name="fileLocation">The stored location (FileResult.FileLocation).</param>
+    /// <param name="expiresIn">How long the link works.</param>
+    /// <param name="downloadName">When set, the browser saves the file under this name.</param>
+    /// <param name="cancellationToken">Cancels the call.</param>
+    Task<string?> GetUrlAsync(string fileLocation, TimeSpan expiresIn, string? downloadName = null, CancellationToken cancellationToken = default)
+        => Task.FromResult<string?>(null);
+
+    /// <summary>
+    /// A URL for uploading one file directly from the browser; null when the
+    /// store does not support it. Size and content are checked afterwards by
+    /// <see cref="ConfirmUploadAsync"/>, so call it before using the file.
+    /// </summary>
+    Task<UploadTarget?> CreateUploadAsync(string fileName, string newFileName, string? subFolder, TimeSpan expiresIn, CancellationToken cancellationToken = default)
+        => Task.FromResult<UploadTarget?>(null);
+
+    /// <summary>
+    /// Runs the upload checks (extension, size, content signature, virus
+    /// scanners) on a file uploaded through <see cref="CreateUploadAsync"/>.
+    /// A file that fails them is deleted and FileValidationException thrown.
+    /// </summary>
+    Task<FileResult> ConfirmUploadAsync(string fileLocation, string fileName, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException($"{GetType().Name} does not support direct uploads.");
 }
