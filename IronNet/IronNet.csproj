@@ -37,6 +37,7 @@
         <ProjectReference Include="../IronNet.Telemetry/IronNet.Telemetry.csproj" />
         <ProjectReference Include="../IronNet.DataExchange/IronNet.DataExchange.csproj" />
         <ProjectReference Include="../IronNet.Notifications/IronNet.Notifications.csproj" />
+        <ProjectReference Include="../IronNet.Authentication/IronNet.Authentication.csproj" />
     </ItemGroup>
 
 </Project>

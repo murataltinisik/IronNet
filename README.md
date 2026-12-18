@@ -29,6 +29,7 @@ meta package for all of them.
 | `IronNet.DataExchange` | CSV and Excel import/export with row errors and injection protection |
 | `IronNet.BackgroundJobs.Hangfire` | IronNet jobs and handlers on Hangfire (storage, retries, dashboard) |
 | `IronNet.Testing` | Test host that runs requests through the real pipeline, with fakes for user, clock, mail, jobs, storage |
+| `IronNet.Authentication` | External logins (Google, Microsoft, GitHub, OIDC) with PKCE, and passkeys (WebAuthn) |
 | `IronNet.Notifications` | Notification center: in-app list and read state, preferences, SignalR, e-mail/SMS/push fan-out |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
@@ -240,6 +241,50 @@ A revoked session's refresh token stops working at once. Its access token is ref
 `UserVerificationBehavior` from the next request (it checks the family's revoked marker), so a
 stolen token does not live until it expires. Device names come from `IUserAgentService` when one is
 registered.
+
+## External logins and passkeys
+
+```json
+"ExternalLogins": {
+  "AllowedRedirectUris": [ "https://app.example.com/auth/callback" ],
+  "Providers": {
+    "google":    { "Type": "Google",    "ClientId": "...", "ClientSecret": "..." },
+    "microsoft": { "Type": "Microsoft", "ClientId": "...", "ClientSecret": "...", "Tenant": "common" },
+    "github":    { "Type": "GitHub",    "ClientId": "...", "ClientSecret": "..." }
+  }
+}
+```
+
+```csharp
+services.AddIronNetExternalLogins(configuration).AddIronNetExternalLoginStore<AppDbContext>();
+
+// GET /auth/external/{provider}?redirectUri=...  -> the client navigates to Url
+var challenge = await _logins.ChallengeAsync(provider, redirectUri);
+// POST /auth/external/{provider} { code, state }  (from the callback page)
+var identity = await _logins.CompleteAsync(provider, code, state);
+string? userId = await _loginStore.FindUserAsync(identity.Provider, identity.Subject);
+// none: create the user (or ask to sign in and link); only trust identity.Email when EmailVerified
+```
+
+The flow uses PKCE and a one-time state bound to the provider, and only the configured redirect
+URIs. Other OpenID Connect providers: `"Type": "OpenIdConnect"` with the three endpoints.
+
+Passkeys (`services.AddIronNetPasskeys<AppDbContext>(configuration)`, settings
+`RelyingPartyId`, `RelyingPartyName`, `Origins`):
+
+```csharp
+var options = await _passkeys.BeginRegistrationAsync(userId, user.Email, user.FullName);
+// browser: navigator.credentials.create({ publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options) })
+await _passkeys.CompleteRegistrationAsync(userId, credential /* credential.toJSON() */, "MacBook");
+
+var request = await _passkeys.BeginLoginAsync();          // no user: the browser offers the site's passkeys
+var result = await _passkeys.CompleteLoginAsync(assertion); // result.UserId is verified
+```
+
+Checked: one-time challenge, origin, RP id, user presence and verification, ES256/RS256 signature,
+and the sign counter (a counter going back means a cloned key). Attestation is not requested, so
+every authenticator (phone, security key, password manager) works. Map both tables with
+`modelBuilder.ApplyIronNetAuthentication()`.
 
 ## Notifications
 
