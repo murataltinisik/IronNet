@@ -3,6 +3,11 @@
     <ItemGroup>
         <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
         <PackageReference Include="Microsoft.EntityFrameworkCore" />
+        <!-- Table names and set-based updates; every real provider is relational. -->
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+        <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+        <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     </ItemGroup>
 
 </Project>

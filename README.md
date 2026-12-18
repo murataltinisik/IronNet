@@ -113,6 +113,27 @@ verified a key for it:
 _apiKeyContext.MarkAuthenticated(apiKey.Prefix);
 ```
 
+## Domain events and the outbox
+
+Side effects of a change (mails, webhooks, cache warm-up) must happen only if the change was
+committed, and must not be lost if the process stops right after the commit. IronNet stores
+domain events in an outbox table inside the same transaction and publishes them afterwards:
+
+```csharp
+public record OrderPlaced(Guid OrderId, decimal Total) : IDomainEvent;
+
+order.AddDomainEvent(new OrderPlaced(order.Id, order.Total));   // in the entity or the handler
+
+public class SendOrderMail : INotificationHandler<OrderPlaced> { ... }   // runs after the commit
+
+// setup
+modelBuilder.ApplyIronNetOutbox();                       // OnModelCreating, then add a migration
+builder.Services.AddIronNetOutbox<AppDbContext>(builder.Configuration);
+```
+
+Delivery is at-least-once: make handlers idempotent. Failed events are retried with exponential
+backoff and dead-lettered after `MaxAttempts` (`DeadLetteredAt`); set it back to null to retry.
+
 ## Configuration
 
 All sections live under `IronNet:Services` unless noted.
@@ -132,6 +153,7 @@ All sections live under `IronNet:Services` unless noted.
 | `ExceptionHandling` | `NotifyOnUnhandledException`, `AlertRecipientEmail`, `ApplicationName`, `AlertThrottleMinutes` (10), `UseProblemDetails` |
 | `MaintenanceMode` | `ExemptRoles`, `ExemptPaths` (`/health`), `StatusCacheSeconds` (5) |
 | `SecurityHeaders` | `HstsMaxAgeDays` (365), `HstsIncludeSubDomains`, `ContentSecurityPolicy`, `ContentSecurityPolicyExemptPaths` |
+| `Outbox` | `BatchSize` (50), `PollingIntervalSeconds` (5), `MaxAttempts` (10), `LockSeconds` (60), `RetentionDays` (7) |
 | `Cookie`, `Claims` | Cookie defaults; claim types read by `ICurrentUserService` |
 | `IronNet:Behaviors:*` | `RateLimit`, `BruteForce`, `Pagination` (`MaxPageSize` 100), `Performance` (`SlowRequestThresholdMs` 500) |
 

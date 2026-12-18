@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 (in progress)
+
+### Added
+- **Domain events and transactional outbox** (IronNet.Data): `entity.AddDomainEvent(new OrderPlaced(...))`; `UseIronNet()` writes the events to the `OutboxMessages` table in the same SaveChanges, `AddIronNetOutbox<TContext>()` publishes them through MediatR after the commit with retries, exponential backoff, dead-lettering, multi-instance locking and cleanup. Map the table with `modelBuilder.ApplyIronNetOutbox()`.
+
 ## 1.1.0
 
 ### Security
