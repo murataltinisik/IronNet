@@ -32,6 +32,7 @@ meta package for all of them.
 | `IronNet.Authentication` | External logins (Google, Microsoft, GitHub, OIDC) with PKCE, and passkeys (WebAuthn) |
 | `IronNet.Messaging.RabbitMq`, `IronNet.Messaging.AzureServiceBus` | Integration events between services: outbox to broker, inbox on the consumer |
 | `IronNet.Messaging` | SMS (Netgsm, İleti Merkezi, Twilio) and push (Firebase Cloud Messaging) |
+| `IronNet.Http` | Retries, timeouts and a circuit breaker for every outgoing `HttpClient`; correlation id propagation |
 | `IronNet.Notifications` | Notification center: in-app list and read state, preferences, SignalR, e-mail/SMS/push fan-out |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
@@ -403,6 +404,34 @@ records messages in `host.Sms` and `host.Push`.
 | `Sms:IletiMerkezi` | `ApiKey`, `ApiSecret`, `Sender`, `Iys`, `IysList` |
 | `Sms:Twilio` | `AccountSid`, `AuthToken`, `From` or `MessagingServiceSid` |
 | `Push:Fcm` | `ServiceAccountJson` or `ServiceAccountFile`, `Concurrency` |
+
+## Outgoing HTTP
+
+`IronNet.Http` gives every `HttpClient` of the application, IronNet's own included (captcha, SMS,
+push, external logins, webhooks), the standard resilience pipeline:
+
+```csharp
+builder.Services.AddIronNetHttpDefaults(builder.Configuration);
+
+// or for one client, with its own adjustments
+builder.Services.AddHttpClient<PaymentClient>().AddIronNetResilience(o => o.Retries = 1);
+```
+
+- **Retries** on network errors, 5xx, 408, 429 and attempt timeouts, with exponential backoff and jitter;
+  a `Retry-After` header is honored.
+- **Only safe methods are retried** (GET, HEAD, OPTIONS…). A POST whose answer was lost may already have
+  happened (an SMS sent, an OAuth code used); set `RetryUnsafeMethods` for idempotent APIs.
+- **Timeouts** per attempt and for the whole request, and a **circuit breaker** that fails fast
+  (`BrokenCircuitException`) while a service is down.
+- The incoming request's `X-Correlation-Id` is sent with outgoing calls.
+
+```json
+"IronNet": { "Services": { "Http": {
+  "Retries": 3, "RetryDelaySeconds": 1, "RetryUnsafeMethods": false,
+  "AttemptTimeoutSeconds": 10, "TotalTimeoutSeconds": 30,
+  "BreakerFailureRatio": 0.5, "BreakerMinimumThroughput": 20, "BreakDurationSeconds": 15
+} } }
+```
 
 ## Webhooks
 

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Outgoing HTTP for IronNet: retries with backoff and Retry-After, per-attempt and total timeouts and a circuit breaker for every HttpClient (Microsoft.Extensions.Http.Resilience), and correlation id propagation.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
+        <ProjectReference Include="../IronNet.Middleware/IronNet.Middleware.csproj" />
+        <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    </ItemGroup>
+
+</Project>

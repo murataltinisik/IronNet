@@ -64,12 +64,14 @@ public sealed class RecordingBus : IMessageBus
 
 public class IntegrationEventTests : IAsyncLifetime
 {
-    private readonly SqliteConnection _db = new("DataSource=:memory:");
+    // A file, not a shared in-memory connection: each context opens its own connection,
+    // so concurrent deliveries meet SQLite's real writer locking.
+    private readonly string _file = Path.Combine(Path.GetTempPath(), $"inbox-{Guid.NewGuid():N}.db");
+    private string _db => $"Data Source={_file};Pooling=False;Default Timeout=30";
     private ServiceProvider _services = null!;
 
     public async Task InitializeAsync()
     {
-        await _db.OpenAsync();
         _services = Build(_db, configure: null);
         await using var scope = _services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<BillingContext>().Database.EnsureCreatedAsync();
@@ -78,10 +80,10 @@ public class IntegrationEventTests : IAsyncLifetime
     public async Task DisposeAsync()
     {
         await _services.DisposeAsync();
-        await _db.DisposeAsync();
+        File.Delete(_file);
     }
 
-    private static ServiceProvider Build(SqliteConnection db, Action<IServiceCollection>? configure)
+    private static ServiceProvider Build(string db, Action<IServiceCollection>? configure)
     {
         var services = new ServiceCollection();
         services.AddLogging();

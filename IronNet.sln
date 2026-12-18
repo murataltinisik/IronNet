@@ -68,6 +68,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Messaging.RabbitMq"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Messaging.AzureServiceBus", "IronNet.Messaging.AzureServiceBus\IronNet.Messaging.AzureServiceBus.csproj", "{925C957A-3AEF-4A13-A205-79D727C42BFA}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Http", "IronNet.Http\IronNet.Http.csproj", "{7C1924FD-D3D1-4777-BA68-F23494C0218B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -486,6 +488,18 @@ Global
 		{925C957A-3AEF-4A13-A205-79D727C42BFA}.Release|x64.Build.0 = Release|Any CPU
 		{925C957A-3AEF-4A13-A205-79D727C42BFA}.Release|x86.ActiveCfg = Release|Any CPU
 		{925C957A-3AEF-4A13-A205-79D727C42BFA}.Release|x86.Build.0 = Release|Any CPU
+		{7C1924FD-D3D1-4777-BA68-F23494C0218B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7C1924FD-D3D1-4777-BA68-F23494C0218B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7C1924FD-D3D1-4777-BA68-F23494C0218B}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{7C1924FD-D3D1-4777-BA68-F23494C0218B}.Debug|x64.Build.0 = Debug|Any CPU
+		{7C1924FD-D3D1-4777-BA68-F23494C0218B}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{7C1924FD-D3D1-4777-BA68-F23494C0218B}.Debug|x86.Build.0 = Debug|Any CPU
+		{7C1924FD-D3D1-4777-BA68-F23494C0218B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7C1924FD-D3D1-4777-BA68-F23494C0218B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7C1924FD-D3D1-4777-BA68-F23494C0218B}.Release|x64.ActiveCfg = Release|Any CPU
+		{7C1924FD-D3D1-4777-BA68-F23494C0218B}.Release|x64.Build.0 = Release|Any CPU
+		{7C1924FD-D3D1-4777-BA68-F23494C0218B}.Release|x86.ActiveCfg = Release|Any CPU
+		{7C1924FD-D3D1-4777-BA68-F23494C0218B}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
