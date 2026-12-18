@@ -462,6 +462,10 @@ All sections live under `IronNet:Services` unless noted.
 | `Cookie`, `Claims` | Cookie defaults; claim types read by `ICurrentUserService` |
 | `IronNet:Behaviors:*` | `TwoFactor` (`RequiredForRoles`), `RateLimit`, `BruteForce`, `Pagination` (`MaxPageSize` 100), `Performance` (`SlowRequestThresholdMs` 500) |
 
+Settings are checked when the application starts: a missing JWT secret, an SMTP port of 70000 or a
+zero worker count stops the host with every problem listed by its configuration path. Use
+`services.AddIronNetOptions<MyOptions>(configuration, "My:Section")` with `IValidatedOptions` for your own.
+
 Secrets belong in environment variables or a secret store
 (`IronNet__Services__Jwt__Secret=...`), not in `appsettings.json`.
 

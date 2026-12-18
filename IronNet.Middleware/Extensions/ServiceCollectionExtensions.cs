@@ -1,3 +1,4 @@
+using IronNet.Core.Options;
 using IronNet.Core.Interfaces;
 using IronNet.Middleware.Common;
 using IronNet.Middleware.Services;
@@ -17,10 +18,10 @@ public static class ServiceCollectionExtensions
     /// </summary>
     public static void AddIronNetMiddleware(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<ExceptionHandlingOptions>(configuration.GetSection("IronNet:Services:ExceptionHandling"));
-        services.Configure<MaintenanceModeOptions>(configuration.GetSection("IronNet:Services:MaintenanceMode"));
-        services.Configure<SecurityHeadersOptions>(configuration.GetSection("IronNet:Services:SecurityHeaders"));
-        services.Configure<ForwardedHeadersTrust>(configuration.GetSection("IronNet:Services:Proxy"));
+        services.AddIronNetOptions<ExceptionHandlingOptions>(configuration, "IronNet:Services:ExceptionHandling");
+        services.AddIronNetOptions<MaintenanceModeOptions>(configuration, "IronNet:Services:MaintenanceMode");
+        services.AddIronNetOptions<SecurityHeadersOptions>(configuration, "IronNet:Services:SecurityHeaders");
+        services.AddIronNetOptions<ForwardedHeadersTrust>(configuration, "IronNet:Services:Proxy");
 
         services.AddMemoryCache();
         services.AddScoped<IMaintenanceModeService, MaintenanceModeService>();

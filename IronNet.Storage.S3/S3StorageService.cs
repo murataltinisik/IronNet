@@ -1,3 +1,4 @@
+using IronNet.Core.Options;
 using System.Net;
 using Amazon;
 using Amazon.Runtime;
@@ -13,7 +14,7 @@ using Microsoft.Extensions.Options;
 namespace IronNet.Storage.S3;
 
 /// <summary>Bound from "IronNet:Services:S3".</summary>
-public class S3StorageOptions
+public class S3StorageOptions : IValidatedOptions
 {
     public string BucketName { get; set; } = string.Empty;
 
@@ -32,6 +33,12 @@ public class S3StorageOptions
 
     /// <summary>Every key starts with this folder ("uploads"); requests cannot reach objects outside it.</summary>
     public string? KeyPrefix { get; set; } = "uploads";
+
+    /// <summary>Checked at startup; see IValidatedOptions.</summary>
+    public IEnumerable<string> Validate() => new OptionErrors()
+        .Required(BucketName, "BucketName")
+        .When(string.IsNullOrWhiteSpace(Region) && string.IsNullOrWhiteSpace(ServiceUrl), "Region: set Region or ServiceUrl.")
+        .When(string.IsNullOrWhiteSpace(AccessKey) != string.IsNullOrWhiteSpace(SecretKey), "AccessKey: AccessKey and SecretKey go together.");
 }
 
 /// <summary>
@@ -136,8 +143,8 @@ public static class S3StorageExtensions
     /// </summary>
     public static IServiceCollection AddIronNetS3Storage(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<StorageOptions>(configuration.GetSection("IronNet:Services:Storage"));
-        services.Configure<S3StorageOptions>(configuration.GetSection("IronNet:Services:S3"));
+        services.AddIronNetOptions<StorageOptions>(configuration, "IronNet:Services:Storage");
+        services.AddIronNetOptions<S3StorageOptions>(configuration, "IronNet:Services:S3");
 
         services.TryAddSingleton<IAmazonS3>(sp =>
         {

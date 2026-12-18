@@ -1,3 +1,4 @@
+using IronNet.Core.Options;
 using IronNet.Core.Interfaces;
 using IronNet.Core.Jobs;
 using Microsoft.Extensions.Configuration;
@@ -16,7 +17,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddIronNetMailTemplates(this IServiceCollection services, IConfiguration? configuration = null)
     {
         if (configuration is not null)
-            services.Configure<MailTemplateOptions>(configuration.GetSection("IronNet:Services:MailTemplates"));
+            services.AddIronNetOptions<MailTemplateOptions>(configuration, "IronNet:Services:MailTemplates");
         else
             services.AddOptions<MailTemplateOptions>();
 

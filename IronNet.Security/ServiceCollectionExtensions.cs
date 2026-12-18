@@ -1,3 +1,4 @@
+using IronNet.Core.Options;
 using IronNet.Core.Interfaces;
 using IronNet.Security.Encryption;
 using IronNet.Security.Hashing;
@@ -16,8 +17,8 @@ public static class ServiceCollectionExtensions
     /// </summary>
     public static void AddIronNetSecurity(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<EncryptionOptions>(configuration.GetSection("IronNet:Services:Encryption"));
-        services.Configure<HashingOptions>(configuration.GetSection("IronNet:Services:Hashing"));
+        services.AddIronNetOptions<EncryptionOptions>(configuration, "IronNet:Services:Encryption");
+        services.AddIronNetOptions<HashingOptions>(configuration, "IronNet:Services:Hashing");
         services.AddSingleton<IHashService, HashService>();
         services.AddSingleton<IEncryptionService, EncryptionService>();
         services.AddSingleton<ITotpService, TotpService>();

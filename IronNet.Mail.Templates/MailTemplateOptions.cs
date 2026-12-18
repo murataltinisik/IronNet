@@ -1,7 +1,8 @@
+using IronNet.Core.Options;
 namespace IronNet.Mail.Templates;
 
 /// <summary>Bound from "IronNet:Services:MailTemplates".</summary>
-public class MailTemplateOptions
+public class MailTemplateOptions : IValidatedOptions
 {
     /// <summary>
     /// Folder of the templates, relative to the app's working directory:
@@ -28,4 +29,9 @@ public class MailTemplateOptions
 
     /// <summary>Values every template can read as {{ App.X }}: product name, support address, logo URL…</summary>
     public Dictionary<string, string> Globals { get; set; } = [];
+
+    /// <summary>Checked at startup; see IValidatedOptions.</summary>
+    public IEnumerable<string> Validate() => new OptionErrors()
+        .Required(TemplatesPath, "TemplatesPath")
+        .Required(DefaultLanguage, "DefaultLanguage");
 }

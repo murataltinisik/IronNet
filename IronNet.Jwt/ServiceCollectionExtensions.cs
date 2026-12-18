@@ -1,3 +1,4 @@
+using IronNet.Core.Options;
 using IronNet.Core.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,7 +17,7 @@ public static class ServiceCollectionExtensions
     /// </summary>
     public static void AddIronNetJwt(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<JwtOptions>(configuration.GetSection("IronNet:Services:Jwt"));
+        services.AddIronNetOptions<JwtOptions>(configuration, "IronNet:Services:Jwt");
 
         // Stateless — token generation/validation depends only on the
         // fixed configuration values, so a singleton avoids unnecessary

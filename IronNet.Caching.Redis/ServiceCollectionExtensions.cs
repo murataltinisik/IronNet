@@ -1,3 +1,4 @@
+using IronNet.Core.Options;
 using IronNet.Core.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,7 +18,7 @@ public static class ServiceCollectionExtensions
     /// </summary>
     public static void AddIronNetRedisCache(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<RedisOptions>(configuration.GetSection("IronNet:Services:Redis"));
+        services.AddIronNetOptions<RedisOptions>(configuration, "IronNet:Services:Redis");
 
         services.AddSingleton<IConnectionMultiplexer>(sp =>
         {

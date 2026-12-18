@@ -1,7 +1,8 @@
+using IronNet.Core.Options;
 namespace IronNet.DataExchange;
 
 /// <summary>Settings for import and export, bound from "IronNet:Services:DataExchange".</summary>
-public sealed class DataExchangeOptions
+public sealed class DataExchangeOptions : IValidatedOptions
 {
     /// <summary>CSV field separator. ';' suits locales whose Excel uses a comma as the decimal separator.</summary>
     public char Delimiter { get; set; } = ',';
@@ -35,4 +36,12 @@ public sealed class DataExchangeOptions
 
     /// <summary>Name of the worksheet in exported Excel files.</summary>
     public string SheetName { get; set; } = "Data";
+
+    /// <summary>Checked at startup; see IValidatedOptions.</summary>
+    public IEnumerable<string> Validate() => new OptionErrors()
+        .AtLeast(MaxRows, 1, "MaxRows")
+        .AtLeast(MaxErrors, 1, "MaxErrors")
+        .AtLeast(MaxFileBytes, 1024, "MaxFileBytes")
+        .AtLeast(MaxCellLength, 1, "MaxCellLength")
+        .When(Delimiter is '"' or '\r' or '\n', "Delimiter: cannot be a quote or a line break.");
 }

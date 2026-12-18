@@ -1,3 +1,4 @@
+using IronNet.Core.Options;
 using IronNet.Core.Interfaces;
 using IronNet.Web.Cookie;
 using IronNet.Web.Header;
@@ -39,8 +40,8 @@ public static class ServiceCollectionExtensions
     public static void AddIronNetWeb(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddIronNetWeb();
-        services.Configure<ForwardedHeadersTrust>(configuration.GetSection("IronNet:Services:Proxy"));
-        services.Configure<CookieSettings>(configuration.GetSection("IronNet:Services:Cookie"));
-        services.Configure<CurrentUserClaims>(configuration.GetSection("IronNet:Services:Claims"));
+        services.AddIronNetOptions<ForwardedHeadersTrust>(configuration, "IronNet:Services:Proxy");
+        services.AddIronNetOptions<CookieSettings>(configuration, "IronNet:Services:Cookie");
+        services.AddIronNetOptions<CurrentUserClaims>(configuration, "IronNet:Services:Claims");
     }
 }

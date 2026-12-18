@@ -1,7 +1,8 @@
+using IronNet.Core.Options;
 namespace IronNet.Localization;
 
 /// <summary>Bound from "IronNet:Services:Localization".</summary>
-public class LocalizationOptions
+public class LocalizationOptions : IValidatedOptions
 {
     /// <summary>
     /// Folder holding one "{language}.json" file per language (nested
@@ -13,4 +14,9 @@ public class LocalizationOptions
 
     /// <summary>Used when the request asks for nothing supported, and as the fallback for missing keys.</summary>
     public string DefaultLanguage { get; set; } = "en";
+
+    /// <summary>Checked at startup; see IValidatedOptions.</summary>
+    public IEnumerable<string> Validate() => new OptionErrors()
+        .Required(LanguageFilesPath, "LanguageFilesPath")
+        .Required(DefaultLanguage, "DefaultLanguage");
 }

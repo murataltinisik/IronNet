@@ -1,3 +1,4 @@
+using IronNet.Core.Options;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -14,7 +15,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddIronNetDataExchange(this IServiceCollection services, IConfiguration? configuration = null)
     {
         if (configuration is not null)
-            services.Configure<DataExchangeOptions>(configuration.GetSection("IronNet:Services:DataExchange"));
+            services.AddIronNetOptions<DataExchangeOptions>(configuration, "IronNet:Services:DataExchange");
         else
             services.AddOptions<DataExchangeOptions>();
 

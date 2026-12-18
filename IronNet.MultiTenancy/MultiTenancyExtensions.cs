@@ -1,3 +1,4 @@
+using IronNet.Core.Options;
 using IronNet.Core.MultiTenancy;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
@@ -16,7 +17,7 @@ public static class MultiTenancyServiceExtensions
     /// </summary>
     public static IServiceCollection AddIronNetMultiTenancy(this IServiceCollection services, IConfiguration configuration, Action<MultiTenancyOptions>? configure = null)
     {
-        services.Configure<MultiTenancyOptions>(configuration.GetSection("IronNet:MultiTenancy"));
+        services.AddIronNetOptions<MultiTenancyOptions>(configuration, "IronNet:MultiTenancy");
         if (configure is not null) services.PostConfigure(configure);
 
         services.TryAddScoped<TenantContext>();

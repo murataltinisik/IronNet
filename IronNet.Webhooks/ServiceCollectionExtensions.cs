@@ -1,3 +1,4 @@
+using IronNet.Core.Options;
 using IronNet.Core.Jobs;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +16,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddIronNetWebhooks(this IServiceCollection services, IConfiguration? configuration = null)
     {
         if (configuration is not null)
-            services.Configure<WebhookOptions>(configuration.GetSection("IronNet:Services:Webhooks"));
+            services.AddIronNetOptions<WebhookOptions>(configuration, "IronNet:Services:Webhooks");
         else
             services.AddOptions<WebhookOptions>();
 

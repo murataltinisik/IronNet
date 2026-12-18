@@ -1,7 +1,8 @@
+using IronNet.Core.Options;
 namespace IronNet.Caching.Redis;
 
 /// <summary>Bound from "IronNet:Services:Redis".</summary>
-public class RedisOptions
+public class RedisOptions : IValidatedOptions
 {
     /// <summary>Name of the connection string in "ConnectionStrings".</summary>
     public string ConnectionStringName { get; set; } = "RedisServer";
@@ -18,4 +19,9 @@ public class RedisOptions
     /// computing the same key before computing it itself.
     /// </summary>
     public int StampedeWaitMilliseconds { get; set; } = 5000;
+
+    /// <summary>Checked at startup; see IValidatedOptions.</summary>
+    public IEnumerable<string> Validate() => new OptionErrors()
+        .Required(ConnectionStringName, "ConnectionStringName")
+        .AtLeast(StampedeWaitMilliseconds, 0, "StampedeWaitMilliseconds");
 }

@@ -1,7 +1,8 @@
+using IronNet.Core.Options;
 namespace IronNet.Webhooks;
 
 /// <summary>Bound from "IronNet:Services:Webhooks".</summary>
-public class WebhookOptions
+public class WebhookOptions : IValidatedOptions
 {
     /// <summary>Per-attempt timeout of an outgoing delivery.</summary>
     public int TimeoutSeconds { get; set; } = 10;
@@ -22,4 +23,9 @@ public class WebhookOptions
 
     /// <summary>Value of the User-Agent header of deliveries.</summary>
     public string UserAgent { get; set; } = "IronNet-Webhooks/1.0";
+
+    /// <summary>Checked at startup; see IValidatedOptions.</summary>
+    public IEnumerable<string> Validate() => new OptionErrors()
+        .AtLeast(TimeoutSeconds, 1, "TimeoutSeconds")
+        .AtLeast(ToleranceSeconds, 1, "ToleranceSeconds");
 }

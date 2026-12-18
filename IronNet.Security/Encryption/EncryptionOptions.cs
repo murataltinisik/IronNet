@@ -1,7 +1,8 @@
+using IronNet.Core.Options;
 namespace IronNet.Security.Encryption;
 
 /// <summary>Bound from "IronNet:Services:Encryption".</summary>
-public class EncryptionOptions
+public class EncryptionOptions : IValidatedOptions
 {
     /// <summary>
     /// The current key. Either 32 random bytes in Base64 (recommended,
@@ -16,4 +17,9 @@ public class EncryptionOptions
     /// own pace (decrypt + encrypt), then remove the old key.
     /// </summary>
     public string[] PreviousKeys { get; set; } = [];
+
+    /// <summary>Checked at startup; see IValidatedOptions.</summary>
+    public IEnumerable<string> Validate() => new OptionErrors()
+        .Required(Key, "Key")
+        .When(!string.IsNullOrWhiteSpace(Key) && Key.Length < 16, "Key: is too short; use 32 random bytes in base64.");
 }

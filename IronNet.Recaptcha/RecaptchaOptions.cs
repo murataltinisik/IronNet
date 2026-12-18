@@ -1,7 +1,8 @@
+using IronNet.Core.Options;
 namespace IronNet.Recaptcha;
 
 /// <summary>Bound from "IronNet:Services:Recaptcha".</summary>
-public class RecaptchaOptions
+public class RecaptchaOptions : IValidatedOptions
 {
     public string SecretKey { get; set; } = string.Empty;
 
@@ -17,4 +18,9 @@ public class RecaptchaOptions
     /// production so tokens solved on another site with your site key are refused.
     /// </summary>
     public string[] AllowedHostnames { get; set; } = [];
+
+    /// <summary>Checked at startup; see IValidatedOptions.</summary>
+    public IEnumerable<string> Validate() => new OptionErrors()
+        .Required(SecretKey, "SecretKey")
+        .Between(MinimumScore, 0, 1, "MinimumScore");
 }

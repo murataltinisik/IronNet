@@ -1,7 +1,8 @@
+using IronNet.Core.Options;
 namespace IronNet.Storage;
 
 /// <summary>Bound from "IronNet:Services:Storage".</summary>
-public class StorageOptions
+public class StorageOptions : IValidatedOptions
 {
     /// <summary>Root folder for every stored file. Nothing outside it can be read, written or deleted.</summary>
     public string RootPath { get; set; } = "wwwroot/uploads";
@@ -41,4 +42,9 @@ public class StorageOptions
     /// must start like a PNG) and refuse executables under any name.
     /// </summary>
     public bool VerifyFileContent { get; set; } = true;
+
+    /// <summary>Checked at startup; see IValidatedOptions.</summary>
+    public IEnumerable<string> Validate() => new OptionErrors()
+        .Required(RootPath, "RootPath")
+        .AtLeast(MaxFileSizeBytes, 1, "MaxFileSizeBytes");
 }

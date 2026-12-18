@@ -1,3 +1,4 @@
+using IronNet.Core.Options;
 using System.Buffers.Binary;
 using System.Net.Sockets;
 using System.Text;
@@ -7,7 +8,7 @@ using Microsoft.Extensions.Options;
 namespace IronNet.Storage;
 
 /// <summary>Bound from "IronNet:Services:ClamAv".</summary>
-public class ClamAvOptions
+public class ClamAvOptions : IValidatedOptions
 {
     public string Host { get; set; } = "localhost";
     public int Port { get; set; } = 3310;
@@ -18,6 +19,12 @@ public class ClamAvOptions
     /// unreachable scanner rejects uploads instead of letting them in unscanned.
     /// </summary>
     public bool FailOpen { get; set; }
+
+    /// <summary>Checked at startup; see IValidatedOptions.</summary>
+    public IEnumerable<string> Validate() => new OptionErrors()
+        .Required(Host, "Host")
+        .Between(Port, 1, 65535, "Port")
+        .AtLeast(TimeoutSeconds, 1, "TimeoutSeconds");
 }
 
 /// <summary>

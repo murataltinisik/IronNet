@@ -1,3 +1,4 @@
+using IronNet.Core.Options;
 namespace IronNet.Security.Hashing;
 
 /// <summary>
@@ -5,7 +6,7 @@ namespace IronNet.Security.Hashing;
 /// Raising them later is safe: stored hashes carry their own parameters,
 /// and IHashService.NeedsRehash tells the login handler to upgrade a hash.
 /// </summary>
-public class HashingOptions
+public class HashingOptions : IValidatedOptions
 {
     /// <summary>Memory per hash in KiB. 65536 = 64 MB (OWASP minimum is 19 MB).</summary>
     public int MemorySizeKb { get; set; } = 65536;
@@ -23,4 +24,11 @@ public class HashingOptions
     /// 0 = number of CPU cores.
     /// </summary>
     public int MaxConcurrentHashes { get; set; }
+
+    /// <summary>Checked at startup; see IValidatedOptions.</summary>
+    public IEnumerable<string> Validate() => new OptionErrors()
+        .AtLeast(MemorySizeKb, 8192, "MemorySizeKb")
+        .AtLeast(Iterations, 1, "Iterations")
+        .AtLeast(DegreeOfParallelism, 1, "DegreeOfParallelism")
+        .AtLeast(MaxConcurrentHashes, 0, "MaxConcurrentHashes");
 }

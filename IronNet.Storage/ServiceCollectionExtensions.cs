@@ -1,3 +1,4 @@
+using IronNet.Core.Options;
 using IronNet.Core.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,7 +17,7 @@ public static class ServiceCollectionExtensions
     /// </summary>
     public static void AddIronNetStorage(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<StorageOptions>(configuration.GetSection("IronNet:Services:Storage"));
+        services.AddIronNetOptions<StorageOptions>(configuration, "IronNet:Services:Storage");
 
         // Stateless aside from the configured root path, which is resolved
         // once at startup — scoped lifetime is used for consistency with
@@ -30,7 +31,7 @@ public static class ServiceCollectionExtensions
     /// </summary>
     public static void AddIronNetClamAv(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<ClamAvOptions>(configuration.GetSection("IronNet:Services:ClamAv"));
+        services.AddIronNetOptions<ClamAvOptions>(configuration, "IronNet:Services:ClamAv");
         services.AddSingleton<IronNet.Core.Storage.IFileScanner, ClamAvScanner>();
     }
 }

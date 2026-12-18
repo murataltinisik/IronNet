@@ -1,3 +1,4 @@
+using IronNet.Core.Options;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,7 +38,7 @@ public static class OutboxExtensions
         where TContext : DbContext
     {
         if (configuration is not null)
-            services.Configure<OutboxOptions>(configuration.GetSection("IronNet:Services:Outbox"));
+            services.AddIronNetOptions<OutboxOptions>(configuration, "IronNet:Services:Outbox");
         else
             services.AddOptions<OutboxOptions>();
 

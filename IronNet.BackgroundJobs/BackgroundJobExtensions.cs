@@ -1,3 +1,4 @@
+using IronNet.Core.Options;
 using System.Reflection;
 using IronNet.Core.Jobs;
 using Microsoft.EntityFrameworkCore;
@@ -71,7 +72,7 @@ public static class BackgroundJobExtensions
     public static IServiceCollection AddIronNetBackgroundJobs(this IServiceCollection services, IConfiguration? configuration, Action<BackgroundJobBuilder> configure)
     {
         if (configuration is not null)
-            services.Configure<BackgroundJobOptions>(configuration.GetSection("IronNet:Services:BackgroundJobs"));
+            services.AddIronNetOptions<BackgroundJobOptions>(configuration, "IronNet:Services:BackgroundJobs");
         else
             services.AddOptions<BackgroundJobOptions>();
 

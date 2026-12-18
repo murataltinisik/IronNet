@@ -1,3 +1,4 @@
+using IronNet.Core.Options;
 using Azure;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
@@ -12,7 +13,7 @@ using Microsoft.Extensions.Options;
 namespace IronNet.Storage.Azure;
 
 /// <summary>Bound from "IronNet:Services:AzureBlob".</summary>
-public class AzureBlobStorageOptions
+public class AzureBlobStorageOptions : IValidatedOptions
 {
     /// <summary>Storage account connection string (needs the account key for SAS links).</summary>
     public string ConnectionString { get; set; } = string.Empty;
@@ -24,6 +25,11 @@ public class AzureBlobStorageOptions
 
     /// <summary>Every blob name starts with this folder; requests cannot reach blobs outside it.</summary>
     public string? KeyPrefix { get; set; }
+
+    /// <summary>Checked at startup; see IValidatedOptions.</summary>
+    public IEnumerable<string> Validate() => new OptionErrors()
+        .Required(ConnectionString, "ConnectionString")
+        .Required(ContainerName, "ContainerName");
 }
 
 /// <summary>
@@ -122,8 +128,8 @@ public static class AzureBlobStorageExtensions
     /// </summary>
     public static IServiceCollection AddIronNetAzureBlobStorage(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<StorageOptions>(configuration.GetSection("IronNet:Services:Storage"));
-        services.Configure<AzureBlobStorageOptions>(configuration.GetSection("IronNet:Services:AzureBlob"));
+        services.AddIronNetOptions<StorageOptions>(configuration, "IronNet:Services:Storage");
+        services.AddIronNetOptions<AzureBlobStorageOptions>(configuration, "IronNet:Services:AzureBlob");
 
         services.TryAddSingleton(sp =>
         {

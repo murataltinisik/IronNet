@@ -1,3 +1,4 @@
+using IronNet.Core.Options;
 using IronNet.Behaviors.Options;
 using MediatR;
 using Microsoft.Extensions.Configuration;
@@ -44,11 +45,11 @@ public static class ServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddIronNetBehaviorOptions(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<RateLimitOptions>(configuration.GetSection("IronNet:Behaviors:RateLimit"));
-        services.Configure<BruteForceOptions>(configuration.GetSection("IronNet:Behaviors:BruteForce"));
-        services.Configure<PaginationOptions>(configuration.GetSection("IronNet:Behaviors:Pagination"));
-        services.Configure<PerformanceOptions>(configuration.GetSection("IronNet:Behaviors:Performance"));
-        services.Configure<TwoFactorOptions>(configuration.GetSection("IronNet:Behaviors:TwoFactor"));
+        services.AddIronNetOptions<RateLimitOptions>(configuration, "IronNet:Behaviors:RateLimit");
+        services.AddIronNetOptions<BruteForceOptions>(configuration, "IronNet:Behaviors:BruteForce");
+        services.AddIronNetOptions<PaginationOptions>(configuration, "IronNet:Behaviors:Pagination");
+        services.AddIronNetOptions<PerformanceOptions>(configuration, "IronNet:Behaviors:Performance");
+        services.AddIronNetOptions<TwoFactorOptions>(configuration, "IronNet:Behaviors:TwoFactor");
         services.TryAddScoped<IPermissionVersionService, PermissionVersionService>();
         return services;
     }
@@ -60,7 +61,7 @@ public static class ServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddIronNetFeatureFlags(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<Features.FeatureFlagOptions>(configuration.GetSection("IronNet:FeatureFlags"));
+        services.AddIronNetOptions<Features.FeatureFlagOptions>(configuration, "IronNet:FeatureFlags");
         services.TryAddScoped<Features.FeatureFlagService>();
         services.TryAddScoped<IronNet.Core.Features.IFeatureFlags>(sp => sp.GetRequiredService<Features.FeatureFlagService>());
         services.TryAddScoped<IronNet.Core.Features.IFeatureFlagManager>(sp => sp.GetRequiredService<Features.FeatureFlagService>());

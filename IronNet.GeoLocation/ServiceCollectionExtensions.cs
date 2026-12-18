@@ -1,3 +1,4 @@
+using IronNet.Core.Options;
 using IronNet.Core.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +19,6 @@ public static class ServiceCollectionExtensions
     public static void AddIronNetGeoLocation(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddIronNetGeoLocation();
-        services.Configure<GeoLocationOptions>(configuration.GetSection("IronNet:Services:GeoLocation"));
+        services.AddIronNetOptions<GeoLocationOptions>(configuration, "IronNet:Services:GeoLocation");
     }
 }
