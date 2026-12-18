@@ -36,6 +36,7 @@
         <ProjectReference Include="../IronNet.Storage.Azure/IronNet.Storage.Azure.csproj" />
         <ProjectReference Include="../IronNet.Telemetry/IronNet.Telemetry.csproj" />
         <ProjectReference Include="../IronNet.DataExchange/IronNet.DataExchange.csproj" />
+        <ProjectReference Include="../IronNet.Notifications/IronNet.Notifications.csproj" />
     </ItemGroup>
 
 </Project>

@@ -29,6 +29,7 @@ meta package for all of them.
 | `IronNet.DataExchange` | CSV and Excel import/export with row errors and injection protection |
 | `IronNet.BackgroundJobs.Hangfire` | IronNet jobs and handlers on Hangfire (storage, retries, dashboard) |
 | `IronNet.Testing` | Test host that runs requests through the real pipeline, with fakes for user, clock, mail, jobs, storage |
+| `IronNet.Notifications` | Notification center: in-app list and read state, preferences, SignalR, e-mail/SMS/push fan-out |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
 
@@ -239,6 +240,48 @@ A revoked session's refresh token stops working at once. Its access token is ref
 `UserVerificationBehavior` from the next request (it checks the family's revoked marker), so a
 stolen token does not live until it expires. Device names come from `IUserAgentService` when one is
 registered.
+
+## Notifications
+
+```csharp
+services.AddIronNetNotifications(configuration, n => n
+    .UseEntityFramework<AppDbContext>()      // modelBuilder.ApplyIronNetNotifications()
+    .UseSignalR()                            // app.MapIronNetNotifications("/hubs/notifications")
+    .AddEmail()                              // IMailService, or EmailTemplate via ITemplatedMailService
+    .UseRecipients<UserRecipients>());       // INotificationRecipientResolver: e-mail, phone, push tokens, language
+
+await _notifications.SendAsync(new NotificationMessage
+{
+    Type = "order.shipped",
+    Title = _localization.Translate("Notifications.OrderShipped"),
+    Link = $"/orders/{order.Id}",
+    Data = { ["orderId"] = order.Id.ToString() },
+    Channels = NotificationChannels.InApp | NotificationChannels.Email
+}, [order.CustomerId]);
+```
+
+The in-app notification is stored and pushed to the user's open clients (`notification` with the
+item and unread count, `unread` when the count changes elsewhere). E-mail, SMS and push go through
+the background job queue when one is registered, so they are retried and do not slow the request.
+`ListAsync(userId, unreadOnly, take, before)` pages newest first; `MarkReadAsync`, `MarkAllReadAsync`
+and `DeleteAsync` only touch the user's own notifications. Users turn channels off per type
+(`SetPreferenceAsync(userId, "marketing", NotificationChannels.Email)`, `"*"` for every type);
+`Mandatory = true` messages ignore that. `PurgeAsync(TimeSpan.FromDays(90))` fits a recurring job.
+
+The hub requires an authenticated connection. Browsers cannot send headers to WebSockets, so let
+JwtBearer read the token from the query string for the hub path:
+
+```csharp
+options.Events = new JwtBearerEvents
+{
+    OnMessageReceived = ctx =>
+    {
+        if (ctx.HttpContext.Request.Path.StartsWithSegments("/hubs/notifications"))
+            ctx.Token = ctx.Request.Query["access_token"];
+        return Task.CompletedTask;
+    }
+};
+```
 
 ## Webhooks
 

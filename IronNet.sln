@@ -58,6 +58,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Analyzers", "IronNe
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.BackgroundJobs.Hangfire", "IronNet.BackgroundJobs.Hangfire\IronNet.BackgroundJobs.Hangfire.csproj", "{684CE171-CCCF-4B36-93DC-B9C6DD4D65BC}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronNet.Notifications", "IronNet.Notifications\IronNet.Notifications.csproj", "{98141089-C7AD-43E5-8E8D-F8E3701C360B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -416,6 +418,18 @@ Global
 		{684CE171-CCCF-4B36-93DC-B9C6DD4D65BC}.Release|x64.Build.0 = Release|Any CPU
 		{684CE171-CCCF-4B36-93DC-B9C6DD4D65BC}.Release|x86.ActiveCfg = Release|Any CPU
 		{684CE171-CCCF-4B36-93DC-B9C6DD4D65BC}.Release|x86.Build.0 = Release|Any CPU
+		{98141089-C7AD-43E5-8E8D-F8E3701C360B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{98141089-C7AD-43E5-8E8D-F8E3701C360B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{98141089-C7AD-43E5-8E8D-F8E3701C360B}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{98141089-C7AD-43E5-8E8D-F8E3701C360B}.Debug|x64.Build.0 = Debug|Any CPU
+		{98141089-C7AD-43E5-8E8D-F8E3701C360B}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{98141089-C7AD-43E5-8E8D-F8E3701C360B}.Debug|x86.Build.0 = Debug|Any CPU
+		{98141089-C7AD-43E5-8E8D-F8E3701C360B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{98141089-C7AD-43E5-8E8D-F8E3701C360B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{98141089-C7AD-43E5-8E8D-F8E3701C360B}.Release|x64.ActiveCfg = Release|Any CPU
+		{98141089-C7AD-43E5-8E8D-F8E3701C360B}.Release|x64.Build.0 = Release|Any CPU
+		{98141089-C7AD-43E5-8E8D-F8E3701C360B}.Release|x86.ActiveCfg = Release|Any CPU
+		{98141089-C7AD-43E5-8E8D-F8E3701C360B}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
