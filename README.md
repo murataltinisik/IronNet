@@ -493,6 +493,33 @@ calls are logged, so the last clients can be found; after `SunsetAt` the version
 (`RejectAfterSunset`, key `Exceptions.Api.VersionRetired`). Swagger/OpenAPI documents can be grouped per
 version (`'v'VVV`).
 
+## Runtime settings
+
+Configuration values an admin can change without a redeploy. Overrides live in the database and sit on top of
+appsettings and environment variables, so `IConfiguration`, `IOptionsMonitor<T>` and `IOptionsSnapshot<T>`
+see them (a singleton `IOptions<T>` keeps its startup value).
+
+```csharp
+builder.Services.AddIronNetRuntimeSettings<AppDbContext>(builder.Configuration); // after other config sources
+// OnModelCreating: modelBuilder.ApplyIronNetRuntimeSettings();
+
+await runtimeSettings.SetAsync("IronNet:Services:Http:Retries", "5");   // null removes the override
+var banner = runtimeSettings.Get("Shop:Banner");
+```
+
+- Only `AllowedKeys` can change (`"Shop:*"`, exact keys); `DeniedKeys` win over them and by default cover
+  connection strings, JWT settings and anything named like a secret, password, token or key.
+- A value is checked against the IronNet options bound to its section before it is saved: `Retries = 500`
+  or `"many"` for a number is refused (`RuntimeSettingInvalidException`, with the option errors).
+- Other instances read changes every `RefreshSeconds` (30); a missing table only logs a warning.
+- Each override records when and by whom it was changed (`Overrides`).
+
+```json
+"IronNet": { "Services": { "RuntimeSettings": { "AllowedKeys": [ "Shop:*", "IronNet:Services:Http:*" ] } } }
+```
+
+Language keys: `Exceptions.Settings.NotAllowed`, `Exceptions.Settings.Invalid`.
+
 ## Webhooks
 
 ```csharp

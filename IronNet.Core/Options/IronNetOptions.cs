@@ -45,6 +45,13 @@ public sealed class OptionErrors : List<string>
     }
 }
 
+/// <summary>
+/// An options type and the configuration section it is bound from, recorded by
+/// AddIronNetOptions. Runtime settings use it to check a new value against the
+/// options it changes before saving it.
+/// </summary>
+public sealed record IronNetOptionSection(Type OptionsType, string Section);
+
 public static class IronNetOptionsExtensions
 {
     /// <summary>
@@ -58,6 +65,7 @@ public static class IronNetOptionsExtensions
     {
         OptionsBuilder<T> builder = services.AddOptions<T>();
         if (configuration is not null) builder.Bind(configuration.GetSection(section));
+        services.AddSingleton(new IronNetOptionSection(typeof(T), section));
 
         if (typeof(IValidatedOptions).IsAssignableFrom(typeof(T)))
         {
