@@ -62,6 +62,9 @@ public class JwtService : IJwtService
     }
 
     public string GenerateToken(IEnumerable<Claim> claims)
+        => GenerateToken(claims, TimeSpan.FromMinutes(_options.ExpirationInMinutes));
+
+    public string GenerateToken(IEnumerable<Claim> claims, TimeSpan lifetime)
     {
         var credentials = new SigningCredentials(_signingKey, SecurityAlgorithms.HmacSha256);
 
@@ -70,7 +73,7 @@ public class JwtService : IJwtService
             audience: _options.Audience,
             claims: claims,
             notBefore: DateTime.UtcNow,
-            expires: DateTime.UtcNow.AddMinutes(_options.ExpirationInMinutes),
+            expires: DateTime.UtcNow.Add(lifetime),
             signingCredentials: credentials
         );
 

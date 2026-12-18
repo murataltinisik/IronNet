@@ -65,4 +65,9 @@ public interface ICurrentUserService
     /// ("amr" claim containing "mfa"). Default false.
     /// </summary>
     bool IsTwoFactorAuthenticated => false;
+
+    /// <summary>The admin acting as this user, when the token is an impersonation token.</summary>
+    string? ImpersonatorId => GetClaim(IronNet.Core.Impersonation.ImpersonationClaims.Actor);
+
+    bool IsImpersonated => ImpersonatorId is not null;
 }

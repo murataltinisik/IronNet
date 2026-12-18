@@ -45,4 +45,14 @@ public static class ServiceCollectionExtensions
             sp.GetRequiredService<IJwtService>(),
             sp.GetService<ICurrentUserService>()));
     }
+
+    /// <summary>
+    /// Admin impersonation (<see cref="IImpersonationService"/>), settings from
+    /// "IronNet:Impersonation". Needs AddIronNetJwt and a cache.
+    /// </summary>
+    public static void AddIronNetImpersonation(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddIronNetOptions<IronNet.Core.Impersonation.ImpersonationOptions>(configuration, "IronNet:Impersonation");
+        services.AddScoped<IImpersonationService, ImpersonationService>();
+    }
 }

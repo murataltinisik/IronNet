@@ -330,6 +330,30 @@ options.Events = new JwtBearerEvents
 };
 ```
 
+## Impersonation
+
+Support staff can see the application as a user, with a short-lived token and an audit trail:
+
+```csharp
+services.AddIronNetImpersonation(configuration);   // IronNet:Impersonation: MaxMinutes, ProtectedRoles, ReadOnly
+
+[RequirePermission("Users.Impersonate")]
+public sealed record ImpersonateCommand(Guid UserId, string Reason) : ICommand<ImpersonationToken>;
+// handler:
+var token = await _impersonation.StartAsync(new ImpersonationStart
+{
+    ActorId = _currentUser.UserId!, TargetUserId = user.Id.ToString(), Reason = request.Reason,
+    TargetClaims = await _claims.BuildAsync(user)      // what the user's own login would get
+});
+await _impersonation.EndAsync(token.SessionId);         // or let it expire (no refresh token)
+```
+
+The token carries the admin in the `act` claim (`ICurrentUserService.ImpersonatorId`). Refused:
+yourself, nested sessions, users with protected roles, a missing reason. `ImpersonationBehavior`
+refuses ended sessions, `[DenyWhileImpersonating]` requests (password, 2FA, payments) and, with
+`ReadOnly`, every command; commands that run are written to `IImpersonationAuditSink` (and the log).
+Write the target's user status to the cache as at login, `UserVerificationBehavior` checks it.
+
 ## Webhooks
 
 ```csharp

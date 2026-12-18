@@ -78,7 +78,7 @@ public static class ServiceCollectionExtensions
     /// <item>RateLimit — cheapest rejection, before any work.</item>
     /// <item>BruteForceProtection — before reCAPTCHA so a locked account does not cost a Google call.</item>
     /// <item>RequireRecaptcha — bots out before validation and database access.</item>
-    /// <item>pipeline.Authentication (e.g. API key verifier), PermissionVersion (opt-in), Authorization, UserVerification, TwoFactor, pipeline.AfterAuthentication.</item>
+    /// <item>pipeline.Authentication (e.g. API key verifier), PermissionVersion (opt-in), Authorization, UserVerification, Impersonation, TwoFactor, pipeline.AfterAuthentication.</item>
     /// <item>FeatureGate — [FeatureGate] requests, once the user (and tenant) is known.</item>
     /// <item>XssSanitization, SqlInjectionGuard, PaginationGuard, Validation — input is clean and valid from here on.</item>
     /// <item>Idempotency, Caching — may answer without running the handler.</item>
@@ -113,6 +113,7 @@ public static class ServiceCollectionExtensions
         if (pipeline.UsePermissionVersion) Add(typeof(PermissionVersionBehavior<,>));
         Add(typeof(AuthorizationBehavior<,>));
         Add(typeof(UserVerificationBehavior<,>));
+        Add(typeof(ImpersonationBehavior<,>));
         Add(typeof(TwoFactorBehavior<,>));
         pipeline.AfterAuthentication.ForEach(Add);
         Add(typeof(FeatureGateBehavior<,>));

@@ -16,6 +16,9 @@ public interface IJwtService
     /// </summary>
     string GenerateToken(IEnumerable<Claim> claims);
 
+    /// <summary>An access token with its own lifetime (impersonation, short-lived links). Older implementations use their default lifetime.</summary>
+    string GenerateToken(IEnumerable<Claim> claims, TimeSpan lifetime) => GenerateToken(claims);
+
     /// <summary>
     /// Generates a cryptographically random refresh token.
     /// </summary>
