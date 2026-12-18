@@ -15,6 +15,8 @@
         <PackageReference Include="xunit" />
         <PackageReference Include="xunit.runner.visualstudio" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+        <!-- A real SQL provider: checks that expressions translate to SQL, which InMemory does not. -->
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
     </ItemGroup>
 
     <ItemGroup>

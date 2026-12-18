@@ -3,6 +3,7 @@ using IronNet.Core.Entity;
 using IronNet.Core.Interfaces;
 using IronNet.Core.Pagination;
 using IronNet.Data.Pagination;
+using IronNet.Core.Specifications;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
 
@@ -236,6 +237,43 @@ public class AsyncRepository<TContext, TEntity, TId> : IAsyncRepository<TEntity,
             .IgnoreQueryFilters()
             .Where(predicate)
             .ExecuteDeleteAsync(cancellationToken);
+    }
+
+    public Task<List<TEntity>> ListAsync(Specification<TEntity> specification, CancellationToken cancellationToken = default)
+        => Apply(specification, ordered: false).ToListAsync(cancellationToken);
+
+    public Task<TEntity?> FirstOrDefaultAsync(Specification<TEntity> specification, CancellationToken cancellationToken = default)
+        => Apply(specification, ordered: false).FirstOrDefaultAsync(cancellationToken);
+
+    public Task<int> CountAsync(Specification<TEntity> specification, CancellationToken cancellationToken = default)
+        => Prepare(specification.IncludeDeleted, enableTracking: false, specification.Criteria).CountAsync(cancellationToken);
+
+    public Task<bool> AnyAsync(Specification<TEntity> specification, CancellationToken cancellationToken = default)
+        => Prepare(specification.IncludeDeleted, enableTracking: false, specification.Criteria).AnyAsync(cancellationToken);
+
+    public Task<Paginate<TEntity, TId>> PaginateAsync(Specification<TEntity> specification, int page, int size, CancellationToken cancellationToken = default)
+        => Apply(specification, ordered: true).ToPaginateAsync<TEntity, TId>(page, size, cancellationToken);
+
+    public Task<PaginateResponse<TResult>> PaginateAsync<TResult>(Specification<TEntity> specification, int page, int size, Expression<Func<TEntity, TResult>> selector, CancellationToken cancellationToken = default)
+        => Apply(specification, ordered: true).Select(selector).ToPaginateResponseAsync(page, size, cancellationToken);
+
+    /// <summary>
+    /// The query a specification describes. <paramref name="ordered"/> forces
+    /// a stable default order, which paging needs.
+    /// </summary>
+    protected IQueryable<TEntity> Apply(Specification<TEntity> specification, bool ordered)
+    {
+        IQueryable<TEntity> queryable = Prepare(specification.IncludeDeleted, specification.AsTracking, specification.Criteria);
+
+        foreach (var include in specification.Includes) queryable = include(queryable);
+
+        if (specification.Order is not null) queryable = specification.Order(queryable);
+        else if (ordered) queryable = DefaultOrder(queryable);
+
+        // Includes of collections with paging: split queries avoid row explosion.
+        if (specification.Includes.Count > 0 && Context.Database.IsRelational()) queryable = queryable.AsSplitQuery();
+
+        return queryable;
     }
 
     private IQueryable<TEntity> Prepare(bool withDeleted, bool enableTracking, Expression<Func<TEntity, bool>>? predicate)

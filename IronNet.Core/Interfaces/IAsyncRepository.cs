@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using IronNet.Core.Entity;
 using IronNet.Core.Pagination;
+using IronNet.Core.Specifications;
 using Microsoft.EntityFrameworkCore.Query;
 
 namespace IronNet.Core.Interfaces;
@@ -91,7 +92,7 @@ public interface IAsyncRepository<TEntity, TId> where TEntity : Entity<TId> wher
     /// <summary>
     /// One page projected through <paramref name="selector"/> (only the
     /// selected columns are read). Same default ordering as
-    /// <see cref="PaginateAsync"/>.
+    /// the entity overload of PaginateAsync.
     /// </summary>
     public Task<PaginateResponse<TResult>> PaginateAsync<TResult>(
         int page,
@@ -133,4 +134,29 @@ public interface IAsyncRepository<TEntity, TId> where TEntity : Entity<TId> wher
     /// </summary>
     /// <returns>The number of rows deleted.</returns>
     public Task<int> BulkDeleteAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default);
+
+    // Specification queries. Default implementations throw so that existing
+    // custom repositories keep compiling; AsyncRepository implements them all.
+
+    /// <summary>Every entity matching <paramref name="specification"/>, with its includes and order.</summary>
+    public Task<List<TEntity>> ListAsync(Specification<TEntity> specification, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException($"{GetType().Name} does not support specifications.");
+
+    /// <summary>The first matching entity, or null.</summary>
+    public Task<TEntity?> FirstOrDefaultAsync(Specification<TEntity> specification, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException($"{GetType().Name} does not support specifications.");
+
+    public Task<int> CountAsync(Specification<TEntity> specification, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException($"{GetType().Name} does not support specifications.");
+
+    public Task<bool> AnyAsync(Specification<TEntity> specification, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException($"{GetType().Name} does not support specifications.");
+
+    /// <summary>One page of the matching entities (default order: CreatedAt desc, then Id).</summary>
+    public Task<Paginate<TEntity, TId>> PaginateAsync(Specification<TEntity> specification, int page, int size, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException($"{GetType().Name} does not support specifications.");
+
+    /// <summary>One page of the matching entities projected with <paramref name="selector"/>.</summary>
+    public Task<PaginateResponse<TResult>> PaginateAsync<TResult>(Specification<TEntity> specification, int page, int size, Expression<Func<TEntity, TResult>> selector, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException($"{GetType().Name} does not support specifications.");
 }

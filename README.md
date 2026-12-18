@@ -225,6 +225,40 @@ should ignore a repeated `X-Webhook-Id`. Deliveries only go to public https addr
 Uploads are refused when their first bytes do not match the extension or look like an executable.
 Add `builder.Services.AddIronNetClamAv(builder.Configuration)` to scan every upload with clamd.
 
+## Filtering, sorting and specifications
+
+```csharp
+public class GetOrdersQuery : IPaginatedRequest, IRequest<PaginateResponse<OrderDto>>, IFilterableRequest
+{
+    public string? Filter { get; set; }    // status eq 'Paid' and (total ge 100 or customer contains 'ltd')
+    public string? Sort { get; set; }      // -createdAt,code
+}
+
+private static readonly QueryFields<Order> Fields = new QueryFields<Order>()
+    .Field("status", o => o.Status).Field("total", o => o.Total)
+    .Field("customer", o => o.Customer.Name, sort: false).Field("createdAt", o => o.CreatedAt);
+// or QueryFields<Order>.FromAttributes() with [Filterable] / [Sortable] on the entity
+
+var page = await _orders.PaginateAsync(request.Page, request.Size,
+    predicate: Fields.Filter(request.Filter), orderBy: Fields.Sort(request.Sort));
+```
+
+Only listed fields can be used; errors are 400 `InvalidFilterException` with the position.
+
+```csharp
+public sealed class OpenOrdersOf : Specification<Order>
+{
+    public OpenOrdersOf(Guid customerId)
+    {
+        Where(o => o.CustomerId == customerId && o.Status != OrderStatus.Closed);
+        Include(q => q.Include(o => o.Lines));
+        OrderByDescending(o => o.CreatedAt);
+    }
+}
+
+var orders = await _orders.ListAsync(new OpenOrdersOf(id).And(new PaidOrders()));
+```
+
 ## Configuration
 
 All sections live under `IronNet:Services` unless noted.
