@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Scheduled reports for IronNet: reports defined in code, run on demand or subscribed to by users on a cron schedule, delivered by e-mail as CSV or Excel through the background job queue.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
+        <ProjectReference Include="../IronNet.BackgroundJobs/IronNet.BackgroundJobs.csproj" />
+        <ProjectReference Include="../IronNet.DataExchange/IronNet.DataExchange.csproj" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+        <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+    </ItemGroup>
+
+</Project>

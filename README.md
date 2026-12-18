@@ -36,6 +36,7 @@ meta package for all of them.
 | `IronNet.Versioning` | API versions (URL, header, query), deprecation and sunset headers, 410 for retired versions |
 | `IronNet.Search` | Full-text search: in-memory index or Meilisearch, weighted fields, filters, sync from EF Core |
 | `IronNet.Imaging` | Images without EXIF/GPS, orientation applied, resize, thumbnails, WebP/JPEG/PNG (SkiaSharp) |
+| `IronNet.Reports` | Reports defined in code: download, or subscribe on a cron schedule and get them by e-mail (CSV/Excel) |
 | `IronNet.Notifications` | Notification center: in-app list and read state, preferences, SignalR, e-mail/SMS/push fan-out |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
@@ -611,6 +612,35 @@ box, `Cover` fills it and crops the center; images are never enlarged. Transpare
 white background. The header is checked before decoding: more than `MaxPixels` (40 MP) or `MaxInputBytes`
 (25 MB) is refused (`Exceptions.Image.TooLarge`), so a small file claiming 50,000 × 50,000 pixels cannot
 exhaust memory; unreadable data is `Exceptions.Image.Invalid`.
+
+## Scheduled reports
+
+```csharp
+public sealed class SalesReport(AppDbContext db) : Report<SaleRow>   // a singleton: use IDbContextFactory for EF
+{
+    public override string Name => "sales";            // title: language key "Reports.sales"
+    public override string? Permission => "Reports.Sales";
+
+    public override IAsyncEnumerable<SaleRow> RowsAsync(ReportContext context, CancellationToken ct) => ...;
+}
+
+builder.Services.AddIronNetReports<AppDbContext>(builder.Configuration, typeof(Program).Assembly);
+// OnModelCreating: modelBuilder.ApplyIronNetReports();   needs IronNet.BackgroundJobs, DataExchange and mail
+```
+
+`IReportService` runs a report for the current user (`RunAsync` → CSV or xlsx file) and manages their
+subscriptions: `ScheduleAsync(new ScheduleRequest("sales", "0 8 * * 1", ["boss@example.com"], DataFormat.Xlsx,
+"Europe/Istanbul"))`, `SchedulesAsync`, `SetEnabledAsync`, `DeleteAsync` (only their own; others' are 404).
+A scheduler queues a `ReportDeliveryJob` for every due subscription (one per occurrence, also with several
+instances); the job builds the file in the subscriber's language and mails it. `ReportContext.From` is the
+previous delivery, so a weekly report covers the week since the last one.
+
+Guard rails: rows (`MaxRows`) and attachment size limits, schedules more often than `MinimumIntervalMinutes`
+(60) refused, at most `MaxRecipients` plain addresses, `AllowedRecipientDomains` so company data does not go to
+private mailboxes, a subscription switched off after `DisableAfterFailures` failures in a row. Register an
+`IReportAccess` to check before each delivery that the owner still may see the data (otherwise the permission is
+checked when subscribing). Language keys: `Exceptions.Report.NotFound / InvalidSchedule / InvalidRecipient /
+TooManySchedules / TooLarge`, `Reports.Mail.Subject` ({0} title, {1} date), `Reports.Mail.Body` ({0} title, {1} period).
 
 ## Webhooks
 

@@ -43,6 +43,7 @@
         <ProjectReference Include="../IronNet.Versioning/IronNet.Versioning.csproj" />
         <ProjectReference Include="../IronNet.Search/IronNet.Search.csproj" />
         <ProjectReference Include="../IronNet.Imaging/IronNet.Imaging.csproj" />
+        <ProjectReference Include="../IronNet.Reports/IronNet.Reports.csproj" />
     </ItemGroup>
 
 </Project>
