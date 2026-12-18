@@ -114,6 +114,8 @@ public sealed class IronNetTestHost : IAsyncDisposable
     public TestJobQueue Jobs => Get<TestJobQueue>();
     public TestIpService Client => Get<TestIpService>();
     public TestRecaptcha Recaptcha => Get<TestRecaptcha>();
+    public TestSmsSender Sms => Get<TestSmsSender>();
+    public TestPushSender Push => Get<TestPushSender>();
     public InMemoryStorageService Storage => Get<InMemoryStorageService>();
 
     /// <summary>The tenant of the next requests (null: host level). Requests read it through ITenantContext.</summary>
@@ -152,6 +154,10 @@ public sealed class IronNetTestHost : IAsyncDisposable
         services.TryAddSingleton<IIpService>(sp => sp.GetRequiredService<TestIpService>());
         services.TryAddSingleton<TestRecaptcha>();
         services.TryAddSingleton<IRecaptchaService>(sp => sp.GetRequiredService<TestRecaptcha>());
+        services.TryAddSingleton<TestSmsSender>();
+        services.TryAddSingleton<IronNet.Core.Messaging.ISmsSender>(sp => sp.GetRequiredService<TestSmsSender>());
+        services.TryAddSingleton<TestPushSender>();
+        services.TryAddSingleton<IronNet.Core.Messaging.IPushSender>(sp => sp.GetRequiredService<TestPushSender>());
         services.TryAddSingleton<InMemoryStorageService>();
         services.TryAddSingleton<IStorageService>(sp => sp.GetRequiredService<InMemoryStorageService>());
         services.TryAddSingleton<TenantContext>();

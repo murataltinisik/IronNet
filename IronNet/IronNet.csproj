@@ -38,6 +38,7 @@
         <ProjectReference Include="../IronNet.DataExchange/IronNet.DataExchange.csproj" />
         <ProjectReference Include="../IronNet.Notifications/IronNet.Notifications.csproj" />
         <ProjectReference Include="../IronNet.Authentication/IronNet.Authentication.csproj" />
+        <ProjectReference Include="../IronNet.Messaging/IronNet.Messaging.csproj" />
     </ItemGroup>
 
 </Project>

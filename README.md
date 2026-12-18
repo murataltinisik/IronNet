@@ -30,6 +30,7 @@ meta package for all of them.
 | `IronNet.BackgroundJobs.Hangfire` | IronNet jobs and handlers on Hangfire (storage, retries, dashboard) |
 | `IronNet.Testing` | Test host that runs requests through the real pipeline, with fakes for user, clock, mail, jobs, storage |
 | `IronNet.Authentication` | External logins (Google, Microsoft, GitHub, OIDC) with PKCE, and passkeys (WebAuthn) |
+| `IronNet.Messaging` | SMS (Netgsm, İleti Merkezi, Twilio) and push (Firebase Cloud Messaging) |
 | `IronNet.Notifications` | Notification center: in-app list and read state, preferences, SignalR, e-mail/SMS/push fan-out |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
@@ -353,6 +354,31 @@ yourself, nested sessions, users with protected roles, a missing reason. `Impers
 refuses ended sessions, `[DenyWhileImpersonating]` requests (password, 2FA, payments) and, with
 `ReadOnly`, every command; commands that run are written to `IImpersonationAuditSink` (and the log).
 Write the target's user status to the cache as at login, `UserVerificationBehavior` checks it.
+
+## SMS and push
+
+```csharp
+services.AddIronNetNetgsm(configuration);        // or AddIronNetIletiMerkezi / AddIronNetTwilio -> ISmsSender
+services.AddIronNetFcm(configuration);           // IPushSender, service account JSON or file
+
+await _sms.SendAsync(new SmsMessage("0532 123 45 67", "Doğrulama kodunuz: 482913"));
+var result = await _push.SendAsync(new PushMessage { Tokens = tokens, Title = "Kargoda", Data = { ... } });
+// result.InvalidTokens: uninstalled apps, remove them
+
+services.AddIronNetNotifications(configuration, n => n.AddSms().AddPush());   // as notification channels
+```
+
+Numbers are normalized (`PhoneNumbers.ToE164`, `ToNational`; Turkish numbers by default). A refused
+message throws `MessagingException`, so queued notifications are retried. With
+`PushNotificationChannel`, register an `IPushTokenCleanup` to delete dead tokens. `IronNetTestHost`
+records messages in `host.Sms` and `host.Push`.
+
+| Section (`IronNet:Services:…`) | Keys |
+|---|---|
+| `Sms:Netgsm` | `UserCode`, `Password`, `Header`, `IysFilter` |
+| `Sms:IletiMerkezi` | `ApiKey`, `ApiSecret`, `Sender`, `Iys`, `IysList` |
+| `Sms:Twilio` | `AccountSid`, `AuthToken`, `From` or `MessagingServiceSid` |
+| `Push:Fcm` | `ServiceAccountJson` or `ServiceAccountFile`, `Concurrency` |
 
 ## Webhooks
 

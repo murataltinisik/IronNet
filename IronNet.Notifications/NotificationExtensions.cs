@@ -33,6 +33,12 @@ public sealed class NotificationBuilder(IServiceCollection services)
     /// <summary>Sends e-mail notifications through IMailService / ITemplatedMailService.</summary>
     public NotificationBuilder AddEmail() => AddChannel<EmailNotificationChannel>();
 
+    /// <summary>Text messages through the registered ISmsSender (IronNet.Messaging: AddIronNetNetgsm, AddIronNetTwilio…).</summary>
+    public NotificationBuilder AddSms() => AddChannel<SmsNotificationChannel>();
+
+    /// <summary>Push through the registered IPushSender (AddIronNetFcm); register an IPushTokenCleanup to drop dead tokens.</summary>
+    public NotificationBuilder AddPush() => AddChannel<PushNotificationChannel>();
+
     /// <summary>Adds an SMS, push or custom channel.</summary>
     public NotificationBuilder AddChannel<TChannel>() where TChannel : class, INotificationChannel
     {
