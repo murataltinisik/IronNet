@@ -26,6 +26,7 @@ meta package for all of them.
 | `IronNet.Telemetry` | OpenTelemetry traces and metrics with OTLP export |
 | `IronNet.Storage.S3`, `IronNet.Storage.Azure` | IStorageService on S3 (MinIO, R2…) or Azure Blob, presigned URLs |
 | `IronNet.MultiTenancy` | Tenant of each request from a claim, header or subdomain |
+| `IronNet.DataExchange` | CSV and Excel import/export with row errors and injection protection |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
 
@@ -335,6 +336,51 @@ modelBuilder.ApplyIronNetChangeHistory();   // EntityChanges table
 
 var history = await context.HistoryOf<Product>(id).ToListAsync();
 ```
+
+## Import and export (CSV, Excel)
+
+```csharp
+builder.Services.AddIronNetDataExchange(builder.Configuration);
+
+public class ProductRow
+{
+    [ExchangeColumn(Header = "Products.Name", Order = 1, Required = true)] public string Name { get; set; } = "";
+    [ExchangeColumn(Format = "yyyy-MM-dd")] public DateTime CreatedAt { get; set; }
+    [ExchangeIgnore] public string InternalNote { get; set; } = "";
+}
+
+// export (an empty list gives a template to fill in)
+var file = await _exporter.ExportFileAsync(rows, DataFormat.Xlsx, "products");
+return File(file.Content, file.ContentType, file.FileName);
+
+// import
+DataFormats.TryFromFileName(upload.FileName, out var format);
+var result = await _importer.ImportAsync<ProductRow>(upload.OpenReadStream(), format);
+if (!result.IsValid) return BadRequest(result.Errors);   // row number, column, message
+```
+
+Headers are language keys: exported translated, accepted on import as translation, key or property
+name. Text starting with `=`, `+`, `-`, `@` is written to CSV with a leading `'` (formula injection);
+Excel files hold text cells, never formulas. Rows, errors, cell length and file size are limited
+(`IronNet:Services:DataExchange`), the size also for the inflated xlsx contents.
+
+## Validation messages
+
+```csharp
+app.Services.UseIronNetValidationLocalization();
+```
+
+```json
+"Validation": {
+  "NotEmptyValidator": "{PropertyName} alanı zorunludur.",
+  "Properties": { "Email": "E-posta", "CreateUserCommand": { "Name": "Ad soyad" } },
+  "Order": { "TooSmall": "{PropertyName} en az {ComparisonValue} olmalı." }
+}
+```
+
+FluentValidation's messages and property names follow the request's language; keys the files lack fall
+back to FluentValidation's own translations. `.WithMessage("Validation.Order.TooSmall")` is translated
+with the rule's placeholders.
 
 ## Configuration
 

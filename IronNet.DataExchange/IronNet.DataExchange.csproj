@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>CSV and Excel (xlsx) import and export for IronNet: typed rows, localized headers, row-level import errors, CSV formula injection protection and zip bomb limits. No third-party dependencies.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
+        <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="IronNet.Tests" />
+    </ItemGroup>
+
+</Project>
