@@ -27,6 +27,7 @@ meta package for all of them.
 | `IronNet.Storage.S3`, `IronNet.Storage.Azure` | IStorageService on S3 (MinIO, R2…) or Azure Blob, presigned URLs |
 | `IronNet.MultiTenancy` | Tenant of each request from a claim, header or subdomain |
 | `IronNet.DataExchange` | CSV and Excel import/export with row errors and injection protection |
+| `IronNet.BackgroundJobs.Hangfire` | IronNet jobs and handlers on Hangfire (storage, retries, dashboard) |
 | `IronNet.Testing` | Test host that runs requests through the real pipeline, with fakes for user, clock, mail, jobs, storage |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
@@ -166,6 +167,18 @@ Jobs are stored before `EnqueueAsync` returns, run in their own DI scope, are re
 exponential backoff and dead-lettered after `MaxAttempts`. Several API instances can share the
 EF store: each job and each recurring occurrence runs once. Handlers may still run twice after a
 crash, so keep them idempotent.
+
+### On Hangfire
+
+```csharp
+builder.Services.AddHangfire(c => c.UseSqlServerStorage(connectionString));
+builder.Services.AddHangfireServer();
+builder.Services.AddIronNetHangfireJobs(jobs => jobs
+    .AddHandlersFromAssembly(typeof(Program).Assembly)
+    .AddRecurring<CleanupJob>("cleanup", "0 3 * * *"));
+```
+
+Handlers and `IBackgroundJobQueue` stay the same; Hangfire stores the jobs, retries them and shows them on its dashboard.
 
 ## Mail templates
 

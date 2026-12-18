@@ -19,6 +19,7 @@
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
         <!-- Compiles snippets with the IronNet analyzer in AnalyzerTests. -->
         <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+        <PackageReference Include="Hangfire.InMemory" />
     </ItemGroup>
 
     <ItemGroup>

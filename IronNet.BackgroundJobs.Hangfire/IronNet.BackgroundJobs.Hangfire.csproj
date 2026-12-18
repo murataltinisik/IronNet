@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Runs IronNet background jobs on Hangfire: the same IBackgroundJobQueue, handlers and recurring jobs, with Hangfire's storage, retries and dashboard.</Description>
+        <PackageTags>$(PackageTags);hangfire;jobs</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../IronNet.BackgroundJobs/IronNet.BackgroundJobs.csproj" />
+        <PackageReference Include="Hangfire.Core" />
+    </ItemGroup>
+
+</Project>

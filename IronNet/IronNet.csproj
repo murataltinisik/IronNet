@@ -2,7 +2,9 @@
 
     <!--
       Meta package: referencing "IronNet" pulls in every IronNet module at the same
-      version. It has no code of its own.
+      version. It has no code of its own. Packages that bring a third-party
+      runtime (IronNet.BackgroundJobs.Hangfire) or are for tests only
+      (IronNet.Testing) are left out and referenced on their own.
     -->
     <PropertyGroup>
         <IncludeBuildOutput>false</IncludeBuildOutput>
