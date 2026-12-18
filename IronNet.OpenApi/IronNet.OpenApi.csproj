@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>OpenAPI documents that know IronNet: the permissions, roles, anonymous access, API keys, rate limits, two-factor, CAPTCHA, idempotency and caching of each endpoint's MediatR request become security requirements, responses, descriptions and an x-ironnet extension.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    </ItemGroup>
+
+</Project>

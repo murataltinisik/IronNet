@@ -37,6 +37,7 @@ meta package for all of them.
 | `IronNet.Search` | Full-text search: in-memory index or Meilisearch, weighted fields, filters, sync from EF Core |
 | `IronNet.Imaging` | Images without EXIF/GPS, orientation applied, resize, thumbnails, WebP/JPEG/PNG (SkiaSharp) |
 | `IronNet.Reports` | Reports defined in code: download, or subscribe on a cron schedule and get them by e-mail (CSV/Excel) |
+| `IronNet.OpenApi` | OpenAPI operations show each request's permissions, roles, rate limit, 2FA, API key, idempotency and cache |
 | `IronNet.Notifications` | Notification center: in-app list and read state, preferences, SignalR, e-mail/SMS/push fan-out |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
@@ -641,6 +642,24 @@ private mailboxes, a subscription switched off after `DisableAfterFailures` fail
 `IReportAccess` to check before each delivery that the owner still may see the data (otherwise the permission is
 checked when subscribing). Language keys: `Exceptions.Report.NotFound / InvalidSchedule / InvalidRecipient /
 TooManySchedules / TooLarge`, `Reports.Mail.Subject` ({0} title, {1} date), `Reports.Mail.Body` ({0} title, {1} period).
+
+## OpenAPI
+
+```csharp
+builder.Services.AddOpenApi(o => o.AddIronNet());
+```
+
+IronNet's rules live on the MediatR requests, not on the controllers, so a plain OpenAPI document does not know
+them. `AddIronNet` finds the request each action sends (a request parameter, a request created in the action's
+body, or `[HandlesRequest(typeof(...))]`) and writes into the operation what IronNet enforces:
+
+- the Bearer security requirement (none for `[AllowAnonymousRequest]`, the API key scheme as an alternative for
+  `[AllowApiKey]`) and a 401 response;
+- `[RequirePermission]`, `[RequireRole]`, `[RequireTwoFactor]` → description lines and a 403 response;
+- `[RateLimit]` → 429, `[Idempotent]` → 409, `[Cacheable]`, `[RequireRecaptcha]`, `[FeatureGate]` → description;
+- everything as an `x-ironnet` extension for tools and generated clients.
+
+Responses documented with XML comments or `[ProducesResponseType]` keep their own text.
 
 ## Webhooks
 

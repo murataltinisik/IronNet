@@ -44,6 +44,7 @@
         <ProjectReference Include="../IronNet.Search/IronNet.Search.csproj" />
         <ProjectReference Include="../IronNet.Imaging/IronNet.Imaging.csproj" />
         <ProjectReference Include="../IronNet.Reports/IronNet.Reports.csproj" />
+        <ProjectReference Include="../IronNet.OpenApi/IronNet.OpenApi.csproj" />
     </ItemGroup>
 
 </Project>
