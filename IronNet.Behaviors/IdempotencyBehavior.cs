@@ -19,8 +19,7 @@ namespace IronNet.Behaviors;
 /// Keys are scoped per user by default ([Idempotent(PerUser = true)]).
 /// </summary>
 public class IdempotencyBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest<TResponse>
-    where TResponse : class
+    where TRequest : notnull
 {
     private static readonly TimeSpan LockLifetime = TimeSpan.FromMinutes(2);
 
@@ -57,17 +56,19 @@ public class IdempotencyBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
         }
 
         string scope = Attribute.PerUser ? $"{CachingBehavior<TRequest, TResponse>.UserSegment(_currentUserService)}:" : string.Empty;
-        string cacheKey = $"{CachingBehavior<TRequest, TResponse>.TenantScope(_tenantContext)}Idempotency:{typeof(TRequest).Name}:{scope}{idempotentRequest.IdempotencyKey}";
+        string cacheKey = $"{CachingBehavior<TRequest, TResponse>.TenantScope(_tenantContext)}Idempotency:v2:{typeof(TRequest).Name}:{scope}{idempotentRequest.IdempotencyKey}";
         string lockKey = $"{cacheKey}:lock";
 
-        var stored = await _cacheService.GetAsync<TResponse>(cacheKey, cancellationToken);
-        if (stored is not null) return stored;
+        // Wrapped: for a value-type response (bool, int) a missing entry and a
+        // stored false/0 would otherwise look the same.
+        var stored = await _cacheService.GetAsync<StoredResponse<TResponse>>(cacheKey, cancellationToken);
+        if (stored is not null) return stored.Value;
 
         if (!await _cacheService.SetIfNotExistsAsync(lockKey, true, LockLifetime, cancellationToken))
         {
             // Either still running, or it just finished: check once more.
-            stored = await _cacheService.GetAsync<TResponse>(cacheKey, cancellationToken);
-            if (stored is not null) return stored;
+            stored = await _cacheService.GetAsync<StoredResponse<TResponse>>(cacheKey, cancellationToken);
+            if (stored is not null) return stored.Value;
 
             throw new ConflictException(
                 _localizationService?.Translate("Exceptions.Idempotency.InProgress")
@@ -77,7 +78,7 @@ public class IdempotencyBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
         try
         {
             var response = await next(cancellationToken);
-            await _cacheService.SetAsync(cacheKey, response, TimeSpan.FromMinutes(Attribute.ExpirationInMinutes), cancellationToken);
+            await _cacheService.SetAsync(cacheKey, new StoredResponse<TResponse>(response), TimeSpan.FromMinutes(Attribute.ExpirationInMinutes), cancellationToken);
             return response;
         }
         finally
@@ -86,3 +87,6 @@ public class IdempotencyBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
         }
     }
 }
+
+/// <summary>A cached idempotent response; the wrapper tells "stored" apart from "not stored" for any response type.</summary>
+public sealed record StoredResponse<T>(T Value);

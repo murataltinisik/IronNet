@@ -15,7 +15,7 @@ namespace IronNet.Behaviors;
 /// and a read arriving in between re-caches the old data.
 /// </para>
 /// </summary>
-public class CacheRemoveBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse> where TRequest : IRequest<TResponse> where TResponse : class
+public class CacheRemoveBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse> where TRequest : notnull
 {
     private static readonly CacheRemoveAttribute[] Attributes = typeof(TRequest)
         .GetCustomAttributes(typeof(CacheRemoveAttribute), inherit: true)

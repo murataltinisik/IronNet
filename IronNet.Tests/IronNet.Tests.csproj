@@ -21,6 +21,7 @@
 
     <ItemGroup>
         <ProjectReference Include="../IronNet/IronNet.csproj" />
+        <ProjectReference Include="../IronNet.Testing/IronNet.Testing.csproj" />
 
     </ItemGroup>
 

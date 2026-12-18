@@ -24,8 +24,7 @@ namespace IronNet.Behaviors;
 /// </para>
 /// </summary>
 public partial class SqlInjectionGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest<TResponse>
-    where TResponse : class
+    where TRequest : notnull
 {
     private readonly ILocalizationService? _localizationService;
 

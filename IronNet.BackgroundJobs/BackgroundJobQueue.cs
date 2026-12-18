@@ -16,6 +16,11 @@ public sealed class BackgroundJobQueue(IBackgroundJobStore store, TimeProvider t
         return record.Id;
     }
 
+    /// <summary>Delay measured on the injected clock, not the interface default's system clock.</summary>
+    public Task<Guid> ScheduleAsync<TJob>(TJob job, TimeSpan delay, CancellationToken cancellationToken = default)
+        where TJob : IBackgroundJob
+        => EnqueueAsync(job, time.GetUtcNow().Add(delay), cancellationToken);
+
     internal static BackgroundJobRecord Create(IBackgroundJob job, Guid id, DateTime? runAt, DateTime now)
     {
         Type type = job.GetType();

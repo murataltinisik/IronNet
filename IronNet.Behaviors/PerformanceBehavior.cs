@@ -15,8 +15,7 @@ namespace IronNet.Behaviors;
 /// Relies on the application's own logging pipeline for storage.
 /// </summary>
 public class PerformanceBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest<TResponse>
-    where TResponse : class
+    where TRequest : notnull
 {
     private readonly ILogger<PerformanceBehavior<TRequest, TResponse>> _logger;
     private readonly PerformanceOptions _options;

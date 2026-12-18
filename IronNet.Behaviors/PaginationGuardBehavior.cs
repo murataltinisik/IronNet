@@ -13,7 +13,7 @@ namespace IronNet.Behaviors;
 /// Rejects rather than silently clamps: a client asking for 1000 items and
 /// quietly receiving 100 could wrongly assume it got everything.
 /// </summary>
-public class PaginationGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse> where TRequest : IRequest<TResponse> where TResponse : class
+public class PaginationGuardBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse> where TRequest : notnull
 {
     private readonly ILocalizationService _localizationService;
     private readonly PaginationOptions _options;

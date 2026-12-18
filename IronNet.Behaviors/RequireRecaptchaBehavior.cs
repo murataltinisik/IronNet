@@ -13,8 +13,7 @@ namespace IronNet.Behaviors;
 /// without the attribute pass through untouched.
 /// </summary>
 public class RequireRecaptchaBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest<TResponse>
-    where TResponse : class
+    where TRequest : notnull
 {
     private readonly IRecaptchaService _recaptchaService;
     private readonly ILocalizationService _localizationService;

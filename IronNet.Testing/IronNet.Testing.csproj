@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Test helpers for IronNet applications: a host that runs MediatR requests through the real IronNet pipeline, a switchable current user, a controllable clock, captured mails and background jobs, in-memory storage, dictionary translations and a SQLite in-memory database.</Description>
+        <PackageTags>$(PackageTags);testing</PackageTags>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../IronNet.Behaviors/IronNet.Behaviors.csproj" />
+        <ProjectReference Include="../IronNet.Caching.Memory/IronNet.Caching.Memory.csproj" />
+        <ProjectReference Include="../IronNet.Data/IronNet.Data.csproj" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+        <PackageReference Include="Microsoft.Extensions.Configuration" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+        <PackageReference Include="Microsoft.Extensions.Logging" />
+    </ItemGroup>
+
+</Project>

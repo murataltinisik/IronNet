@@ -15,8 +15,7 @@ namespace IronNet.Behaviors;
 /// ICacheService.RememberAsync (one database call, not one per request).
 /// </summary>
 public class CachingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest<TResponse>
-    where TResponse : class
+    where TRequest : notnull
 {
     private static readonly CacheableAttribute? Attribute = typeof(TRequest)
         .GetCustomAttributes(typeof(CacheableAttribute), inherit: true)

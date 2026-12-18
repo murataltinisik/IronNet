@@ -13,8 +13,7 @@ namespace IronNet.Behaviors;
 /// checks apply, so a missing verifier closes the endpoint instead of opening it.
 /// </summary>
 public class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest<TResponse>
-    where TResponse : class
+    where TRequest : notnull
 {
     private readonly ILocalizationService _localizationService;
     private readonly ICurrentUserService _currentUserService;

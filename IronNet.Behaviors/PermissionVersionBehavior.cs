@@ -12,8 +12,7 @@ namespace IronNet.Behaviors;
 /// per authenticated request.
 /// </summary>
 public class PermissionVersionBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest<TResponse>
-    where TResponse : class
+    where TRequest : notnull
 {
     public const string ClaimType = "pv";
 

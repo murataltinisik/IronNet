@@ -33,8 +33,7 @@ namespace IronNet.Behaviors;
 /// </para>
 /// </summary>
 public class UserVerificationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest<TResponse>
-    where TResponse : class
+    where TRequest : notnull
 {
     private readonly ICacheService _cacheService;
     private readonly ICurrentUserService _currentUserService;

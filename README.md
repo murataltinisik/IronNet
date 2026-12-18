@@ -27,6 +27,7 @@ meta package for all of them.
 | `IronNet.Storage.S3`, `IronNet.Storage.Azure` | IStorageService on S3 (MinIO, R2…) or Azure Blob, presigned URLs |
 | `IronNet.MultiTenancy` | Tenant of each request from a claim, header or subdomain |
 | `IronNet.DataExchange` | CSV and Excel import/export with row errors and injection protection |
+| `IronNet.Testing` | Test host that runs requests through the real pipeline, with fakes for user, clock, mail, jobs, storage |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
 
@@ -381,6 +382,25 @@ app.Services.UseIronNetValidationLocalization();
 FluentValidation's messages and property names follow the request's language; keys the files lack fall
 back to FluentValidation's own translations. `.WithMessage("Validation.Order.TooSmall")` is translated
 with the rule's placeholders.
+
+## Testing
+
+```csharp
+await using var host = IronNetTestHost.Create(b => b
+    .AddAssemblyOf<CreateProductCommand>()      // handlers, validators, job handlers
+    .UseSqlite<AppDbContext>());               // real SQL, schema created, gone after the test
+
+host.User.SignIn(TestUser.NewId(), permissions: ["Products.Create"]);
+int id = await host.SendAsync(new CreateProductCommand { Name = "Pen" });   // authorization, validation, transaction…
+
+Assert.Single(host.Mail.Sent);
+host.Clock.Advance(TimeSpan.FromMinutes(5));
+await host.RunDueJobsAsync();
+```
+
+`host.Client.IpAddress` for rate limits, `host.SetUserStatus(id, active: false)` for banned accounts,
+`host.Localization.Add(key, text, "tr")`, `host.Recaptcha.Result`, `host.Storage`, `host.Tenant.Set("acme")`.
+Anything registered through `b.Services` replaces the matching test double.
 
 ## Configuration
 

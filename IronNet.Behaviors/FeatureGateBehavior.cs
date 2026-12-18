@@ -12,8 +12,7 @@ namespace IronNet.Behaviors;
 /// after authentication: targeting by user, role and tenant needs them.
 /// </summary>
 public class FeatureGateBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest<TResponse>
-    where TResponse : class
+    where TRequest : notnull
 {
     private static readonly string[] Features = typeof(TRequest)
         .GetCustomAttributes(typeof(FeatureGateAttribute), inherit: true)

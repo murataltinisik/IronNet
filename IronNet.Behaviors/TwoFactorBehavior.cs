@@ -15,8 +15,7 @@ namespace IronNet.Behaviors;
 /// the 2FA step or setup.
 /// </summary>
 public class TwoFactorBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest<TResponse>
-    where TResponse : class
+    where TRequest : notnull
 {
     private static readonly bool Required = typeof(TRequest).GetCustomAttribute<RequireTwoFactorAttribute>(inherit: true) is not null;
     private static readonly bool Exempt =

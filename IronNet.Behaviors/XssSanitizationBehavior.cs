@@ -23,8 +23,7 @@ namespace IronNet.Behaviors;
 /// </para>
 /// </summary>
 public class XssSanitizationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest<TResponse>
-    where TResponse : class
+    where TRequest : notnull
 {
     private const int MaxPasses = 4;
 

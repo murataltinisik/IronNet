@@ -18,8 +18,7 @@ namespace IronNet.Behaviors;
 /// Repeated failures lock the identifier for a progressively longer time.
 /// </summary>
 public class BruteForceProtectionBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest<TResponse>
-    where TResponse : class
+    where TRequest : notnull
 {
     // Limits come from BruteForceOptions ("IronNet:Behaviors:BruteForce").
     private readonly int MaxAttempts;

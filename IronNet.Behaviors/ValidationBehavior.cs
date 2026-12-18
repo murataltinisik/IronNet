@@ -16,8 +16,7 @@ namespace IronNet.Behaviors;
 /// into the request's language when an ILocalizationService is registered.
 /// </summary>
 public class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest<TResponse>
-    where TResponse : class
+    where TRequest : notnull
 {
     private readonly IEnumerable<IValidator<TRequest>> _validators;
     private readonly ILocalizationService? _localization;

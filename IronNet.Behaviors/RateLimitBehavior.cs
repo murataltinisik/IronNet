@@ -21,8 +21,7 @@ namespace IronNet.Behaviors;
 /// </para>
 /// </summary>
 public class RateLimitBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest<TResponse>
-    where TResponse : class
+    where TRequest : notnull
 {
     private static readonly bool IsSkipped = typeof(TRequest).GetCustomAttributes<SkipRateLimitAttribute>(inherit: true).Any();
     private static readonly RateLimitAttribute? Override = typeof(TRequest).GetCustomAttribute<RateLimitAttribute>(inherit: true);
