@@ -1,3 +1,5 @@
+using IronNet.Core.Sessions;
+using Microsoft.Extensions.Options;
 using IronNet.Core.Options;
 using IronNet.Core.Interfaces;
 using Microsoft.Extensions.Configuration;
@@ -22,6 +24,25 @@ public static class ServiceCollectionExtensions
         // Stateless — token generation/validation depends only on the
         // fixed configuration values, so a singleton avoids unnecessary
         // re-instantiation per request.
-        services.AddScoped<IJwtService, JwtService>();
+        services.AddScoped<SessionStore>(sp => new SessionStore(
+            sp.GetRequiredService<ICacheService>(),
+            sp.GetRequiredService<IOptions<JwtOptions>>(),
+            sp.GetService<IIpService>(),
+            sp.GetService<IUserAgentService>(),
+            sp.GetService<TimeProvider>()));
+
+        // A factory instead of constructor selection: optional dependencies
+        // (localization, session store) must be passed even when the container
+        // would prefer a shorter constructor.
+        services.AddScoped<IJwtService>(sp => new JwtService(
+            sp.GetRequiredService<IOptions<JwtOptions>>(),
+            sp.GetRequiredService<ICacheService>(),
+            sp.GetService<ILocalizationService>(),
+            sp.GetRequiredService<SessionStore>()));
+
+        services.AddScoped<ISessionService>(sp => new SessionService(
+            sp.GetRequiredService<SessionStore>(),
+            sp.GetRequiredService<IJwtService>(),
+            sp.GetService<ICurrentUserService>()));
     }
 }

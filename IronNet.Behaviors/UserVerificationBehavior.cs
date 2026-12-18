@@ -79,6 +79,13 @@ public class UserVerificationBehavior<TRequest, TResponse> : IPipelineBehavior<T
         if (status.IsLocked)
             throw new UnauthenticatedException(_localizationService.Translate("Exceptions.User.Locked"));
 
+        // A session signed out from another device: its access token is still
+        // validly signed, so the revoked-family marker is what ends it now
+        // instead of at token expiry.
+        string? familyId = _currentUserService.FamilyId;
+        if (!string.IsNullOrEmpty(familyId) && await _cacheService.HasAsync(CacheKeys.TokenFamilyRevokedKey(familyId), cancellationToken))
+            throw new UnauthenticatedException(_localizationService.Translate("Exceptions.User.Unauthenticated"));
+
         return await next(cancellationToken);
     }
 }

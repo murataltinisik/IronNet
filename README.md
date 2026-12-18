@@ -223,6 +223,23 @@ Mark sensitive requests with `[RequireTwoFactor]` or require it per role
 `_permissionVersions.InvalidateUserAsync(userId)` (`InvalidateAllAsync()` after changing a role):
 with `pipeline.UsePermissionVersion = true` older tokens get 401 and the client refreshes them.
 
+## Sessions and devices
+
+`AddIronNetJwt` records a session for every refresh token family: device, browser, OS and IP of
+the login, updated on each refresh. Users can see where they are signed in and sign devices out:
+
+```csharp
+var sessions = await _sessions.ListAsync(userId);          // IsCurrent marks the caller's device
+await _sessions.RevokeAsync(userId, sessionId);             // false if it is not the user's session
+await _sessions.RevokeOthersAsync(userId, _currentUser.FamilyId);
+await _sessions.RevokeAllAsync(userId);                     // e.g. after a password change
+```
+
+A revoked session's refresh token stops working at once. Its access token is refused by
+`UserVerificationBehavior` from the next request (it checks the family's revoked marker), so a
+stolen token does not live until it expires. Device names come from `IUserAgentService` when one is
+registered.
+
 ## Webhooks
 
 ```csharp

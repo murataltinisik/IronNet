@@ -36,15 +36,20 @@ public class JwtService : IJwtService
     private readonly SymmetricSecurityKey _signingKey;
     private readonly ICacheService _cacheService;
     private readonly ILocalizationService? _localizationService;
+    private readonly SessionStore? _sessions;
 
     public JwtService(IOptions<JwtOptions> options, ICacheService cacheService)
         : this(options, cacheService, null) { }
 
     public JwtService(IOptions<JwtOptions> options, ICacheService cacheService, ILocalizationService? localizationService)
+        : this(options, cacheService, localizationService, null) { }
+
+    public JwtService(IOptions<JwtOptions> options, ICacheService cacheService, ILocalizationService? localizationService, SessionStore? sessions)
     {
         _options = options.Value;
         _cacheService = cacheService;
         _localizationService = localizationService;
+        _sessions = sessions;
 
         if (string.IsNullOrWhiteSpace(_options.Secret))
             throw new InvalidOperationException("JWT secret is not configured.");
@@ -115,6 +120,7 @@ public class JwtService : IJwtService
 
         await _cacheService.SetAsync(CacheKeys.TokenKey(Hash(refreshToken)), entry, expiration, cancellationToken);
         await AddToFamilyAsync(familyId, refreshToken, expiration, cancellationToken);
+        if (_sessions is not null) await _sessions.TouchAsync(userId, familyId, cancellationToken);
     }
 
     public async Task<(string UserId, string FamilyId, string NewRefreshToken)> RotateRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
@@ -149,6 +155,7 @@ public class JwtService : IJwtService
 
         await _cacheService.SetAsync(CacheKeys.TokenKey(Hash(newRefreshToken)), newEntry, expiration, cancellationToken);
         await AddToFamilyAsync(entry.FamilyId, newRefreshToken, expiration, cancellationToken);
+        if (_sessions is not null) await _sessions.TouchAsync(entry.UserId, entry.FamilyId, cancellationToken);
 
         return (entry.UserId, entry.FamilyId, newRefreshToken);
     }

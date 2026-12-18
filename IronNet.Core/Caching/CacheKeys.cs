@@ -23,5 +23,8 @@ public static partial class CacheKeys
     /// <summary>Single-use marker written atomically when a refresh token is rotated.</summary>
     public static string TokenUsedKey(string refreshTokenHash) => $"RefreshToken:{refreshTokenHash}:used";
 
+    /// <summary>The user's signed-in devices (list of UserSession).</summary>
+    public static string UserSessions(string userId) => $"UserSessions:{userId}";
+
     public static string MaintenanceStatus => "Maintenance:status";
 }
