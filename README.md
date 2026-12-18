@@ -39,7 +39,7 @@ meta package for all of them.
 | `IronNet.Reports` | Reports defined in code: download, or subscribe on a cron schedule and get them by e-mail (CSV/Excel) |
 | `IronNet.OpenApi` | OpenAPI operations show each request's permissions, roles, rate limit, 2FA, API key, idempotency and cache |
 | `IronNet.Notifications` | Notification center: in-app list and read state, preferences, SignalR, e-mail/SMS/push fan-out |
-| `IronNet.Turkiye` | TCKN, VKN, IBAN, mobile and plate checks (FluentValidation), the 81 provinces, amounts in Turkish words |
+| `IronNet.Turkiye` | TCKN, VKN, IBAN, mobile and plate checks (FluentValidation), the 81 provinces, amounts in Turkish words, TCMB exchange rates |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
 
@@ -689,6 +689,27 @@ The checks prove a value is well formed, not that it exists (that needs NVI, Gİ
 pass, so combine them with `NotEmpty()`. Messages are language keys `Validation.TcknValidator`,
 `VknValidator`, `TaxNumberValidator`, `IbanValidator`, `TurkishMobileValidator`, `LicensePlateValidator`
 and `ProvinceValidator` (with `UseIronNetValidationLocalization`), in English otherwise.
+
+## Money and exchange rates
+
+```csharp
+public class Product : Entity<Guid> { public Money Price { get; set; } }      // IronNet.Core.Money
+builder.ComplexProperty(p => p.Price);                                        // Price_Amount, Price_Currency columns
+
+var total = Money.Try(100) + Money.Try(20);         // 120.00 TRY; TRY + USD throws CurrencyMismatchException
+var vat = total.Percent(20);                         // rounded to the currency's minor unit
+var parts = Money.Try(100).Split(3);                 // 33.34, 33.33, 33.33: the parts always add up
+
+builder.Services.AddIronNetTcmbExchangeRates(builder.Configuration);
+var usd = await _rates.ConvertAsync(Money.Try(1000), "USD");                   // IExchangeRates, latest bulletin
+var rate = await _rates.GetRateAsync("EUR", "TRY", invoiceDate.AddDays(-1));   // VUK: the previous day's bulletin
+```
+
+TCMB publishes on working days at 15:30; a date without a bulletin (weekend, holiday) uses the last one
+before it. Past bulletins are cached for good, `today.xml` for `LatestCacheMinutes`. Rates are TRY per unit
+(JPY is quoted per 100 and divided), cross rates go through TRY, and the rate type is `ForexBuying` (döviz
+alış) unless `IronNet:Services:Tcmb:RateType` says otherwise. A missing rate is `ExchangeRateUnavailableException`
+(503). Another source implements `IExchangeRateProvider`.
 
 ## Webhooks
 
