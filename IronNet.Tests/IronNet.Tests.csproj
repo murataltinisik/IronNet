@@ -26,6 +26,7 @@
         <ProjectReference Include="../IronNet/IronNet.csproj" />
         <ProjectReference Include="../IronNet.Testing/IronNet.Testing.csproj" />
         <ProjectReference Include="../IronNet.Analyzers/IronNet.Analyzers.csproj" />
+        <ProjectReference Include="../IronNet.BackgroundJobs.Hangfire/IronNet.BackgroundJobs.Hangfire.csproj" />
 
     </ItemGroup>
 
