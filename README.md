@@ -23,6 +23,7 @@ meta package for all of them.
 | `IronNet.Mail.Templates` | Per-language mail templates, layouts, queued sending |
 | `IronNet.Middleware` | Exception handling, security headers, HTTPS, correlation id, maintenance mode, honeypot, health checks |
 | `IronNet.Web` | Current user, client IP (proxy aware), cookies, headers, user agent |
+| `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
 
 ## Quick start
@@ -204,6 +205,26 @@ Mark sensitive requests with `[RequireTwoFactor]` or require it per role
 `_permissionVersions.InvalidateUserAsync(userId)` (`InvalidateAllAsync()` after changing a role):
 with `pipeline.UsePermissionVersion = true` older tokens get 401 and the client refreshes them.
 
+## Webhooks
+
+```csharp
+builder.Services.AddIronNetWebhooks(builder.Configuration);
+
+await _webhooks.QueueAsync(endpoint.Url, endpoint.Secret, "order.paid", new { order.Id, order.Total });
+
+// receiving
+app.MapPost("/hooks/payments", Handle).RequireWebhookSignature("Webhooks:Payments:Secret");
+[VerifyWebhookSignature("Webhooks:Payments:Secret")] public IActionResult Receive(...) { ... }
+```
+
+Receivers check `X-Webhook-Signature` = `t={unix},v1=hex(HMAC-SHA256(secret, "{t}.{body}"))` and
+should ignore a repeated `X-Webhook-Id`. Deliveries only go to public https addresses.
+
+## Upload checks
+
+Uploads are refused when their first bytes do not match the extension or look like an executable.
+Add `builder.Services.AddIronNetClamAv(builder.Configuration)` to scan every upload with clamd.
+
 ## Configuration
 
 All sections live under `IronNet:Services` unless noted.
@@ -215,7 +236,9 @@ All sections live under `IronNet:Services` unless noted.
 | `Encryption` | `Key` (32-byte Base64 or a passphrase), `PreviousKeys` |
 | `Hashing` | `MemorySizeKb` (65536), `Iterations` (4), `DegreeOfParallelism` (4), `MaxConcurrentHashes` |
 | `Localization` | `LanguageFilesPath` (`lang`), `DefaultLanguage` (`en`) |
-| `Storage` | `RootPath`, `IsSaveWithExtension`, `MaxFileSizeBytes` (10 MB), `AllowedExtensions`, `BlockedExtensions` |
+| `Storage` | `RootPath`, `IsSaveWithExtension`, `MaxFileSizeBytes` (10 MB), `AllowedExtensions`, `BlockedExtensions`, `VerifyFileContent` (true) |
+| `Webhooks` | `TimeoutSeconds` (10), `AllowPrivateNetworks`, `AllowHttp`, `ToleranceSeconds` (300) |
+| `ClamAv` | `Host`, `Port` (3310), `TimeoutSeconds`, `FailOpen` |
 | `Mail` | `Host`, `Port` (587; 465 = implicit TLS), `Username`, `Password`, `FromEmail`, `FromName`, `UseSsl`, `TimeoutSeconds` |
 | `Recaptcha` | `SecretKey`, `MinimumScore` (0.5), `AllowedHostnames` |
 | `Redis` | `ConnectionStringName` (`RedisServer`), `KeyPrefix`, `StampedeWaitMilliseconds` |

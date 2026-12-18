@@ -23,4 +23,14 @@ public static class ServiceCollectionExtensions
         // the framework's other I/O-bound services.
         services.AddScoped<IStorageService, StorageService>();
     }
+
+    /// <summary>
+    /// Scans every upload with clamd ("IronNet:Services:ClamAv": Host, Port,
+    /// TimeoutSeconds, FailOpen). Infected files are deleted and refused.
+    /// </summary>
+    public static void AddIronNetClamAv(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<ClamAvOptions>(configuration.GetSection("IronNet:Services:ClamAv"));
+        services.AddSingleton<IronNet.Core.Storage.IFileScanner, ClamAvScanner>();
+    }
 }

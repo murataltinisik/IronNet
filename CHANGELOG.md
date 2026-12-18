@@ -2,12 +2,18 @@
 
 ## 1.2.0 (in progress)
 
+### Fixed
+- An upload smaller than 4 KB skipped the size limit after the content check was added (caught by the tests before release).
+
 ### Added
 - **Domain events and transactional outbox** (IronNet.Data): `entity.AddDomainEvent(new OrderPlaced(...))`; `UseIronNet()` writes the events to the `OutboxMessages` table in the same SaveChanges, `AddIronNetOutbox<TContext>()` publishes them through MediatR after the commit with retries, exponential backoff, dead-lettering, multi-instance locking and cleanup. Map the table with `modelBuilder.ApplyIronNetOutbox()`.
 - **IronNet.BackgroundJobs**: persistent job queue (`IBackgroundJobQueue.EnqueueAsync / ScheduleAsync`), handlers (`IBackgroundJobHandler<TJob>`), recurring jobs with five-field cron and time zones (queued once per occurrence across instances), parallel workers, retries with backoff, dead letters, EF Core (`ApplyIronNetBackgroundJobs`) or in-memory storage.
 - **IronNet.Mail.Templates**: `ITemplatedMailService` renders per-language HTML templates (`Templates/Mail/{lang}/{Name}.html`, `_layout.html`, optional `.txt`) with a logic-less template language (`{{ value }}`, `{{{ html }}}`, `{{#if}}`, `{{#unless}}`, `{{#each}}`), falls back to the default language, adds a plain-text part, and sends now or queues the mail as a background job with retries. `SmtpMailMessage.TextBody` for HTML mails with a text alternative.
 - **Two-factor login** (IronNet.Security): `ITwoFactorService` — authenticator setup (secret + otpauth URI), codes accepted only once (replay protection), hashed one-time recovery codes, encrypted "remember this device" tokens bound to a security stamp. `[RequireTwoFactor]`, `[AllowWithoutTwoFactor]` and `TwoFactor:RequiredForRoles` enforced by `TwoFactorBehavior`; `ICurrentUserService.IsTwoFactorAuthenticated` ("amr" claim) and `GetClaim`.
 - **Permission versions**: `IPermissionVersionService` + `PermissionVersionBehavior` (`pipeline.UsePermissionVersion`) — a token whose "pv" claim predates a role/permission change gets 401 and is renewed, so changes apply immediately. Language keys: `Exceptions.User.TwoFactorRequired`, `Exceptions.User.PermissionsChanged`.
+- **IronNet.Webhooks**: HMAC-SHA256 signed webhooks (`X-Webhook-Signature: t=…,v1=…`, timestamp in the signature, several secrets during rotation), `IWebhookSender.SendAsync / QueueAsync` (background job with retries, secret stored encrypted, same `X-Webhook-Id` on retries), SSRF protection (https only, private/loopback/metadata addresses refused at connect time, no redirects), and verification of incoming webhooks with replay protection: `RequireWebhookSignature(...)` for minimal APIs, `[VerifyWebhookSignature(...)]` for controllers.
+- **Upload content checks** (IronNet.Storage): the first bytes must match the extension (PNG, JPEG, PDF, Office, archives, media…), executables are refused under any name, text files may not contain binary data (`VerifyFileContent`). Virus scanning through `IFileScanner`, with a clamd implementation (`AddIronNetClamAv`). Keys: `Exceptions.Storage.ContentMismatch`, `Exceptions.Storage.Infected`.
+- `IpAddressClassifier.IsPublic` in Core.
 
 ## 1.1.0
 

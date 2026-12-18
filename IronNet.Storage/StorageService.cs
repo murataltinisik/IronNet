@@ -16,8 +16,19 @@ public class StorageService : IStorageService
     private readonly string _rootPath;
     private readonly StorageOptions _options;
     private readonly ILocalizationService? _localizationService;
+    private readonly IReadOnlyList<IFileScanner> _scanners = [];
 
     public StorageService(IOptions<StorageOptions> options) : this(options, null) { }
+
+    /// <summary>
+    /// The constructor DI uses: optional services (localization, virus
+    /// scanners) are taken when registered.
+    /// </summary>
+    public StorageService(IOptions<StorageOptions> options, IServiceProvider services, IEnumerable<IFileScanner> scanners)
+        : this(options, services.GetService(typeof(ILocalizationService)) as ILocalizationService)
+    {
+        _scanners = scanners.ToList();
+    }
 
     public StorageService(IOptions<StorageOptions> options, ILocalizationService? localizationService)
     {
@@ -58,14 +69,30 @@ public class StorageService : IStorageService
 
         string fullPath = EnsureWithinRoot(Path.Combine(targetDirectory, finalFileName));
 
+        // The first bytes decide whether the content matches the extension;
+        // they are checked before anything is written to disk.
+        byte[] header = new byte[4096];
+        int headerLength = await fileStream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, cancellationToken);
+        // A file smaller than the header buffer is read completely here, so
+        // the size limit must be checked here too, not only while copying.
+        if (_options.MaxFileSizeBytes > 0 && headerLength > _options.MaxFileSizeBytes)
+            throw TooLarge();
+        if (_options.VerifyFileContent && !FileSignatures.Matches(extension, header.AsSpan(0, headerLength)))
+            throw new FileValidationException(Translate("Exceptions.Storage.ContentMismatch", "The file content does not match its type.", extension));
+
         try
         {
-            await using var destination = new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
-            await CopyWithLimitAsync(fileStream, destination, cancellationToken);
+            await using (var destination = new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+            {
+                await destination.WriteAsync(header.AsMemory(0, headerLength), cancellationToken);
+                await CopyWithLimitAsync(fileStream, destination, headerLength, cancellationToken);
+            }
+
+            await ScanAsync(fullPath, fileName, cancellationToken);
         }
         catch
         {
-            // Never leave a half-written or oversized file behind.
+            // Never leave a half-written, oversized or infected file behind.
             File.Delete(fullPath);
             throw;
         }
@@ -127,10 +154,21 @@ public class StorageService : IStorageService
         return IsWithinRoot(fullPath) ? fullPath : null;
     }
 
-    private async Task CopyWithLimitAsync(Stream source, Stream destination, CancellationToken cancellationToken)
+    private async Task ScanAsync(string fullPath, string fileName, CancellationToken cancellationToken)
+    {
+        foreach (var scanner in _scanners)
+        {
+            await using var content = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
+            var result = await scanner.ScanAsync(content, fileName, cancellationToken);
+            if (!result.IsClean)
+                throw new FileValidationException(Translate("Exceptions.Storage.Infected", "The file was rejected by the virus scanner.", result.Threat ?? string.Empty));
+        }
+    }
+
+    private async Task CopyWithLimitAsync(Stream source, Stream destination, long alreadyWritten, CancellationToken cancellationToken)
     {
         byte[] buffer = new byte[81920];
-        long total = 0;
+        long total = alreadyWritten;
         int read;
 
         while ((read = await source.ReadAsync(buffer, cancellationToken)) > 0)

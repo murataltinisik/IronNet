@@ -63,9 +63,9 @@ public sealed class TwoFactorService : ITwoFactorService
     public RecoveryCodeSet GenerateRecoveryCodes(int count = 10)
     {
         var codes = new List<string>(count);
+        Span<char> chars = stackalloc char[8];
         for (int i = 0; i < count; i++)
         {
-            Span<char> chars = stackalloc char[8];
             for (int j = 0; j < chars.Length; j++)
                 chars[j] = RecoveryAlphabet[RandomNumberGenerator.GetInt32(RecoveryAlphabet.Length)];
             codes.Add($"{chars[..4]}-{chars[4..]}");

@@ -35,4 +35,10 @@ public class StorageOptions
         "php", "phtml", "php3", "php4", "php5", "asp", "aspx", "ashx", "asmx", "axd", "cshtml", "jsp",
         "html", "htm", "xhtml", "shtml", "svg", "js", "mjs", "hta", "config"
     ];
+
+    /// <summary>
+    /// Check the first bytes of every upload against its extension (a PNG
+    /// must start like a PNG) and refuse executables under any name.
+    /// </summary>
+    public bool VerifyFileContent { get; set; } = true;
 }

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Signed webhooks for IronNet: HMAC-SHA256 signatures with timestamps, queued delivery with retries and SSRF protection, and signature verification for incoming webhooks.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
+    </ItemGroup>
+
+</Project>
