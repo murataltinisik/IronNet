@@ -24,6 +24,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IBlindIndexer, BlindIndexer>();
         services.AddSingleton<ITotpService, TotpService>();
         // Scoped: it uses ICacheService, whose lifetime the caching package decides.
-        services.AddScoped<ITwoFactorService, TwoFactorService>();
+        // A factory: TwoFactorService has two public constructors, which the
+        // container reports as ambiguous; this also honours a registered TimeProvider.
+        services.AddScoped<ITwoFactorService>(sp => new TwoFactorService(
+            sp.GetRequiredService<ITotpService>(), sp.GetRequiredService<IEncryptionService>(),
+            sp.GetService<IronNet.Core.Interfaces.ICacheService>(), sp.GetService<TimeProvider>() ?? TimeProvider.System));
     }
 }

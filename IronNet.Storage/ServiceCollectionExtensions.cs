@@ -22,7 +22,11 @@ public static class ServiceCollectionExtensions
         // Stateless aside from the configured root path, which is resolved
         // once at startup — scoped lifetime is used for consistency with
         // the framework's other I/O-bound services.
-        services.AddScoped<IStorageService, StorageService>();
+        // A factory, not the type: StorageService has several public
+        // constructors and the container refuses to choose between them.
+        services.AddScoped<IStorageService>(sp => new StorageService(
+            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<StorageOptions>>(), sp,
+            sp.GetServices<IronNet.Core.Storage.IFileScanner>()));
     }
 
     /// <summary>

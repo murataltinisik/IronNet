@@ -23,6 +23,9 @@ public class RecaptchaService : IRecaptchaService
     public RecaptchaService(HttpClient httpClient, IOptions<RecaptchaOptions> options)
         : this(httpClient, options, NullLogger<RecaptchaService>.Instance) { }
 
+    // Typed HTTP clients are built by ActivatorUtilities, which needs to be told
+    // which of the two constructors to use.
+    [Microsoft.Extensions.DependencyInjection.ActivatorUtilitiesConstructor]
     public RecaptchaService(HttpClient httpClient, IOptions<RecaptchaOptions> options, ILogger<RecaptchaService> logger)
     {
         _httpClient = httpClient;
