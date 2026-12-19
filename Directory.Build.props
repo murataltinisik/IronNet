@@ -12,7 +12,7 @@
         <LangVersion>latest</LangVersion>
 
         <!-- One version for the whole framework: the packages are released together. -->
-        <Version>1.1.0</Version>
+        <Version>1.0.0</Version>
         <Authors>murataltinisik</Authors>
         <Company>IronNet</Company>
         <Product>IronNet</Product>

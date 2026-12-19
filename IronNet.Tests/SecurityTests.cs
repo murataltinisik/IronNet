@@ -43,7 +43,7 @@ public class EncryptionTests
     [Fact]
     public void Legacy_cbc_values_still_decrypt()
     {
-        // The format written by IronNet 1.0: Base64(IV | AES-CBC(SHA256(key))).
+        // The older CBC format, still read: Base64(IV | AES-CBC(SHA256(key))).
         using var aes = Aes.Create();
         aes.Key = SHA256.HashData(Encoding.UTF8.GetBytes("legacy"));
         aes.GenerateIV();

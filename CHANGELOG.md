@@ -1,9 +1,21 @@
 # Changelog
 
-## 1.2.0 (in progress)
+## 1.0.0 (unreleased)
 
 ### Security
 - **Requests with a value-type or no response skipped the whole pipeline.** Every behavior was declared `where TResponse : class` and `where TRequest : IRequest<TResponse>`; MediatR silently leaves out behaviors whose constraints do not fit, so `ICommand<bool>`, `IRequest<int>`, `IRequest<Guid>` and plain `IRequest` commands ran without authorization, validation, rate limiting, input guards, auditing or a transaction. In the Web API template this left `EnableMaintenanceCommand` / `DisableMaintenanceCommand` (`ICommand<bool>`) open to anonymous callers. The constraints are now `where TRequest : notnull`, so every request goes through every behavior. Application behaviors with the same constraints (the template's `AuditBehavior`, `ApiKeyVerificationBehavior`) should drop them too.
+- **IP address:** `X-Forwarded-For` is trusted only from configured proxies (`IronNet:Services:Proxy`, loopback by default). Before, any client could pick its own IP and bypass rate limiting, brute-force protection and IP blacklists.
+- **Localization:** the language code is validated against the existing language files. A crafted `Accept-Language` could read JSON files outside the `lang` folder and grow the cache without bound.
+- **Storage:** paths outside `RootPath` are refused (`../` traversal), extensions are sanitized, executable / script / HTML / SVG uploads are blocked by default, and `MaxFileSizeBytes` (10 MB) is enforced while copying.
+- **JWT:** refresh tokens are stored by their SHA-256 hash, rotation is atomic (two parallel refreshes can no longer both succeed), a reused token revokes the whole family, the signing algorithm is pinned to HS256 and secrets shorter than 32 bytes are refused.
+- **Encryption:** AES-256-GCM (authenticated) with a `v2:` prefix and key rotation (`PreviousKeys`). Old AES-CBC values still decrypt.
+- **Hashing:** Argon2id hashes use the PHC string format with their parameters, parameters are configurable, concurrent hashing is limited, and `NeedsRehash` tells when to upgrade a stored hash. Old hashes still verify.
+- **API keys:** `[AllowApiKey]` no longer opens an endpoint by itself; the request must carry a key the application verified (`IApiKeyContext.MarkAuthenticated`).
+- **Caching / idempotency:** `[Cacheable(PerUser = true)]` and per-user idempotency keys stop one user's response from being served to another. A duplicate request running at the same time gets 409 instead of executing twice.
+- **SSH:** private-key authentication and host key verification (`HostKeyFingerprint`).
+- **reCAPTCHA:** action and hostname checks; network failures no longer throw 500.
+- **Correlation id:** client-supplied ids are validated before they reach logs and alert mails; alert mails are HTML-encoded.
+- **Headers:** HSTS on HTTPS, optional CSP, `X-XSS-Protection: 0`, no `Server` header. `UseIronNetForceHttps` works behind a TLS-terminating proxy.
 
 ### Fixed
 - `[CacheRemove("Users", true)]` signed every user out: the session status key was `Users:{id}`, so clearing the Users cache group by prefix removed it for all users whenever any user was created, updated or deleted. `CacheKeys.User` is now `ironnet:user-status:{id}` and `CacheKeys.UserSessions` is `ironnet:user-sessions:{id}`. **Upgrade:** users signed in before the update sign in once more; tools that scan `Users:*` for sessions scan `ironnet:user-status:*`.
@@ -12,6 +24,17 @@
 - `BackgroundJobQueue.ScheduleAsync` measured the delay on the system clock instead of the injected TimeProvider.
 - A brace-less `if` while adding the brute-force refusal metric would have refused every login; caught by the compiler's unreachable-code warning before the commit.
 - An upload smaller than 4 KB skipped the size limit after the content check was added (caught by the tests before release).
+- `SqlInjectionGuardBehavior` silently deleted words like "select", "update", `;` and `--` from ordinary text. It now rejects only clear injection patterns (`SuspiciousInputException`) and never changes input.
+- `XssSanitizationBehavior` HTML-encoded `&` and `<` in plain text (`Tom & Jerry` → `Tom &amp; Jerry`), skipped nested objects, lists and arrays, and could be bypassed with encoded payloads.
+- Redis: `IncrementAsync` and `PullAsync` were not atomic, `RemoveByPrefixAsync` used `KEYS`/a single server and failed on clusters, `RememberAsync` let every request rebuild an expired value at once.
+- `UnitOfWork.Dispose` disposed the DbContext owned by DI. `TransactionBehavior` now runs commands in one transaction with the EF execution strategy.
+- `GetByIdAsync(enableTracking: false)` was ignored; paging without `orderBy` returned rows in an undefined order.
+- `ExceptionHandlingMiddleware` sent one alert mail per failing request synchronously; now logged, throttled and sent in the background. Status codes come from `SafeException.StatusCode`; client aborts are not errors.
+- `PaginationGuardBehavior` accepted page 0 and negative sizes.
+- `RateLimitBehavior` reported the full ban length instead of the remaining time.
+- SMTP: port 465 (implicit TLS) and servers without authentication work.
+- GeoLocation: results are cached, private IPv6 ranges are skipped, timeouts no longer throw.
+- `MaintenanceModeMiddleware` read Redis on every request; the status is now kept in memory for a few seconds and `ExemptPaths` stay available.
 
 ### Added
 - **IronNet.EInvoice**: `Invoice` / `InvoiceLine` / `InvoiceParty` for e-Fatura (TEMELFATURA, TICARIFATURA) and e-Arşiv; `InvoiceTotals` (per-line rounding, discounts, VAT per rate and exemption code, withholding, payable); `UblWriter` writes UBL-TR 1.2 in schema order (signature reference, parties with VKN/TCKN, MERSİS and trade registry ids, tax office, person names, discounts, exemptions, withholding totals, returns, foreign currency rate, e-Arşiv send type). `InvoiceChecks.Validate` lists what GİB would refuse; `InvoiceNumbers.Format / TryParse`; `IInvoiceNumberSequence`. `IEInvoiceService` chooses the scenario from the integrator's user list, prepares and sends, refusing the wrong scenario. `IEInvoiceProvider` abstracts the integrator; `InMemoryEInvoiceProvider` for development and tests.
@@ -59,37 +82,6 @@
 - `[CacheRemove]` can be applied more than once (`AllowMultiple`); the behavior already removed every listed key.
 - **IronNet.Testing** (test-only package, not in the `IronNet` meta package): `IronNetTestHost.Create(b => b.AddAssemblyOf<T>().UseSqlite<TContext>())` runs requests through the real `AddIronNetBehaviors` pipeline with test doubles: `TestUser` (sign in/out, roles, permissions, claims, 2FA; the account status UserVerificationBehavior checks is cached on sign in, `SetUserStatus` for banned/locked), `TestClock` (TimeProvider for cache expiry, rate limit windows, scheduled jobs), `TestMailbox` (IMailService + ITemplatedMailService), `TestJobQueue` (`RunDueJobsAsync` runs due jobs with their real handlers), `TestIpService`, `TestRecaptcha`, `TestLocalization`, `InMemoryStorageService`, `TestUnitOfWork`, `TenantContext`; SQLite in-memory database with the schema created; test registrations win over the doubles; `Setting(key, value)` for configuration.
 - **Localized validation messages** (IronNet.Behaviors): `app.Services.UseIronNetValidationLocalization()` takes FluentValidation's messages from the language files (`Validation.NotEmptyValidator`), falls back to FluentValidation's own translation of the request's language, and property names from `Validation.Properties.{Type}.{Property}` or `Validation.Properties.{Property}`. `ValidationBehavior` translates `.WithMessage("Validation.Some.Key")` with the rule's placeholders (`{PropertyName}`, `{ComparisonValue}`, `{PropertyValue}`…).
-
-## 1.1.0
-
-### Security
-- **IP address:** `X-Forwarded-For` is trusted only from configured proxies (`IronNet:Services:Proxy`, loopback by default). Before, any client could pick its own IP and bypass rate limiting, brute-force protection and IP blacklists.
-- **Localization:** the language code is validated against the existing language files. A crafted `Accept-Language` could read JSON files outside the `lang` folder and grow the cache without bound.
-- **Storage:** paths outside `RootPath` are refused (`../` traversal), extensions are sanitized, executable / script / HTML / SVG uploads are blocked by default, and `MaxFileSizeBytes` (10 MB) is enforced while copying.
-- **JWT:** refresh tokens are stored by their SHA-256 hash, rotation is atomic (two parallel refreshes can no longer both succeed), a reused token revokes the whole family, the signing algorithm is pinned to HS256 and secrets shorter than 32 bytes are refused.
-- **Encryption:** AES-256-GCM (authenticated) with a `v2:` prefix and key rotation (`PreviousKeys`). Old AES-CBC values still decrypt.
-- **Hashing:** Argon2id hashes use the PHC string format with their parameters, parameters are configurable, concurrent hashing is limited, and `NeedsRehash` tells when to upgrade a stored hash. Old hashes still verify.
-- **API keys:** `[AllowApiKey]` no longer opens an endpoint by itself; the request must carry a key the application verified (`IApiKeyContext.MarkAuthenticated`).
-- **Caching / idempotency:** `[Cacheable(PerUser = true)]` and per-user idempotency keys stop one user's response from being served to another. A duplicate request running at the same time gets 409 instead of executing twice.
-- **SSH:** private-key authentication and host key verification (`HostKeyFingerprint`).
-- **reCAPTCHA:** action and hostname checks; network failures no longer throw 500.
-- **Correlation id:** client-supplied ids are validated before they reach logs and alert mails; alert mails are HTML-encoded.
-- **Headers:** HSTS on HTTPS, optional CSP, `X-XSS-Protection: 0`, no `Server` header. `UseIronNetForceHttps` works behind a TLS-terminating proxy.
-
-### Fixed
-- `SqlInjectionGuardBehavior` silently deleted words like "select", "update", `;` and `--` from ordinary text. It now rejects only clear injection patterns (`SuspiciousInputException`) and never changes input.
-- `XssSanitizationBehavior` HTML-encoded `&` and `<` in plain text (`Tom & Jerry` → `Tom &amp; Jerry`), skipped nested objects, lists and arrays, and could be bypassed with encoded payloads.
-- Redis: `IncrementAsync` and `PullAsync` were not atomic, `RemoveByPrefixAsync` used `KEYS`/a single server and failed on clusters, `RememberAsync` let every request rebuild an expired value at once.
-- `UnitOfWork.Dispose` disposed the DbContext owned by DI. `TransactionBehavior` now runs commands in one transaction with the EF execution strategy.
-- `GetByIdAsync(enableTracking: false)` was ignored; paging without `orderBy` returned rows in an undefined order.
-- `ExceptionHandlingMiddleware` sent one alert mail per failing request synchronously; now logged, throttled and sent in the background. Status codes come from `SafeException.StatusCode`; client aborts are not errors.
-- `PaginationGuardBehavior` accepted page 0 and negative sizes.
-- `RateLimitBehavior` reported the full ban length instead of the remaining time.
-- SMTP: port 465 (implicit TLS) and servers without authentication work.
-- GeoLocation: results are cached, private IPv6 ranges are skipped, timeouts no longer throw.
-- `MaintenanceModeMiddleware` read Redis on every request; the status is now kept in memory for a few seconds and `ExemptPaths` stay available.
-
-### Added
 - `IronNet.Caching.Memory` (in-process `ICacheService`), `IronNet.Tests`.
 - `AddIronNetBehaviors` (whole pipeline in the correct order) and `AddIronNetBehaviorOptions` (limits from configuration).
 - `AuditLogBehavior` + `IAuditLogWriter`, `ITotpService`, `IApiKeyContext`.
