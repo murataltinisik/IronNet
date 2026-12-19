@@ -6,7 +6,13 @@ namespace IronNet.Core.Caching;
 /// </summary>
 public static partial class CacheKeys
 {
-    public static string User(Guid userId) => $"Users:{userId}";
+    /// <summary>
+    /// The signed-in user's status entry (UserStatusCacheEntry). Namespaced in
+    /// lower case: [CacheRemove("Users", true)] clears every key starting with
+    /// "Users", and the old "Users:{id}" form was caught by it, which signed
+    /// every user out whenever any user was created, updated or deleted.
+    /// </summary>
+    public static string User(Guid userId) => $"ironnet:user-status:{userId}";
 
     /// <summary>
     /// Key of a stored refresh token. JwtService passes the SHA-256 hash of the
@@ -24,7 +30,8 @@ public static partial class CacheKeys
     public static string TokenUsedKey(string refreshTokenHash) => $"RefreshToken:{refreshTokenHash}:used";
 
     /// <summary>The user's signed-in devices (list of UserSession).</summary>
-    public static string UserSessions(string userId) => $"UserSessions:{userId}";
+    /// <remarks>Namespaced for the same reason as <see cref="User"/>: a "UserSessions" cache group must not clear it.</remarks>
+    public static string UserSessions(string userId) => $"ironnet:user-sessions:{userId}";
 
     public static string MaintenanceStatus => "Maintenance:status";
 }
