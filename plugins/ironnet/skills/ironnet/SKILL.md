@@ -1,6 +1,6 @@
 ---
 name: ironnet
-description: Builds and changes .NET 10 Web APIs on the IronNet framework (MediatR + EF Core). Use whenever a project references IronNet packages (IronNet.Core, IronNet.Behaviors, IronNet.Data, IronNet.Storage, IronNet.Jwt…), has `using IronNet` in its code, follows the IronNet Web API layout (Business/Features/<Plural>/Commands|Queries|Rules), or the user asks for IronNet features, endpoints, entities, permissions, caching, filtering, storage, payments, e-invoices or other IronNet packages.
+description: Builds and changes .NET 10 Web APIs on the IronNet framework (MediatR + EF Core). Use whenever a project references IronNet packages (IronNet.Core, IronNet.Behaviors, IronNet.Data, IronNet.Storage, IronNet.Jwt…), has `using IronNet` in its code, follows the IronNet Web API layout (Business/Features/<Plural>/Commands|Queries|Rules), or the user asks for IronNet features, endpoints, entities, permissions, caching, filtering, storage, payments, e-invoices or other IronNet packages. Also for Turkish requests such as "IronNet'te feature/endpoint/entity ekle", "yetki/izin", "önbellek", "filtreleme", "dosya yükleme", "ödeme", "e-fatura", "yeni IronNet projesi", "neden 403 alıyorum".
 ---
 
 # IronNet
@@ -40,13 +40,22 @@ payments and Turkish e-invoices.
 - **Admin panel (`<Name>.Client`, React):** read `references/client.md`. After a backend feature,
   add its screen there only when the user asks.
 - **New feature or endpoint:** follow `references/conventions.md` and its checklist. A complete
-  feature is in `examples/feature.md`.
+  feature is in `examples/feature.md`; for uploads, per-user lists, background jobs, payments and
+  e-invoices start from the matching file in `examples/`.
+- **Something fails at run time** (403 for everyone, 500 when anonymous, the app does not start, a list
+  shows other users' rows, a key instead of a text): read `references/troubleshooting.md`.
 - **Before using an IronNet API you have not used in this project**, read its reference. Do not
   guess method names from other frameworks.
 - **Before finishing**, check `references/pitfalls.md` for the packages you touched.
 - **Build** with `dotnet build`. The IronNet analyzers (IRN001–IRN006) flag cache keys that name
   missing properties, `[Idempotent]` without `IIdempotentRequest`, and similar mistakes. Treat their
   warnings as errors.
+- **Then run the checker** on the solution (also `/ironnet:check`):
+  `dotnet run <this skill's folder>/scripts/ironnet-check.cs -- <solution folder>`. It finds what
+  compiles but fails at run time: permissions without a seed row, `Translate` keys missing from a
+  `lang/*.json`, per-user lists cached without `PerUser`, secret fields in `QueryFields`, SaveChanges in
+  handlers, writes in queries. Fix its errors; mention its warnings.
+- **Upgrading IronNet:** `references/upgrade.md` lists what each version requires.
 
 ## References
 
@@ -66,3 +75,19 @@ payments and Turkish e-invoices.
 | `references/files.md` | S3/Azure storage, upload checks, images |
 | `references/turkiye.md` | TCKN/VKN/IBAN validators, Money and TCMB rates, iyzico/PayTR/Stripe, e-Fatura/e-Arşiv |
 | `references/testing.md` | `IronNetTestHost`: requests through the real pipeline with fakes |
+| `references/testing-guide.md` | Setting up `{Ns}.Tests` and what to test in a feature |
+| `references/troubleshooting.md` | Symptom → cause: 403/401/500, startup errors, IRN warnings, leaks, stale caches |
+| `references/upgrade.md` | Steps and new language keys per IronNet version |
+| `references/deployment.md` | API on a VPS (systemd, Docker, Nginx, migrations) and the Client's `npm run deploy` |
+
+| Example | Shows |
+|---|---|
+| `examples/feature.md` | A complete CRUD feature, every layer |
+| `examples/upload.md` | File upload: limits, `IFormFile` → stream, `RelativePath`, download |
+| `examples/per-user-list.md` | "My rows" lists: scope, `PerUser` cache, owner checks |
+| `examples/background-job.md` | Jobs queued by commands, recurring jobs, idempotent handlers |
+| `examples/payment.md` | Checkout, verified callback, refund (iyzico/PayTR/Stripe) |
+| `examples/e-invoice.md` | e-Fatura/e-Arşiv from a paid order, gap-free numbers |
+
+Commands: `/ironnet:check`, `/ironnet:feature <Entity>`, `/ironnet:new-project <Name>`, and for IronNet
+maintainers `/ironnet:sync-skill`.

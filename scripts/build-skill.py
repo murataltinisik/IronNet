@@ -2,7 +2,8 @@
 """Regenerates the Claude skill's README-derived references and plugin versions.
 
 The skill's guide (SKILL.md, conventions, pitfalls, examples) is written by hand;
-the API references are cut from README.md so they cannot drift from it.
+the API references are cut from README.md and the upgrade guide from CHANGELOG.md
+so they cannot drift from them.
 
     python3 scripts/build-skill.py           write the files
     python3 scripts/build-skill.py --check   fail if they are out of date
@@ -55,6 +56,50 @@ def sections(readme: str) -> dict[str, str]:
     return found
 
 
+KEY_LIST = re.compile(r'(?:New language keys?|Language keys?|Keys):\s*(.+?)(?:\.\s|\.$|$)')
+
+
+def upgrade_guide(changelog: str) -> str:
+    """Per version: the Upgrade notes, every inline '**Upgrade:**' and the language keys to add."""
+    text = ('<!-- Generated from CHANGELOG.md by scripts/build-skill.py; edit the changelog, not this file. -->\n'
+            '# Upgrading IronNet\n\n'
+            'What a project must change when it moves to a newer IronNet. Read every version between the one\n'
+            'the project uses (`IronNet*` package versions, or the DLLs it references) and the new one.\n'
+            'New language keys go into **every** `lang/*.json` of the project.\n')
+    for part in re.split(r'^## ', changelog, flags=re.M)[1:]:
+        title, _, body = part.partition('\n')
+        steps: list[str] = []
+        keys: list[str] = []
+        section = ''
+        for line in body.splitlines():
+            if line.startswith('### '):
+                section = line[4:].strip()
+                continue
+            if not line.startswith('- '):
+                continue
+            item = line[2:].strip()
+            if section == 'Upgrade notes':
+                if not KEY_LIST.match(item):          # listed under "Language keys added"
+                    steps.append(item)
+            elif '**Upgrade:**' in item:
+                bold = re.match(r'\*\*([^*]+)\*\*', item)
+                head = bold.group(1) if bold else re.split(r'[:.](?:\s|$)', item, maxsplit=1)[0]
+                note = item.split('**Upgrade:**', 1)[1].strip()
+                steps.append(head.rstrip('.:') + ': ' + note)
+            for found in KEY_LIST.finditer(item):
+                for key in re.findall(r'`([A-Z][\w.*{}]+)`', found.group(1)):
+                    if key not in keys:
+                        keys.append(key)
+        if not steps and not keys:
+            continue
+        text += f'\n## {title.strip()}\n'
+        if steps:
+            text += '\n### Steps\n\n' + ''.join(f'- {s}\n' for s in steps)
+        if keys:
+            text += '\n### Language keys added\n\n' + ''.join(f'- `{k}`\n' for k in keys)
+    return text
+
+
 def version() -> str:
     props = (ROOT / 'Directory.Build.props').read_text(encoding='utf-8')
     return re.search(r'<Version>([^<]+)</Version>', props).group(1)
@@ -76,6 +121,8 @@ def expected() -> dict[Path, str]:
         for title in titles:
             text += f'\n## {title}\n\n{readme[title]}\n'
         files[SKILL / 'references' / name] = text
+
+    files[SKILL / 'references' / 'upgrade.md'] = upgrade_guide((ROOT / 'CHANGELOG.md').read_text(encoding='utf-8'))
 
     v = version()
     for path in (ROOT / '.claude-plugin' / 'marketplace.json', ROOT / 'plugins' / 'ironnet' / '.claude-plugin' / 'plugin.json'):

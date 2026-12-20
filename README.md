@@ -1152,9 +1152,21 @@ a complete feature and the references below. Install it in Claude Code:
 For a single project, copy `plugins/ironnet/skills/ironnet` to the project's `.claude/skills/`.
 For claude.ai, zip that folder and upload it under Settings → Capabilities → Skills.
 
-`SKILL.md`, `references/new-project.md`, `references/template.md`, `references/client.md`,
-`references/conventions.md`, `references/pitfalls.md` and `examples/` are written by hand; update
+Commands: `/ironnet:check` runs `skills/ironnet/scripts/ironnet-check.cs` (a .NET 10 file-based app,
+`dotnet run ironnet-check.cs -- <solution>`) and reports what compiles but fails at run time:
+unseeded permissions, `Translate` keys missing from a language file, per-user lists cached without
+`PerUser`, secret `QueryFields`, SaveChanges in handlers and writes in queries. `/ironnet:feature`,
+`/ironnet:new-project`, and `/ironnet:sync-skill` (updates the template and Client guides from the
+latest commits of IronNet.TestAPI and IronNet.Client).
+
+`SKILL.md`, `references/new-project.md`, `template.md`, `client.md`, `conventions.md`, `pitfalls.md`,
+`troubleshooting.md`, `testing-guide.md`, `deployment.md` and `examples/` are written by hand; update
 `template.md`, `client.md` and `new-project.md` when the templates or Studio's new-project wizard
-changes. The other references are cut from this README, so after changing it, or the version, run
-`python3 scripts/build-skill.py`. `--check` fails while they are out of date, and the script fails
-when a new README section is not assigned to a reference file.
+changes (`/ironnet:sync-skill`). The other references are cut from this README and `upgrade.md` from
+the changelog's upgrade notes, `**Upgrade:**` sentences and language keys, so after changing them, or
+the version, run `python3 scripts/build-skill.py`. `--check` fails while they are out of date, and the
+script fails when a new README section is not assigned to a reference file.
+
+`plugins/ironnet/evals/` holds the skill's eval suite (per-user lists, commands, uploads, 403s,
+payments). `claude plugin eval plugins/ironnet` runs every case with and without the plugin and
+reports the difference; it calls the model, so it is not part of CI.

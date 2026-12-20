@@ -113,3 +113,5 @@ A file that Studio synced starts with `// Synced from <Plural>Controller by Iron
 freely. A later sync only adds endpoints that are missing, so keep the file and its export names.
 Changes to the backend do not touch the client by themselves: sync (or add the screen) after the
 API part is done.
+
+<!-- Synced: TestAPI 920371a, Client 6fae94d -->
