@@ -17,6 +17,7 @@ implemented by the package of the same area. Inject the interface; never the imp
 | `IronNet.Data.md` | ISubscriptionObserver, ITenantDbContext, IPersonalDataService, IWorkflowService |
 | `IronNet.DataExchange.md` | IDataExporter, IDataImporter |
 | `IronNet.EInvoice.md` | IEInvoiceProvider, IEInvoiceService, IInvoiceNumberSequence |
+| `IronNet.EInvoice.Integrators.md` | registration only |
 | `IronNet.GeoLocation.md` | registration only |
 | `IronNet.Http.md` | registration only |
 | `IronNet.Imaging.md` | IImageProcessor |

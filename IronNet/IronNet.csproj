@@ -50,6 +50,7 @@
         <ProjectReference Include="../IronNet.EInvoice/IronNet.EInvoice.csproj" />
         <ProjectReference Include="../IronNet.Documents/IronNet.Documents.csproj" />
         <ProjectReference Include="../IronNet.Shipping/IronNet.Shipping.csproj" />
+        <ProjectReference Include="../IronNet.EInvoice.Integrators/IronNet.EInvoice.Integrators.csproj" />
         <ProjectReference Include="../IronNet.Secrets.Vault/IronNet.Secrets.Vault.csproj" />
         <ProjectReference Include="../IronNet.Secrets.AzureKeyVault/IronNet.Secrets.AzureKeyVault.csproj" />
     </ItemGroup>

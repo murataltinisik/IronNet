@@ -45,6 +45,7 @@ meta package for all of them.
 | `IronNet.Secrets.Vault` | HashiCorp Vault KV v2 as a configuration source (token, AppRole, Kubernetes; reload) |
 | `IronNet.Secrets.AzureKeyVault` | Azure Key Vault as a configuration source (managed identity, per-app prefix, reload) |
 | `IronNet.Shipping` | Cargo with Yurtiçi, Aras, MNG and Sürat: create, cancel, track with one status set |
+| `IronNet.EInvoice.Integrators` | İzibiz, Uyumsoft, eLogo and Sovos (Foriba) as `IEInvoiceProvider` |
 | `IronNet.Documents` | PDF documents in code (tables across pages, columns, boxes, images, QR codes; Turkish fonts embedded as subsets) and the printable e-Fatura / e-Arşiv view |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
@@ -979,9 +980,42 @@ VKN/TCKN, person or company names, VAT rates, missing exemption codes, withholdi
 without a reference) and `SendAsync` refuses e-Arşiv to a registered e-Fatura user and e-Fatura to anyone
 else (`InvalidInvoiceException`, 400, with `Errors`).
 
-Signing with the financial seal and delivery go through a special integrator: each has its own API, so
-implement `IEInvoiceProvider` (`FindRecipientAsync`, `SendAsync`, `GetStatusAsync`) for yours.
-`InMemoryEInvoiceProvider` stands in for development and tests.
+Signing with the financial seal and delivery go through a special integrator (özel entegratör).
+`IronNet.EInvoice.Integrators` has four; for another, implement `IEInvoiceProvider` (`FindRecipientAsync`,
+`SendAsync`, `GetStatusAsync`). `InMemoryEInvoiceProvider` stands in for development and tests.
+
+### Integrators (İzibiz, Uyumsoft, eLogo, Sovos)
+
+```csharp
+builder.Services.AddIzibizEInvoice(builder.Configuration);     // or AddUyumsoftEInvoice, AddElogoEInvoice, AddSovosEInvoice
+```
+
+```json
+"IronNet": { "Services": { "EInvoice": {
+  "Izibiz":   { "Username": "", "Password": "", "SenderAlias": "urn:mail:defaultgb@…", "UseTest": true },
+  "Uyumsoft": { "Username": "", "Password": "", "UseTest": true },
+  "Elogo":    { "Username": "", "Password": "", "UseTest": true },
+  "Sovos":    { "Username": "", "Password": "", "TaxNumber": "", "SenderAlias": "urn:mail:defaultgb@…", "UseTest": true }
+} } }
+```
+
+| Integrator | Authentication | e-Fatura | e-Arşiv |
+|---|---|---|---|
+| İzibiz | `LoginRequest` session (renewed on 10002/10004) | `SendInvoiceRequest` with sender/receiver boxes | `WriteToArchiveExtended` (NORMAL or INTERNET, optional mail) |
+| Uyumsoft | WS-Security UsernameToken | `SendInvoice`, UBL inline, scenario eInvoice | the same call, scenario eArchive |
+| eLogo | `Login` session (renewed on -2) | `SendDocument` DOCUMENTTYPE=EINVOICE, zipped UBL + MD5 | DOCUMENTTYPE=EARCHIVE |
+| Sovos (Foriba) | HTTP Basic | `sendUBL`, zipped UBL | `sendInvoice` on the e-Arşiv service |
+
+The integrator signs and envelopes the document; `SendAsync` answers `Queued`, and `GetStatusAsync` follows
+it to `Sent`, `Delivered`, `Accepted` / `Rejected` (TICARIFATURA) or `Failed` (GİB's codes 1000…1300 are mapped
+the same way everywhere). A document the integrator refuses (schematron, duplicate number) comes back as
+`Failed` with its code and message; an outage or wrong password throws `IntegratorException`.
+Poll the status from a background job until it settles.
+
+The requests follow each integrator's WSDL and documents and published sample clients; they were not run
+against the live services. Try yours on its test environment first (İzibiz test VKN `4840847211`, eLogo
+`pb-demo.elogo.com.tr`, Sovos `*test.fitbulut.com`). Uyumsoft's e-Arşiv status uses the same outbox query
+as e-Fatura, and Sovos's e-Arşiv status only tells queued, reported or cancelled.
 
 ## Plans, subscriptions and quotas
 

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Special integrators (özel entegratör) for IronNet.EInvoice: İzibiz, Uyumsoft, Logo eLogo and Sovos (Foriba) as IEInvoiceProvider: e-Fatura user lookup, sending e-Fatura and e-Arşiv invoices, status queries.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../IronNet.EInvoice/IronNet.EInvoice.csproj" />
+        <PackageReference Include="Microsoft.Extensions.Http" />
+        <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    </ItemGroup>
+
+</Project>
