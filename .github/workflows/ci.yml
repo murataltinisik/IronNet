@@ -26,6 +26,11 @@ jobs:
       - name: Test
         run: dotnet test IronNet.Tests/IronNet.Tests.csproj --no-build -c Release
 
+      # The skill's references are generated from the README, the changelog and the source;
+      # a change to any of them without running the script would teach Claude stale APIs.
+      - name: Claude skill is up to date
+        run: python3 scripts/build-skill.py --check
+
       - name: Pack
         run: dotnet pack IronNet.sln --no-build -c Release -o artifacts
 

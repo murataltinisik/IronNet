@@ -43,7 +43,14 @@
   (`scripts/build-skill.py`); examples for uploads, per-user lists, background jobs, payments and
   e-invoices; troubleshooting, testing, deployment and upgrade guides (the upgrade guide generated
   from this changelog); the `/ironnet:check` command with a checker script for run-time mistakes,
-  `/ironnet:feature`, `/ironnet:new-project` and `/ironnet:sync-skill`; an eval suite.
+  `/ironnet:feature`, `/ironnet:new-project` and `/ironnet:sync-skill`; an eval suite. Guides for
+  IronNet Studio, IronNet Database and IronNet Redis (including every Redis key the framework
+  writes); `references/api/` generated from each package's public interfaces and registration
+  methods; tables of the Web API template's requests and the Client's screens
+  (`scripts/sync-templates.py`). The checker also covers commands without a validator or cache
+  removal, queries that require write permissions, undocumented actions, entities missing from the
+  model snapshot and the Client (texts, permissions, endpoints); a Stop hook runs it after Claude
+  changes an IronNet solution. CI fails when the generated skill files are out of date.
 - **Filtered lists and the cache**: `QueryFields<T>.Filter(filter, scope)` ANDs the client's filter with the rows the request may see (`x.UserId == me`), so an `or` cannot widen them. `CachingBehavior` appends a hash of `Filter` and `Sort` to the key of an `IFilterableRequest` whose template names neither, so two filters never share a cached page; the key keeps its prefix for `[CacheRemove(prefix, true)]`.
 - **IronNet.EInvoice**: `Invoice` / `InvoiceLine` / `InvoiceParty` for e-Fatura (TEMELFATURA, TICARIFATURA) and e-Arşiv; `InvoiceTotals` (per-line rounding, discounts, VAT per rate and exemption code, withholding, payable); `UblWriter` writes UBL-TR 1.2 in schema order (signature reference, parties with VKN/TCKN, MERSİS and trade registry ids, tax office, person names, discounts, exemptions, withholding totals, returns, foreign currency rate, e-Arşiv send type). `InvoiceChecks.Validate` lists what GİB would refuse; `InvoiceNumbers.Format / TryParse`; `IInvoiceNumberSequence`. `IEInvoiceService` chooses the scenario from the integrator's user list, prepares and sends, refusing the wrong scenario. `IEInvoiceProvider` abstracts the integrator; `InMemoryEInvoiceProvider` for development and tests.
 - **IronNet.Payments**: `IPaymentGateway` (`CreateCheckoutAsync`, `CompleteAsync`, `RefundAsync`) over hosted payment pages, with `IPaymentGateways` (by name, `Default`). iyzico checkout form (IYZWSv2 signing, basket line totals, installments, result looked up by token, fraud review as pending, v2 refunds); PayTR iFrame API (signed token request, base64 basket, notification hash check, "OK" acknowledgement, refunds); Stripe Checkout (form-encoded session with idempotency key, `Stripe-Signature` check with replay window, session/async events, refunds). `PaymentCallback.ReadAsync(request)` keeps the raw body; `PaymentResult.EnsureFor(orderId, amount)` checks the verified payment against the stored order. Language keys: `Exceptions.Payment.GatewayError`, `Exceptions.Payment.InvalidCallback`.

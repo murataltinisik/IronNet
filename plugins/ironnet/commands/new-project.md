@@ -5,7 +5,7 @@ argument-hint: "<ProjectName> [folder]"
 
 Create the IronNet project `$ARGUMENTS` with the `ironnet` skill.
 
-Follow the skill's `references/new-project.md` step by step: the name must be a valid C# namespace,
+Follow `${CLAUDE_PLUGIN_ROOT}/skills/ironnet/references/new-project.md` (the `ironnet` skill's guide) step by step: the name must be a valid C# namespace,
 the templates come from the IronNet.TestAPI and IronNet.Client repositories, personal values in the
 template are cleared, `.env` is made from `env.example.txt` with generated secrets and the user's own
 connection strings.

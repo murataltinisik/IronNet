@@ -41,16 +41,21 @@ Mappings/{E}Profile.cs          AutoMapper: command → entity, entity → respo
 
 ## Attributes on requests
 
+Permission names are `{Plural}.{Action}` with the feature's plural, the same names IronNet Studio's
+Generator writes: `Create`, `Update`, `Delete`, `Restore`, **`List`** (paged lists and lookups),
+**`Read`** (one record), and the command's own name for others (`Users.UpdatePassword`,
+`ApiKeys.Regenerate`). Never a write permission on a read (`Orders.Delete` to list orders).
+
 ```csharp
 [AuditLog(action: ActionLogType.Create)]         // Create / Update / Delete / Restore
 [CacheRemove("{Plural}", true)]                  // every command: drops all cached pages (prefix)
 [RequireRole("SUPER_ADMIN", "SYSTEM_MANAGER")]
-[RequirePermission("{Plural}.Create")]           // {Plural}.Create|Update|Delete|Restore, View or List
+[RequirePermission("{Plural}.Create")]           // {Plural}.Create|Update|Delete|Restore
 public class Create{E}Command : ICommand<Create{E}Response> { … }
 
 [SkipRateLimit]
 [RequireRole("SUPER_ADMIN", "SYSTEM_MANAGER")]
-[RequirePermission("{Plural}.View")]
+[RequirePermission("{Plural}.List")]             // lists and lookups; one record: {Plural}.Read
 [Cacheable("{Plural}-page-{Page}-size-{Size}", 30)]   // minutes; PerUser = true for per-user data
 public class GetPaginate{E}Query : IPaginatedRequest, IRequest<PaginateResponse<GetPaginate{E}QueryItemDto>>, IFilterableRequest
 ```

@@ -5,5 +5,6 @@
   "author": {
     "name": "Murat Altınışık"
   },
-  "repository": "https://github.com/murataltinisik/ironnet"
+  "repository": "https://github.com/murataltinisik/ironnet",
+  "icon": ".claude-plugin/icon.png"
 }

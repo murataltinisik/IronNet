@@ -18,8 +18,11 @@ Run the IronNet checker on the solution and report what it finds.
    run time (the checker's text says it) and what the fix is. Do not list each missing language key
    one by one when there are many: group them by language file.
 4. Do not change files unless the user asks. When they ask, fix them following the skill's
-   `references/conventions.md` (new language keys in every `lang/*.json`, new permissions seeded with
+   `${CLAUDE_PLUGIN_ROOT}/skills/ironnet/references/conventions.md` (new language keys in every `lang/*.json`, new permissions seeded with
    fixed ids, `PerUser = true` on lists that depend on the caller) and run the checker again.
+
+It also checks the IronNet Client when it is in or next to the solution folder (or given with
+`--client <folder>` after the solution folder).
 
 Warnings can be deliberate (a log list that is never cleared from the cache expires on its own):
 mention them, do not insist.

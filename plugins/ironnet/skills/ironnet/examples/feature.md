@@ -51,7 +51,7 @@ services.AddScoped<IProductRepository, ProductRepository>();
 // Seed/AuthorizationSeed.cs: new fixed ids, never regenerated
 new("6f1c2a9e-0b7d-4d38-9a51-2f0e8c4b7d11", "Products.Create", "Create products"),
 new("0c8e4b52-7a1f-4e69-b3d2-91a5f6c0e823", "Products.Delete", "Delete products"),
-new("a47d9e10-3c25-4b8f-8e6a-5d2b0f9c1a34", "Products.View", "View products"),
+new("a47d9e10-3c25-4b8f-8e6a-5d2b0f9c1a34", "Products.List", "List products"),
 ```
 
 ## Business: `Features/Products/`
@@ -133,7 +133,7 @@ public static class ProductQueryFields
 // Queries/GetPaginate/GetPaginateProductQuery.cs
 [SkipRateLimit]
 [RequireRole("SUPER_ADMIN", "SYSTEM_MANAGER")]
-[RequirePermission("Products.View")]
+[RequirePermission("Products.List")]
 [Cacheable("Products-page-{Page}-size-{Size}", 30)]   // filter and sort are hashed into the key
 public class GetPaginateProductQuery : IPaginatedRequest, IRequest<PaginateResponse<GetPaginateProductQueryItemDto>>, IFilterableRequest
 {
@@ -187,7 +187,7 @@ public class ProductsController(IMediator mediator) : ControllerBase
     /// <response code="200">The page.</response>
     /// <response code="400">Page or size is invalid, or the filter or sort is invalid.</response>
     /// <response code="401">No valid access token.</response>
-    /// <response code="403">The caller lacks the SUPER_ADMIN / SYSTEM_MANAGER role or the Products.View permission.</response>
+    /// <response code="403">The caller lacks the SUPER_ADMIN / SYSTEM_MANAGER role or the Products.List permission.</response>
     [HttpGet("page/{page}/size/{size}")]
     public async Task<IActionResult> GetPaginate([FromRoute] int page, [FromRoute] int size,
         [FromQuery] string? filter = null, [FromQuery] string? sort = null, CancellationToken cancellationToken = default)

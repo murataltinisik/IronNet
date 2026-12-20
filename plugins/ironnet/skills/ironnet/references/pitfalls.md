@@ -20,6 +20,8 @@ Mistakes that compile and fail at run time, or leak data.
   fields the DTO shows. Never list password hashes, tokens or codes.
 - **Pipeline behaviors you write** need `where TRequest : notnull` and no `class` constraint, or
   MediatR skips them for `bool`/`Guid` responses (IRN006).
+- **Do not cache lists of rows the framework writes outside commands (audit logs, logs, verification
+  codes)**: no `[CacheRemove]` can clear them, so the page is stale until it expires.
 
 ## Storage (`IStorageService`, `IronNet.Storage`)
 
@@ -42,6 +44,17 @@ Mistakes that compile and fail at run time, or leak data.
   `[RequestSizeLimit]` / `[RequestFormLimits]` on the action.
 - For very large files on S3/Azure, upload straight from the browser: `CreateUploadAsync`, then
   `ConfirmUploadAsync`, which runs the same checks.
+
+## Language files
+
+- `Translate` returns the key itself when it is missing, so a typo compiles and users read
+  `Validations.Users.Register.Name.Required`. Use the key the language file has.
+- A value that names another key (`"Required": "Validations.Auth.Email.Required"`) is not followed:
+  users see that name. Copy the text.
+- `"must be {0} characters"` needs the value: `Translate("…InvalidLength", 8)`, or
+  `string.Format(Translate(...), code)` for mail bodies. Without it users see `{0}`.
+- Login validators check only presence and an upper bound; the password policy belongs to
+  register and password changes, or older accounts cannot sign in.
 
 ## Configuration
 

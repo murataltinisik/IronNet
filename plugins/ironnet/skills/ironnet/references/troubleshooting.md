@@ -10,7 +10,7 @@ Symptom first, then the usual causes in the order to check them. Many of these a
    fixed GUID (never `Guid.NewGuid()` in seed data).
 2. **The row exists but the migration was not made or applied.** Roles and permissions come from
    `HasData`: `dotnet ef migrations add …` then `dotnet ef database update`.
-3. **The name differs.** `Orders.View` in the request, `Order.View` in the seed. Permission names are
+3. **The name differs.** `Orders.List` in the request, `Order.List` in the seed. Permission names are
    compared exactly.
 4. **The role list.** `[RequireRole("SUPER_ADMIN", "SYSTEM_MANAGER")]` refuses a user who has the
    permission but none of the roles. The template's administrator from `Seed__Admin__*` has

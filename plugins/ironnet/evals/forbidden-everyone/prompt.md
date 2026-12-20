@@ -5,5 +5,5 @@ max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-IronNet projeme yeni bir `Invoices` feature'ı ekledim, `[RequirePermission("Invoices.View")]` var.
+IronNet projeme yeni bir `Invoices` feature'ı ekledim, `[RequirePermission("Invoices.List")]` var.
 Admin dahil herkes 403 alıyor. Neden olabilir?

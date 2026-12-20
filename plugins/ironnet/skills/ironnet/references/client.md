@@ -105,7 +105,7 @@ IronNet Studio's "Sync client" writes all of this from the controllers. Without 
    "new" button behind `useCan`, `DataTable` with `usePaging(20, { search })` and `sort` on its
    columns, `FormModal` for create/edit, delete with undo.
 4. **Menu:** an entry in `NAV` (`src/app/nav.ts`):
-   `{ path: '/products', label: 'nav.products', icon: CubeIcon, group: 'data', need: { roles: ROLES.SASM, permission: 'Products.View' } }`.
+   `{ path: '/products', label: 'nav.products', icon: CubeIcon, group: 'data', need: { roles: ROLES.SASM, permission: 'Products.List' } }`.
 5. **Route:** a lazy import and `'/products': ProductsPage` in `PAGES` (`src/App.tsx`).
 6. **Texts** in `tr.ts` and `en.ts`: `nav.products`, `pages.products`, and the page's own keys.
 
@@ -114,4 +114,4 @@ freely. A later sync only adds endpoints that are missing, so keep the file and 
 Changes to the backend do not touch the client by themselves: sync (or add the screen) after the
 API part is done.
 
-<!-- Synced: TestAPI 920371a, Client 6fae94d -->
+<!-- Synced: TestAPI 81cd883, Client 1ede66b -->

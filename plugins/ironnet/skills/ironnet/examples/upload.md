@@ -127,7 +127,7 @@ public async Task<IActionResult> Download([FromRoute] Guid id, CancellationToken
 }
 ```
 
-The download query (`[RequirePermission("ContractDocuments.View")]`, not cached: a stream cannot be
+The download query (`[RequirePermission("ContractDocuments.Read")]`, not cached: a stream cannot be
 cached) loads the row, then `storage.GetAsync(row.RelativePath)`; a missing file is a
 `NotFoundException`. On S3 / Azure, `storage.GetUrlAsync(row.RelativePath, TimeSpan.FromMinutes(10),
 row.FileName)` gives a short-lived link instead of streaming through the API.

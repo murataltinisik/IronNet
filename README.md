@@ -1155,18 +1155,27 @@ For claude.ai, zip that folder and upload it under Settings → Capabilities →
 Commands: `/ironnet:check` runs `skills/ironnet/scripts/ironnet-check.cs` (a .NET 10 file-based app,
 `dotnet run ironnet-check.cs -- <solution>`) and reports what compiles but fails at run time:
 unseeded permissions, `Translate` keys missing from a language file, per-user lists cached without
-`PerUser`, secret `QueryFields`, SaveChanges in handlers and writes in queries. `/ironnet:feature`,
+`PerUser`, secret `QueryFields`, SaveChanges in handlers, writes in queries, commands without a
+validator or cache removal, queries that require a write permission, undocumented actions, entities
+missing from the model snapshot and, in an IronNet Client next to the solution (or `--client <dir>`),
+missing texts, unseeded permissions and calls to missing controllers. The plugin's Stop hook runs it
+when Claude finishes a turn that changed an IronNet solution and hands errors in the changed files
+back to Claude (`IRONNET_CHECK_HOOK=0` turns it off). `/ironnet:feature`,
 `/ironnet:new-project`, and `/ironnet:sync-skill` (updates the template and Client guides from the
 latest commits of IronNet.TestAPI and IronNet.Client).
 
 `SKILL.md`, `references/new-project.md`, `template.md`, `client.md`, `conventions.md`, `pitfalls.md`,
-`troubleshooting.md`, `testing-guide.md`, `deployment.md` and `examples/` are written by hand; update
-`template.md`, `client.md` and `new-project.md` when the templates or Studio's new-project wizard
-changes (`/ironnet:sync-skill`). The other references are cut from this README and `upgrade.md` from
+`troubleshooting.md`, `testing-guide.md`, `deployment.md`, `studio.md`, `database-redis.md` and
+`examples/` are written by hand; update `template.md`, `client.md` and `new-project.md` when the
+templates or Studio's new-project wizard changes (`/ironnet:sync-skill`). `template-features.md` and
+`client-pages.md` come from `python3 scripts/sync-templates.py <TestAPI> <Client>`. `references/api/`
+is generated from the public interfaces and registration methods in `src/`. The other references are
+cut from this README and `upgrade.md` from
 the changelog's upgrade notes, `**Upgrade:**` sentences and language keys, so after changing them, or
 the version, run `python3 scripts/build-skill.py`. `--check` fails while they are out of date, and the
 script fails when a new README section is not assigned to a reference file.
 
 `plugins/ironnet/evals/` holds the skill's eval suite (per-user lists, commands, uploads, 403s,
-payments). `claude plugin eval plugins/ironnet` runs every case with and without the plugin and
+payments, a Turkish feature request, stale caches, Client screens, Studio's Generator, Redis keys,
+message placeholders). `claude plugin eval plugins/ironnet` runs every case with and without the plugin and
 reports the difference; it calls the model, so it is not part of CI.

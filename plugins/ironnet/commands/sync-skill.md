@@ -20,6 +20,8 @@ Run this inside a clone of the IronNet repository; the files to change are under
    - Either → `references/new-project.md` when setup steps, file names or personal values changed.
    Write facts that hold for every project made from the template, not the history of the change.
    Never copy personal values (e-mail addresses, SMTP hosts, passwords) into the skill.
-4. Update the `<!-- Synced: TestAPI <sha>, Client <sha> -->` line in both files.
-5. Run `python3 scripts/build-skill.py --check` and `claude plugin validate plugins/ironnet`.
-6. Show the user a short summary of what changed in the skill. Commit only if they ask.
+4. Regenerate the tables: `python3 scripts/sync-templates.py <TestAPI folder> <Client folder>`
+   (`references/template-features.md`, `references/client-pages.md`).
+5. Update the `<!-- Synced: TestAPI <sha>, Client <sha> -->` line in `template.md` and `client.md`.
+6. Run `python3 scripts/build-skill.py --check` and `claude plugin validate plugins/ironnet`.
+7. Show the user a short summary of what changed in the skill. Commit only if they ask.

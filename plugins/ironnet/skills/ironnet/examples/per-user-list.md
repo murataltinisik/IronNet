@@ -54,7 +54,7 @@ public class GetMyOrdersHandler(IOrderRepository orders, ICurrentUserService cur
 ```csharp
 [SkipRateLimit]
 [RequireRole("SUPER_ADMIN", "SYSTEM_MANAGER")]
-[RequirePermission("Orders.View")]
+[RequirePermission("Orders.List")]
 [Cacheable("Orders-page-{Page}-size-{Size}", 30)]      // the same for every administrator: not per user
 public class GetPaginateOrderQuery : IPaginatedRequest, IRequest<PaginateResponse<GetPaginateOrderQueryItemDto>>, IFilterableRequest
 {

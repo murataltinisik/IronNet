@@ -37,15 +37,21 @@ payments and Turkish e-invoices.
   is a renamed copy of the Web API template. If the user has IronNet Studio, its wizard does it.
 - **In a project made from the IronNet Web API template**, read `references/template.md` first:
   auth, users, roles, sessions, API keys, audit, logs and backups already exist.
-- **Admin panel (`<Name>.Client`, React):** read `references/client.md`. After a backend feature,
-  add its screen there only when the user asks.
+  `references/template-features.md` lists every request with its route, roles, permission and cache.
+- **Admin panel (`<Name>.Client`, React):** read `references/client.md`; `references/client-pages.md`
+  maps every screen to its route, permission and endpoints. After a backend feature, add its screen
+  there only when the user asks.
+- **The user works in IronNet Studio** (or asks about it, IronNet Database or IronNet Redis): read
+  `references/studio.md` and `references/database-redis.md`, and point to the Studio tool that does
+  the job (Generator, Migrations, Endpoints, Permission audit) instead of only writing code.
 - **New feature or endpoint:** follow `references/conventions.md` and its checklist. A complete
   feature is in `examples/feature.md`; for uploads, per-user lists, background jobs, payments and
   e-invoices start from the matching file in `examples/`.
 - **Something fails at run time** (403 for everyone, 500 when anonymous, the app does not start, a list
   shows other users' rows, a key instead of a text): read `references/troubleshooting.md`.
-- **Before using an IronNet API you have not used in this project**, read its reference. Do not
-  guess method names from other frameworks.
+- **Before using an IronNet API you have not used in this project**, read its reference, and for the
+  exact interface and members `references/api/<Package>.md` (generated from the source; the index
+  is `references/api/README.md`). Do not guess method names from other frameworks.
 - **Before finishing**, check `references/pitfalls.md` for the packages you touched.
 - **Build** with `dotnet build`. The IronNet analyzers (IRN001–IRN006) flag cache keys that name
   missing properties, `[Idempotent]` without `IIdempotentRequest`, and similar mistakes. Treat their
@@ -54,7 +60,11 @@ payments and Turkish e-invoices.
   `dotnet run <this skill's folder>/scripts/ironnet-check.cs -- <solution folder>`. It finds what
   compiles but fails at run time: permissions without a seed row, `Translate` keys missing from a
   `lang/*.json`, per-user lists cached without `PerUser`, secret fields in `QueryFields`, SaveChanges in
-  handlers, writes in queries. Fix its errors; mention its warnings.
+  handlers, writes in queries, commands without validator or cache removal, queries asking for a write
+  permission, undocumented actions, entities without a migration, and in the Client missing texts,
+  unseeded permissions and calls to missing controllers. Fix its errors; mention its warnings. The
+  plugin's Stop hook runs it after a turn that changed the solution and returns errors in the changed
+  files (`IRONNET_CHECK_HOOK=0` turns that off).
 - **Upgrading IronNet:** `references/upgrade.md` lists what each version requires.
 
 ## References
@@ -78,6 +88,11 @@ payments and Turkish e-invoices.
 | `references/testing-guide.md` | Setting up `{Ns}.Tests` and what to test in a feature |
 | `references/troubleshooting.md` | Symptom → cause: 403/401/500, startup errors, IRN warnings, leaks, stale caches |
 | `references/upgrade.md` | Steps and new language keys per IronNet version |
+| `references/studio.md` | IronNet Studio: tool windows, Generator (and the shape it writes), Migrations, Endpoints, audits |
+| `references/database-redis.md` | IronNet Database / Redis tools, the template's tables, every Redis key IronNet writes |
+| `references/api/` | Generated: every public interface and `AddIronNet…`/`UseIronNet…` method per package |
+| `references/template-features.md` | Generated: every request of the Web API template (route, roles, permission, cache) |
+| `references/client-pages.md` | Generated: every Client screen (route, permission, endpoints it calls) |
 | `references/deployment.md` | API on a VPS (systemd, Docker, Nginx, migrations) and the Client's `npm run deploy` |
 
 | Example | Shows |

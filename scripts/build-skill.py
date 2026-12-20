@@ -100,6 +100,138 @@ def upgrade_guide(changelog: str) -> str:
     return text
 
 
+# ---- API reference: public interfaces and registration methods, read from the source ----
+# A small brace-aware reader, not a C# parser: it is enough for interface members and
+# AddIronNet*/UseIronNet* signatures, which are written one per statement.
+def strip_xml(text):
+    text = re.sub(r'<see(?:also)? cref="(?:[A-Z]:)?([^"]+)"\s*/>', lambda m: '`' + m.group(1).split('(')[0].split('.')[-1].replace('{', '<').replace('}', '>') + '`', text)
+    text = re.sub(r'<see langword="([^"]+)"\s*/>', r'`\1`', text)
+    text = re.sub(r'<(?:paramref|typeparamref) name="([^"]+)"\s*/>', r'`\1`', text)
+    text = re.sub(r'<c>(.*?)</c>', r'`\1`', text, flags=re.S)
+    text = re.sub(r'<[^>]+>', '', text)
+    return ' '.join(text.split()).replace('&lt;', '<').replace('&gt;', '>').replace('&amp;', '&')
+
+def summary(doc):
+    m = re.search(r'<summary>(.*?)</summary>', '\n'.join(doc), re.S)
+    return strip_xml(m.group(1)) if m else ''
+
+def braces(line):
+    line = re.sub(r'"(?:[^"\\]|\\.)*"', '""', line)
+    line = re.sub(r"'(?:[^'\\]|\\.)'", "''", line)
+    line = line.split('//')[0]
+    return line.count('{') - line.count('}')
+
+def interfaces(src):
+    lines = src.split('\n')
+    i, out = 0, []
+    while i < len(lines):
+        m = re.match(r'\s*public\s+(?:partial\s+)?interface\s+(.+)', lines[i])
+        if not m:
+            i += 1
+            continue
+        doc, j = [], i - 1
+        while j >= 0 and (lines[j].strip().startswith('///') or lines[j].strip().startswith('[')):
+            if lines[j].strip().startswith('///'):
+                doc.insert(0, lines[j].strip()[3:])
+            j -= 1
+        head = m.group(1).split('{')[0].strip().rstrip(';')
+        depth, k = braces(lines[i]), i
+        if depth == 0 and lines[i].rstrip().endswith(';'):
+            out.append((head, summary(doc), []))
+            i += 1
+            continue
+        while depth == 0:
+            k += 1
+            depth += braces(lines[k])
+        members, mdoc, stmt, d = [], [], [], 0
+        k += 1
+        while k < len(lines) and depth > 0:
+            line, s = lines[k], lines[k].strip()
+            delta = braces(line)
+            if depth + delta <= 0 and d == 0 and not stmt:
+                break
+            if d == 0 and not stmt:
+                if s.startswith('///'):
+                    mdoc.append(s[3:]); k += 1; continue
+                if not s or s.startswith('//') or (s.startswith('[') and s.endswith(']')) or s.startswith('#'):
+                    if not s: mdoc = mdoc if stmt else []
+                    k += 1; continue
+            stmt.append(s)
+            d += delta
+            if d <= 0 and (s.endswith(';') or s.endswith('}')):
+                text = ' '.join(stmt)
+                sig = re.split(r'\s*(?:\{|=>)', text, maxsplit=1)[0].rstrip(';').strip()
+                if 'get;' in text or 'get =>' in text or re.search(r'\{\s*get', text):
+                    acc = ' { get; set; }' if 'set' in text else (' { get; init; }' if 'init' in text else ' { get; }')
+                    sig += acc
+                members.append((sig, summary(mdoc)))
+                stmt, mdoc, d = [], [], 0
+            k += 1
+        out.append((head, summary(doc), members))
+        i = k + 1
+    return out
+
+
+def fix(sig):
+    sig = re.sub(r'^(?:async|virtual|public|static|abstract)\s+', '', sig)
+    sig = re.sub(r'^(?:async|virtual|public|static|abstract)\s+', '', sig)
+    return sig
+
+def extensions(src):
+    lines = src.split('\n'); out = []
+    for i, l in enumerate(lines):
+        m = re.match(r'\s*public\s+static\s+[^=]*?\b((?:Add|Use|Map|Apply)\w*)\s*(<[^(]*>)?\s*\(\s*this\b', l)
+        if not m: continue
+        text, k = l.strip(), i
+        while text.count('(') > text.count(')'):
+            k += 1; text += ' ' + lines[k].strip()
+        sig = text[:text.index('(')] + text[text.index('('):]
+        depth = 0
+        for n, ch in enumerate(sig):
+            if ch == '(': depth += 1
+            elif ch == ')':
+                depth -= 1
+                if depth == 0: sig = sig[:n+1]; break
+        sig = re.sub(r'^public\s+static\s+', '', sig)
+        doc, j = [], i - 1
+        while j >= 0 and (lines[j].strip().startswith('///') or lines[j].strip().startswith('[')):
+            if lines[j].strip().startswith('///'): doc.insert(0, lines[j].strip()[3:])
+            j -= 1
+        out.append((sig, summary(doc)))
+    return out
+
+
+
+def api_reference() -> dict[Path, str]:
+    files: dict[Path, str] = {}
+    index = ('<!-- Generated from the source by scripts/build-skill.py. -->\n# API by package\n\n'
+             'Public interfaces (with their members) and the registration methods (`Add…`, `Use…`, `Map…`,\n'
+             '`Apply…`) of each package, with their XML summaries. Most interfaces live in IronNet.Core and are\n'
+             'implemented by the package of the same area. Inject the interface; never the implementation.\n\n'
+             '| File | Interfaces |\n|---|---|\n')
+    for pkg in sorted(p for p in ROOT.glob('IronNet*/') if p.is_dir() and p.name not in ('IronNet', 'IronNet.Tests', 'IronNet.Analyzers')):
+        sources = [f for f in sorted(pkg.rglob('*.cs')) if 'bin' not in f.parts and 'obj' not in f.parts]
+        ifs = [x for f in sources for x in interfaces(f.read_text(encoding='utf-8'))]
+        regs = [x for f in sources for x in extensions(f.read_text(encoding='utf-8'))]
+        if not ifs and not regs:
+            continue
+        text = f'<!-- Generated from the source by scripts/build-skill.py; edit the XML comments, not this file. -->\n# {pkg.name}\n'
+        if regs:
+            text += '\n## Registration\n\n' + ''.join(f'- `{sig}`' + (f': {d}' if d else '') + '\n' for sig, d in regs)
+        for head, about, members in ifs:
+            text += f'\n## `{head}`\n\n' + (f'{about}\n\n' if about else '')
+            for sig, d in members:
+                sig = fix(sig)
+                if '(' not in sig and '{' not in sig:
+                    sig += ' { get; }'
+                text += f'- `{sig}`' + (f': {d}' if d else '') + '\n'
+        files[SKILL / 'references' / 'api' / f'{pkg.name}.md'] = text
+        names = ', '.join(re.split(r'[\s<:]', h)[0] for h, _, _ in ifs) or 'registration only'
+        index += f'| `{pkg.name}.md` | {names} |\n'
+    files[SKILL / 'references' / 'api' / 'README.md'] = index
+    return files
+
+
 def version() -> str:
     props = (ROOT / 'Directory.Build.props').read_text(encoding='utf-8')
     return re.search(r'<Version>([^<]+)</Version>', props).group(1)
@@ -124,6 +256,8 @@ def expected() -> dict[Path, str]:
 
     files[SKILL / 'references' / 'upgrade.md'] = upgrade_guide((ROOT / 'CHANGELOG.md').read_text(encoding='utf-8'))
 
+    files.update(api_reference())
+
     v = version()
     for path in (ROOT / '.claude-plugin' / 'marketplace.json', ROOT / 'plugins' / 'ironnet' / '.claude-plugin' / 'plugin.json'):
         data = json.loads(path.read_text(encoding='utf-8'))
@@ -146,6 +280,7 @@ def main() -> None:
         if check:
             stale.append(str(path.relative_to(ROOT)))
         else:
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding='utf-8')
             print('wrote', path.relative_to(ROOT))
     if stale:
