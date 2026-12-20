@@ -37,6 +37,8 @@ payments and Turkish e-invoices.
   is a renamed copy of the Web API template. If the user has IronNet Studio, its wizard does it.
 - **In a project made from the IronNet Web API template**, read `references/template.md` first:
   auth, users, roles, sessions, API keys, audit, logs and backups already exist.
+- **Admin panel (`<Name>.Client`, React):** read `references/client.md`. After a backend feature,
+  add its screen there only when the user asks.
 - **New feature or endpoint:** follow `references/conventions.md` and its checklist. A complete
   feature is in `examples/feature.md`.
 - **Before using an IronNet API you have not used in this project**, read its reference. Do not
@@ -52,6 +54,7 @@ payments and Turkish e-invoices.
 |---|---|
 | `references/new-project.md` | Creating a project: Studio's wizard, or the same steps by hand |
 | `references/template.md` | What the Web API template already has: routes, roles, services, behaviors, Program.cs, .env |
+| `references/client.md` | The IronNet Client: API calls, layout, permissions, texts, adding a screen |
 | `references/conventions.md` | Project layout, naming, the files of a feature, the checklist |
 | `references/pitfalls.md` | Mistakes that compile but fail at run time |
 | `references/setup.md` | Package list, `Program.cs`, every configuration section and default |

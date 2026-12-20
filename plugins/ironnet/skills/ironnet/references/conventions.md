@@ -45,7 +45,7 @@ Mappings/{E}Profile.cs          AutoMapper: command → entity, entity → respo
 [AuditLog(action: ActionLogType.Create)]         // Create / Update / Delete / Restore
 [CacheRemove("{Plural}", true)]                  // every command: drops all cached pages (prefix)
 [RequireRole("SUPER_ADMIN", "SYSTEM_MANAGER")]
-[RequirePermission("{Plural}.Create")]           // {Plural}.Create|Update|Delete|Restore|View
+[RequirePermission("{Plural}.Create")]           // {Plural}.Create|Update|Delete|Restore, View or List
 public class Create{E}Command : ICommand<Create{E}Response> { … }
 
 [SkipRateLimit]

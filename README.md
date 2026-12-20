@@ -1152,9 +1152,9 @@ a complete feature and the references below. Install it in Claude Code:
 For a single project, copy `plugins/ironnet/skills/ironnet` to the project's `.claude/skills/`.
 For claude.ai, zip that folder and upload it under Settings → Capabilities → Skills.
 
-`SKILL.md`, `references/new-project.md`, `references/template.md`, `references/conventions.md`,
-`references/pitfalls.md` and `examples/` are written by hand; update `template.md` and
-`new-project.md` when the Web API template or Studio's new-project wizard changes. The other
-references are cut from this README, so after changing it, or the version, run `python3
-scripts/build-skill.py`. `--check` fails while they are out of date, and the script fails when a new
-README section is not assigned to a reference file.
+`SKILL.md`, `references/new-project.md`, `references/template.md`, `references/client.md`,
+`references/conventions.md`, `references/pitfalls.md` and `examples/` are written by hand; update
+`template.md`, `client.md` and `new-project.md` when the templates or Studio's new-project wizard
+changes. The other references are cut from this README, so after changing it, or the version, run
+`python3 scripts/build-skill.py`. `--check` fails while they are out of date, and the script fails
+when a new README section is not assigned to a reference file.

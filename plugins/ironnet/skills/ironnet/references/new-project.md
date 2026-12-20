@@ -81,7 +81,8 @@ When the user has Studio, point them to this wizard instead of doing it by hand.
 
 ## The IronNet Client (optional)
 
-The admin panel for the API, inside the solution folder as `<Name>.Client` (Studio looks for it there):
+The admin panel for the API, inside the solution folder as `<Name>.Client` (Studio looks for it
+there). How it works inside: `client.md`.
 
 1. `git clone --depth 1 https://github.com/murataltinisik/IronNet.Client.git <Name>.Client`, then
    `rm -rf <Name>.Client/.git`.
