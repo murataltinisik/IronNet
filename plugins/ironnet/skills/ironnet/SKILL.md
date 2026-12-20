@@ -76,7 +76,7 @@ payments and Turkish e-invoices.
 | `references/client.md` | The IronNet Client: API calls, layout, permissions, texts, adding a screen |
 | `references/conventions.md` | Project layout, naming, the files of a feature, the checklist |
 | `references/pitfalls.md` | Mistakes that compile but fail at run time |
-| `references/setup.md` | Package list, `Program.cs`, every configuration section and default |
+| `references/setup.md` | Package list, `Program.cs`, every configuration section and default, secret vaults (HashiCorp Vault, Azure Key Vault) |
 | `references/pipeline.md` | Behavior order, attributes, input guards, API keys, validation messages, analyzers |
 | `references/data.md` | Filtering/sorting, cursor paging, outbox, encryption, history, tenants, search, workflows, CSV/Excel, KVKK |
 | `references/auth.md` | 2FA, sessions and devices, external logins, passkeys, impersonation |

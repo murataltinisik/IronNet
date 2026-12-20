@@ -42,6 +42,8 @@ meta package for all of them.
 | `IronNet.Turkiye` | TCKN, VKN, IBAN, mobile and plate checks (FluentValidation), the 81 provinces, amounts in Turkish words, TCMB exchange rates |
 | `IronNet.Payments` | iyzico, PayTR and Stripe hosted payment pages: checkout, verified callbacks, refunds |
 | `IronNet.EInvoice` | e-Fatura / e-Arşiv in UBL-TR 1.2, totals to the kuruş, checks before sending, integrator abstraction |
+| `IronNet.Secrets.Vault` | HashiCorp Vault KV v2 as a configuration source (token, AppRole, Kubernetes; reload) |
+| `IronNet.Secrets.AzureKeyVault` | Azure Key Vault as a configuration source (managed identity, per-app prefix, reload) |
 | `IronNet.Documents` | PDF documents in code (tables across pages, columns, boxes, images, QR codes; Turkish fonts embedded as subsets) and the printable e-Fatura / e-Arşiv view |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |
@@ -1251,6 +1253,46 @@ zero worker count stops the host with every problem listed by its configuration 
 
 Secrets belong in environment variables or a secret store
 (`IronNet__Services__Jwt__Secret=...`), not in `appsettings.json`.
+
+## Secret vaults
+
+```csharp
+var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddIronNetVault();           // HashiCorp Vault (IronNet.Secrets.Vault)
+builder.Configuration.AddIronNetAzureKeyVault();   // or Azure Key Vault (IronNet.Secrets.AzureKeyVault)
+// then AddIronNet…(builder.Configuration) as usual: the secrets are ordinary configuration keys
+```
+
+```json
+"IronNet": {
+  "Vault": {
+    "Address": "https://vault.example.com:8200", "Auth": "AppRole", "RoleId": "…",
+    "Secrets": [ { "Path": "orders/production" }, { "Path": "shared/rabbitmq", "Prefix": "IronNet:Services:RabbitMq" } ],
+    "ReloadIntervalSeconds": 300
+  },
+  "AzureKeyVault": { "VaultUri": "https://orders-kv.vault.azure.net/", "Prefix": "orders-" }
+}
+```
+
+Both read their own settings from the configuration added before them (appsettings, environment variables),
+so call them right after `CreateBuilder` and before anything reads options. Their values join the configuration;
+command-line arguments and sources added later still win.
+
+**Vault** (KV v2, no third-party packages): `Auth` is `Token` (`Token` or `VAULT_TOKEN`), `AppRole` (`RoleId`,
+`SecretId`, or `VAULT_ROLE_ID` / `VAULT_SECRET_ID`) or `Kubernetes` (`Role`, the pod's service account token).
+`Address` falls back to `VAULT_ADDR`, `Namespace` (Enterprise / HCP) to `VAULT_NAMESPACE`. A secret's keys are
+configuration keys (`IronNet:Services:Jwt:Secret` or `IronNet__Services__Jwt__Secret`), or short names under
+`Prefix`. Nested JSON is flattened like appsettings. Later secrets win over earlier ones. A token from a login is renewed by logging in again
+before it expires, and after a 403. With `ReloadIntervalSeconds`, changed values raise the reload token
+(`IOptionsMonitor`, runtime settings), and a failed reload keeps the old values (`OnReloadError`). At startup an
+unreachable Vault is retried for a few seconds, then stops the host unless `Optional` is set. Error messages name the path but never the token.
+
+**Azure Key Vault**: `DefaultAzureCredential` (managed identity in Azure, `az login` on a developer machine)
+or a service principal (`TenantId`, `ClientId`, `ClientSecret`), or `ManagedIdentityClientId` for a
+user-assigned identity. Secret names cannot contain `:`, so `--` stands for it:
+`orders-IronNet--Services--Jwt--Secret` → `IronNet:Services:Jwt:Secret`. Only names starting with `Prefix`
+are loaded, so several applications or environments can share a vault. Disabled secrets are skipped. Without a `VaultUri` nothing is
+added, so development keeps using user secrets.
 
 ## Language keys
 

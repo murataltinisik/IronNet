@@ -20,7 +20,7 @@ SKILL = ROOT / 'plugins' / 'ironnet' / 'skills' / 'ironnet'
 # otherwise the build fails: a feature the skill does not know is silently missing.
 TOPICS = {
     'setup.md': ('Packages, setup and configuration',
-                 ['Packages', 'Quick start', 'Configuration', 'Language keys']),
+                 ['Packages', 'Quick start', 'Configuration', 'Secret vaults', 'Language keys']),
     'pipeline.md': ('Request pipeline, attributes, validation and analyzers',
                     ['The request pipeline', 'Distributed locks', 'Validation messages', 'Analyzers']),
     'data.md': ('Data: filtering, paging, events, sagas, encryption, history, tenants, search, import/export',

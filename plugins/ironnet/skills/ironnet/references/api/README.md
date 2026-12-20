@@ -35,6 +35,8 @@ implemented by the package of the same area. Inject the interface; never the imp
 | `IronNet.Recaptcha.md` | registration only |
 | `IronNet.Reports.md` | IReportAccess, IReportService |
 | `IronNet.Search.md` | registration only |
+| `IronNet.Secrets.AzureKeyVault.md` | registration only |
+| `IronNet.Secrets.Vault.md` | registration only |
 | `IronNet.Security.md` | registration only |
 | `IronNet.Ssh.md` | registration only |
 | `IronNet.Storage.md` | registration only |
