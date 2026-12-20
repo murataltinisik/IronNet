@@ -830,7 +830,8 @@ var page = await _orders.PaginateAsync(request.Page, request.Size,
     predicate: Fields.Filter(request.Filter), orderBy: Fields.Sort(request.Sort));
 ```
 
-Only listed fields can be used; errors are 400 `InvalidFilterException` with the position.
+Only listed fields can be used; errors are 400 `InvalidFilterException`: the message from the
+language key `Exceptions.Filter.Invalid`, the parser's detail with the position in `errors`.
 
 When the request may only see some rows, pass them as the scope: the client's filter is ANDed to
 it, so `... or 1 eq 1`-style input cannot widen it.

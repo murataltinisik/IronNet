@@ -18,6 +18,7 @@
 - **Headers:** HSTS on HTTPS, optional CSP, `X-XSS-Protection: 0`, no `Server` header. `UseIronNetForceHttps` works behind a TLS-terminating proxy.
 
 ### Fixed
+- An invalid `?filter=` or `?sort=` answered in English whatever the request's language (`InvalidFilterException` comes from IronNet.Core, which has no localization). The exception handler now answers 400 with `Exceptions.Filter.Invalid` and keeps the parser's text, with the position of the error, in `errors`. New language key: `Exceptions.Filter.Invalid`.
 - `[CacheRemove("Users", true)]` signed every user out: the session status key was `Users:{id}`, so clearing the Users cache group by prefix removed it for all users whenever any user was created, updated or deleted. `CacheKeys.User` is now `ironnet:user-status:{id}` and `CacheKeys.UserSessions` is `ironnet:user-sessions:{id}`. **Upgrade:** users signed in before the update sign in once more; tools that scan `Users:*` for sessions scan `ironnet:user-status:*`.
 - `AddIronNetStorage`, `AddIronNetSecurity` and `AddIronNetRecaptcha` no longer fail at runtime with "The following constructors are ambiguous": `StorageService` and `TwoFactorService` are registered with factories (two-factor now uses a registered `TimeProvider`), and `RecaptchaService` marks its DI constructor. Apps can drop their own `Replace(...)` workarounds.
 - Idempotency replayed nothing for value-type responses (a stored `false` looked like "not stored"); responses are now cached wrapped (`StoredResponse<T>`, key prefix `Idempotency:v2:`).

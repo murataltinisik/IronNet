@@ -201,6 +201,14 @@ public class ExceptionHandlingMiddleware
                     validation.Errors.Select(e => e.ErrorMessage),
                     fieldErrors);
 
+            // Thrown by IronNet.Core, which has no localization: the message comes from the language
+            // files and the parser's own text (with the position of the error) stays in Errors.
+            case InvalidFilterException filter:
+                string text = localizationService.Translate("Exceptions.Filter.Invalid");
+                return (StatusCodes.Status400BadRequest,
+                    string.IsNullOrEmpty(text) || text == "Exceptions.Filter.Invalid" ? "The filter or sort is not valid." : text,
+                    [filter.Message], null);
+
             case SafeException safe:
                 return (safe.StatusCode, safe.Message, null, null);
 
