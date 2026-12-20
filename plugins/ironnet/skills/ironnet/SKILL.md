@@ -33,6 +33,8 @@ payments and Turkish e-invoices.
 
 ## Workflow
 
+- **New project:** follow `references/new-project.md`. There is no `dotnet new` template; a project
+  is a renamed copy of the Web API template. If the user has IronNet Studio, its wizard does it.
 - **In a project made from the IronNet Web API template**, read `references/template.md` first:
   auth, users, roles, sessions, API keys, audit, logs and backups already exist.
 - **New feature or endpoint:** follow `references/conventions.md` and its checklist. A complete
@@ -48,6 +50,7 @@ payments and Turkish e-invoices.
 
 | File | Read it for |
 |---|---|
+| `references/new-project.md` | Creating a project: Studio's wizard, or the same steps by hand |
 | `references/template.md` | What the Web API template already has: routes, roles, services, behaviors, Program.cs, .env |
 | `references/conventions.md` | Project layout, naming, the files of a feature, the checklist |
 | `references/pitfalls.md` | Mistakes that compile but fail at run time |
