@@ -43,7 +43,7 @@ implemented by the package of the same area. Inject the interface; never the imp
 | `IronNet.Storage.Azure.md` | registration only |
 | `IronNet.Storage.S3.md` | registration only |
 | `IronNet.Telemetry.md` | registration only |
-| `IronNet.Turkiye.md` | registration only |
+| `IronNet.Turkiye.md` | IIdentityVerifier |
 | `IronNet.Utilities.md` | registration only |
 | `IronNet.Versioning.md` | registration only |
 | `IronNet.Web.md` | registration only |

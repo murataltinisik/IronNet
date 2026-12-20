@@ -822,6 +822,23 @@ pass, so combine them with `NotEmpty()`. Messages are language keys `Validation.
 `VknValidator`, `TaxNumberValidator`, `IbanValidator`, `TurkishMobileValidator`, `LicensePlateValidator`
 and `ProvinceValidator` (with `UseIronNetValidationLocalization`), in English otherwise.
 
+### Checking a TCKN with NVİ (MERNİS)
+
+```csharp
+builder.Services.AddIronNetMernis(builder.Configuration);
+
+var check = await _identity.VerifyAsync(new IdentityQuery(cmd.Tckn, cmd.FirstName, cmd.LastName, cmd.BirthYear));
+if (check == IdentityCheck.NotMatched) throw new BusinessException("Exceptions.Identity.NotMatched");
+```
+
+`IIdentityVerifier` asks NVİ's public KPS service (`TCKimlikNoDogrula`) whether the number, every first name,
+the current surname and the birth year belong together. The answer is only yes or no; nothing about the person
+comes back. Names are sent in Turkish upper case (`ışık` → `IŞIK`) with the spaces tidied. A number that fails the
+check digits is `InvalidNumber` and is not sent. A timeout, an error page or a SOAP fault is `Unavailable`: decide
+yourself whether the user can go on (and retry later) or must wait. The number and names are never logged.
+Options `IronNet:Services:Mernis`: `Endpoint`, `TimeoutSeconds` (10). The service is public but slow at
+times, so call it where you must prove a real person (KYC, membership, e-Arşiv to people), not on every form.
+
 ## Money and exchange rates
 
 ```csharp
