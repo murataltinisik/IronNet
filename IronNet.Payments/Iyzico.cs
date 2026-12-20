@@ -150,14 +150,20 @@ public sealed class IyzicoGateway(HttpClient http, IOptions<IyzicoOptions> optio
         };
     }
 
-    private async Task<JsonObject> PostAsync(string path, JsonObject body, CancellationToken cancellationToken, bool failOnStatus = true)
+    private Task<JsonObject> PostAsync(string path, JsonObject body, CancellationToken cancellationToken, bool failOnStatus = true)
+        => SendAsync(HttpMethod.Post, path, body, cancellationToken, failOnStatus);
+
+    /// <summary>A signed call; GET requests sign the path alone (the query string is not signed).</summary>
+    internal async Task<JsonObject> SendAsync(HttpMethod method, string path, JsonObject? body, CancellationToken cancellationToken, bool failOnStatus = true)
     {
         var o = options.Value;
-        string json = body.ToJsonString();
-        using var message = new HttpRequestMessage(HttpMethod.Post, new Uri(new Uri(o.BaseUrl), path))
+        string json = body?.ToJsonString() ?? "";
+        using var message = new HttpRequestMessage(method, new Uri(new Uri(o.BaseUrl), path))
         {
-            Content = new StringContent(json, Encoding.UTF8, "application/json")
+            Content = body is null ? null : new StringContent(json, Encoding.UTF8, "application/json")
         };
+        int query = path.IndexOf('?');
+        if (query >= 0) path = path[..query];
         string randomKey = RandomKey();
         message.Headers.TryAddWithoutValidation("Authorization", Authorization(o.ApiKey, o.SecretKey, randomKey, path, json));
         message.Headers.TryAddWithoutValidation("x-iyzi-rnd", randomKey);

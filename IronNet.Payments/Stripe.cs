@@ -163,12 +163,16 @@ public sealed class StripeGateway(HttpClient http, IOptions<StripeOptions> optio
         if (!signatures.Any(s => PaymentText.SameText(s, expected))) throw Invalid();
     }
 
-    private async Task<JsonObject> SendAsync(string path, IEnumerable<KeyValuePair<string, string>> fields, string? idempotencyKey, CancellationToken cancellationToken)
+    private Task<JsonObject> SendAsync(string path, IEnumerable<KeyValuePair<string, string>> fields, string? idempotencyKey, CancellationToken cancellationToken)
+        => RequestAsync(HttpMethod.Post, path, fields, idempotencyKey, cancellationToken);
+
+    internal async Task<JsonObject> RequestAsync(HttpMethod method, string path, IEnumerable<KeyValuePair<string, string>>? fields, string? idempotencyKey,
+        CancellationToken cancellationToken)
     {
         var o = options.Value;
-        using var message = new HttpRequestMessage(HttpMethod.Post, new Uri(new Uri(o.BaseUrl), path))
+        using var message = new HttpRequestMessage(method, new Uri(new Uri(o.BaseUrl), path))
         {
-            Content = new FormUrlEncodedContent(fields)
+            Content = fields is null ? null : new FormUrlEncodedContent(fields)
         };
         message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", o.SecretKey);
         if (idempotencyKey is not null) message.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);

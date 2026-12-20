@@ -38,8 +38,8 @@ TOPICS = {
                 'Runtime settings', 'Feature flags', 'Telemetry']),
     'files.md': ('Files: storage, upload checks, images, PDF documents',
                  ['Cloud storage', 'Upload checks', 'Images', 'PDF documents']),
-    'turkiye.md': ('Turkey: TCKN/VKN/IBAN, money and TCMB rates, payments, e-invoices',
-                   ['Turkish values', 'Money and exchange rates', 'Payments (iyzico, PayTR, Stripe)',
+    'turkiye.md': ('Turkey: TCKN/VKN/IBAN, NVİ check, money and TCMB rates, payments, subscriptions and quotas, e-invoices',
+                   ['Turkish values', 'Money and exchange rates', 'Payments (iyzico, PayTR, Stripe)', 'Plans, subscriptions and quotas',
                     'E-invoices (e-Fatura, e-Arşiv)']),
     'testing.md': ('Testing with IronNetTestHost', ['Testing']),
 }

@@ -3,6 +3,8 @@
 
 ## Registration
 
+- `ModelBuilder ApplyIronNetBilling(this ModelBuilder modelBuilder)`: Maps "Subscriptions" and "QuotaUsages". Call in OnModelCreating, then add a migration.
+- `IServiceCollection AddIronNetBilling<TContext>(this IServiceCollection services, IConfiguration? configuration)`: Plans, subscriptions and quotas (options "IronNet:Services:Billing"): `ISubscriptions`, `IQuotas`, the pipeline's [RequiresPlanFeature] / [ConsumesQuota] and a background service that ends trials, past-due and cancelled subscriptions. Requires `ApplyIronNetBilling()` in the model. Register live counters with `services.AddScoped<IUsageCounter, UserCounter>()`.
 - `ModelBuilder ApplyIronNetConventions(this ModelBuilder modelBuilder)`: Applies IronNet conventions to every entity in the model. Call it at the end of OnModelCreating (after ApplyConfigurationsFromAssembly): ISoftDelete: global query filter `!IsDeleted`, for entities that do not already define a filter of their own. IConcurrencyAware: ConcurrencyStamp becomes a concurrency token.
 - `DbContextOptionsBuilder UseIronNet(this DbContextOptionsBuilder builder)`: Adds the IronNet SaveChanges interceptor (timestamps, soft delete dates, concurrency stamps). Usage: `services.AddDbContext<AppDbContext>(o => o.UseSqlServer(cs).UseIronNet());`
 - `DbContextOptionsBuilder<TContext> UseIronNet<TContext>(this DbContextOptionsBuilder<TContext> builder)`: Generic form, so the call can be chained where a DbContextOptionsBuilder<TContext> is expected.
@@ -24,6 +26,12 @@
 - `IServiceCollection AddIronNetRuntimeSettings<TContext>(this IServiceCollection services, IConfigurationBuilder configuration)`: Database overrides on top of the configuration. Pass builder.Configuration and call this after the other configuration sources, so overrides win: `builder.Services.AddIronNetRuntimeSettings<AppDbContext>(builder.Configuration);`
 - `ModelBuilder ApplyIronNetWorkflows(this ModelBuilder modelBuilder)`
 - `IServiceCollection AddIronNetWorkflows<TContext>(this IServiceCollection services, params System.Reflection.Assembly[] assemblies)`: The workflow service and every `Workflow` of the assemblies, as singletons.
+
+## `ISubscriptionObserver`
+
+Told when the background service changes a subscription (send "your trial ended" mails here).
+
+- `Task ChangedAsync(string ownerId, SubscriptionStatus from, SubscriptionStatus to, CancellationToken cancellationToken)`
 
 ## `ITenantDbContext`
 

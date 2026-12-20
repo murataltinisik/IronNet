@@ -12,7 +12,8 @@
    registration: `AddIronNetRecaptcha`, `AddIronNetTurnstile` (Cloudflare) or `AddIronNetHCaptcha`; hCaptcha has
    no actions, so `Action` is not checked with it.
 5. Your authentication behaviors, **Authorization** (`[AllowAnonymousRequest]`, `[RequireRole]`,
-   `[RequirePermission]`, `[AllowApiKey]`), **UserVerification**, your post-authentication behaviors.
+   `[RequirePermission]`, `[AllowApiKey]`), **UserVerification**, your post-authentication behaviors,
+   **FeatureGate** and **PlanFeature** (`[RequiresPlanFeature("Exports")]`, 402; see [Plans and quotas](#plans-subscriptions-and-quotas)).
 6. **XssSanitization** and **SqlInjectionGuard** – see below.
 7. **PaginationGuard** – `Page`/`Size` ≥ 1, `Size` ≤ `MaxPageSize`.
 8. **Validation** – FluentValidation.
@@ -21,6 +22,7 @@
 9. **Idempotency** (`[Idempotent]` + `IIdempotentRequest`) and **Caching** (`[Cacheable("Orders:{Page}", PerUser = true)]`).
 10. **AuditLog** (opt-in, `[AuditLog]` + your `IAuditLogWriter`) and **CacheRemove** (`[CacheRemove]`).
 11. **Transaction** – every `ICommand<T>` runs in one transaction and is saved after the handler.
+12. **Quota** (`[ConsumesQuota("Invoices")]`, 402) – inside the transaction, so a failed command uses nothing.
 
 Handlers never call `SaveChangesAsync`; repositories never save either.
 

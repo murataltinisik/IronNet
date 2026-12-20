@@ -118,6 +118,7 @@ public static class ServiceCollectionExtensions
         Add(typeof(TwoFactorBehavior<,>));
         pipeline.AfterAuthentication.ForEach(Add);
         Add(typeof(FeatureGateBehavior<,>));
+        Add(typeof(PlanFeatureBehavior<,>));
 
         Add(typeof(XssSanitizationBehavior<,>));
         Add(typeof(SqlInjectionGuardBehavior<,>));
@@ -133,6 +134,8 @@ public static class ServiceCollectionExtensions
 
         pipeline.BeforeTransaction.ForEach(Add);
         Add(typeof(TransactionBehavior<,>));
+        // Inside the transaction: a failed command gives its quota back.
+        Add(typeof(QuotaBehavior<,>));
 
         return config;
     }

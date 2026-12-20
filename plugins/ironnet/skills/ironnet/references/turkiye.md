@@ -1,5 +1,5 @@
 <!-- Generated from README.md by scripts/build-skill.py; edit the README, not this file. -->
-# Turkey: TCKN/VKN/IBAN, money and TCMB rates, payments, e-invoices
+# Turkey: TCKN/VKN/IBAN, NVİ check, money and TCMB rates, payments, subscriptions and quotas, e-invoices
 
 ## Turkish values
 
@@ -110,6 +110,71 @@ so mark orders paid idempotently. PayTR's notification URL is set in its panel a
 | `Iyzico` | `ApiKey`, `SecretKey`, `BaseUrl` (sandbox by default; `https://api.iyzipay.com` in production) |
 | `PayTR` | `MerchantId`, `MerchantKey`, `MerchantSalt`, `TestMode`, `Debug`, `TimeoutMinutes` (30) |
 | `Stripe` | `SecretKey`, `WebhookSecret`, `WebhookToleranceSeconds` (300) |
+
+## Plans, subscriptions and quotas
+
+```csharp
+builder.Services.AddIronNetBilling<AppDbContext>(builder.Configuration);    // OnModelCreating: modelBuilder.ApplyIronNetBilling();
+builder.Services.AddScoped<IUsageCounter, UserCounter>();                    // "Users" = live count of the tenant's users
+builder.Services.AddIronNetPayments(builder.Configuration).AddStripe().AddIyzico().AddSubscriptions();
+
+[RequiresPlanFeature("Exports")]                  // 402 without it
+public sealed record ExportOrdersQuery : IRequest<FileResult>;
+
+[ConsumesQuota("Invoices")]                       // 402 past the limit; rolled back with a failed command
+public sealed record CreateInvoiceCommand(...) : ICommand<Guid>;
+```
+
+```json
+"Billing": {
+  "DefaultPlan": "free", "GraceDays": 3,
+  "Plans": {
+    "free": { "Limits": { "Invoices": 20, "Users": 2 } },
+    "pro":  { "Price": 499, "Currency": "TRY", "Interval": "Month", "TrialDays": 14, "Features": [ "Exports" ],
+              "Limits": { "Invoices": -1, "Users": 25 }, "StripePriceId": "price_…", "IyzicoPlanCode": "…" }
+  }
+}
+```
+
+Plans live in configuration (`IronNet:Services:Billing`). A plan's name is the language key `Plans.{code}`
+(or `NameKey`). A subscription belongs to the tenant, or to the user when there is no multi-tenancy (`ISubscriptionOwner`).
+Owners without one are on `DefaultPlan`. In `Limits`, `-1` is unlimited and a metric that is not listed is not included. Limits count
+per month from the subscription's start, also on yearly plans; free owners' counts reset every calendar month. A
+metric with an `IUsageCounter` (users, projects) is a live count, not a use per month: `[ConsumesQuota("Users")]`
+checks `count + 1 ≤ limit`. A use is one atomic `UPDATE … WHERE Used + n <= limit`, so parallel requests on several instances
+cannot both take the last unit. `IQuotas` also gives `UsageAsync` / `UsagesAsync` (for a "3 of 20 invoices"
+bar), `TryConsumeAsync` and `ReleaseAsync` (a deleted invoice gives its unit back).
+
+`ISubscriptions` manages the lifecycle:
+- `StartAsync(owner, plan)` starts a trial (once per owner) or, with `paid: true` after the first payment, an active period.
+- `RenewAsync` adds a paid period that follows the current one, and applies a pending downgrade.
+- `ChangePlanAsync(plan, atPeriodEnd)` changes the plan now (upgrade) or at the period end (downgrade).
+- `CancelAsync` cancels at the period end, or at once with `immediately`.
+- `MarkPastDueAsync` marks a renewal that failed.
+
+An unpaid period stays `PastDue` for `GraceDays`, then the owner falls back to the default plan. A cancelled
+subscription keeps its plan until the paid period ends. Reads apply this at once. A background service writes the new
+status to the rows and tells `ISubscriptionObserver`s, so you can send "your trial has ended" mails. Exceptions:
+`PlanFeatureRequiredException` and `QuotaExceededException` (402, keys `Exceptions.Plan.FeatureRequired` {0} feature
+and `Exceptions.Quota.Exceeded` {0} metric, {1} limit). OpenAPI marks such endpoints with 402.
+
+Recurring payments: `SubscriptionPayments.CheckoutAsync("stripe" | "iyzico", plan, buyer, returnUrl)` opens the
+gateway's subscription checkout. The gateway keeps the card and charges every period. Your webhook endpoint
+(a command) calls `HandleAsync(gateway, await PaymentCallback.ReadAsync(Request))`, which verifies the call and
+starts, renews, marks past due or cancels the subscription. Events may arrive in any order or twice.
+`CancelAsync` and `ChangePlanAsync` act at the gateway and here.
+
+- **Stripe** (Billing, `StripePriceId`): Checkout in subscription mode; the events are `checkout.session.completed`,
+  `invoice.paid`, `invoice.payment_failed` and `customer.subscription.deleted`, signed with the webhook secret. Upgrades are
+  prorated.
+- **iyzico** (`IyzicoPlanCode`, a pricing plan created in the iyzico panel or API): the subscription checkout form
+  posts a token to the return URL. Its webhooks (`subscription.order.success` / `failure`) are not trusted as
+  sent: the subscription and its last order are read back from the API with your keys. This is because iyzico's
+  signature for subscription events is only enabled per account on request.
+- **PayTR** has no subscriptions: charge each period with a one-time checkout and call `RenewAsync` when it is paid.
+
+The iyzico subscription client follows iyzico's official SDKs. Run it once against the sandbox before going
+live (`BaseUrl` `https://sandbox-api.iyzipay.com`).
 
 ## E-invoices (e-Fatura, e-Arşiv)
 

@@ -18,6 +18,45 @@ Implemented by commands that want to record an entity's state before and after b
 - `object? PreviousState { get; set; }`: The entity's state immediately before this command modified it. Set by the handler; read by AuditBehavior after the handler completes. Left null for creation commands, where no "before" state exists.
 - `object? CurrentState { get; set; }`: The entity's state immediately after this command modified it. Set by the handler; read by AuditBehavior after the handler completes. Populated for all actions, including creation.
 
+## `ISubscriptions`
+
+Plans, subscriptions and their periods.
+
+- `IReadOnlyList<PlanDefinition> Plans { get; init; }`
+- `PlanDefinition Plan(string code)`
+- `Task<SubscriptionState> CurrentAsync(CancellationToken cancellationToken = default)`: The current owner's subscription (the default plan when none).
+- `Task<SubscriptionState> GetAsync(string ownerId, CancellationToken cancellationToken = default)`
+- `Task<SubscriptionState> StartAsync(string ownerId, string planCode, bool paid = false, string? gateway = null, string? externalId = null, CancellationToken cancellationToken = default)`: Starts (or replaces) the owner's subscription. With the plan's trial days it starts `Trialing`; a paid plan without a trial starts `Active` only when `paid` (after the first payment), otherwise `PastDue` until `RenewAsync`.
+- `Task<SubscriptionState> RenewAsync(string ownerId, DateTime? paidUntil = null, CancellationToken cancellationToken = default)`: A paid renewal: the next period starts (or the trial/past-due one is settled).
+- `Task<SubscriptionState> ChangePlanAsync(string ownerId, string planCode, bool atPeriodEnd = false, CancellationToken cancellationToken = default)`: Upgrades now (the period continues; usage carries over) or, with `atPeriodEnd`, switches when the period ends (downgrades).
+- `Task<SubscriptionState> CancelAsync(string ownerId, bool immediately = false, CancellationToken cancellationToken = default)`: Cancels at the end of the period, or at once with `immediately`.
+- `Task<SubscriptionState> MarkPastDueAsync(string ownerId, CancellationToken cancellationToken = default)`: A failed renewal payment: the subscription becomes `PastDue` (grace days apply).
+- `Task<string?> FindOwnerAsync(string gateway, string externalId, CancellationToken cancellationToken = default)`: The owner whose subscription carries `externalId` (gateway webhooks).
+
+## `IQuotas`
+
+Metered limits of the current owner's plan.
+
+- `Task<bool> HasFeatureAsync(string feature, CancellationToken cancellationToken = default)`
+- `Task<QuotaUsage> UsageAsync(string metric, CancellationToken cancellationToken = default)`
+- `Task<IReadOnlyList<QuotaUsage>> UsagesAsync(CancellationToken cancellationToken = default)`: Usage of every metric the plan lists.
+- `Task ConsumeAsync(string metric, long amount = 1, CancellationToken cancellationToken = default)`: Uses `amount` of the metric or throws `QuotaExceededException`; atomic across instances.
+- `Task<bool> TryConsumeAsync(string metric, long amount = 1, CancellationToken cancellationToken = default)`
+- `Task ReleaseAsync(string metric, long amount = 1, CancellationToken cancellationToken = default)`: Gives back usage (a deleted invoice, a failed export).
+
+## `IUsageCounter`
+
+The live count of a metric that is a number of things rather than a use per period, e.g. users or projects: `Metric => "Users"; CountAsync => db.Users.CountAsync()`. For such metrics a consume checks `count + amount ≤ limit` and records nothing.
+
+- `string Metric { get; }`
+- `Task<long> CountAsync(string ownerId, CancellationToken cancellationToken = default)`
+
+## `ISubscriptionOwner`
+
+Who a subscription belongs to: the tenant, or the user when the request has no tenant.
+
+- `string? OwnerId { get; }`
+
 ## `IAuditable`
 
 Defines audit tracking properties for entities that need to record creation and modification metadata.

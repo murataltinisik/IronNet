@@ -29,7 +29,9 @@ public sealed record EndpointRequirements(
     CacheableAttribute? Cacheable,
     IReadOnlyList<string> Features,
     IReadOnlyList<string> Requests,
-    SingleInstanceAttribute? SingleInstance = null)
+    SingleInstanceAttribute? SingleInstance = null,
+    IReadOnlyList<string>? PlanFeatures = null,
+    IReadOnlyList<string>? Quotas = null)
 {
     public static EndpointRequirements? For(MethodInfo action)
     {
@@ -48,7 +50,9 @@ public sealed record EndpointRequirements(
             One<CacheableAttribute>(),
             requests.SelectMany(r => r.GetCustomAttributes<FeatureGateAttribute>(inherit: true).Select(f => f.Feature)).Distinct().ToList(),
             requests.Select(r => r.Name).ToList(),
-            One<SingleInstanceAttribute>());
+            One<SingleInstanceAttribute>(),
+            requests.SelectMany(r => r.GetCustomAttributes<RequiresPlanFeatureAttribute>(inherit: true).Select(f => f.Feature)).Distinct().ToList(),
+            requests.SelectMany(r => r.GetCustomAttributes<ConsumesQuotaAttribute>(inherit: true).Select(q => q.Metric)).Distinct().ToList());
     }
 }
 
@@ -102,6 +106,10 @@ public sealed class IronNetOperationTransformer(IronNetOpenApiOptions options) :
         }
         if (r.Cacheable is { } cache) notes.Add($"Cached for {cache.ExpirationInMinutes} min{(cache.PerUser ? " per user" : "")}.");
         if (r.Features.Count > 0) notes.Add($"Behind feature flag {Codes(r.Features)}.");
+        if (r.PlanFeatures is { Count: > 0 } plan) notes.Add($"Needs plan feature {Codes(plan)}.");
+        if (r.Quotas is { Count: > 0 } quotas) notes.Add($"Uses plan quota {Codes(quotas)}.");
+        if (r.PlanFeatures is { Count: > 0 } || r.Quotas is { Count: > 0 })
+            Respond(operation, "402", "The plan does not include this, or its limit is reached.");
 
         if (options.DescribeRequirements && notes.Count > 0)
         {
@@ -141,6 +149,8 @@ public sealed class IronNetOperationTransformer(IronNetOpenApiOptions options) :
         if (r.Idempotent is { } i) json["idempotent"] = new JsonObject { ["minutes"] = i.ExpirationInMinutes };
         if (r.Cacheable is { } c) json["cache"] = new JsonObject { ["minutes"] = c.ExpirationInMinutes, ["perUser"] = c.PerUser };
         if (r.Features.Count > 0) json["features"] = new JsonArray(r.Features.Select(x => (JsonNode)x).ToArray());
+        if (r.PlanFeatures is { Count: > 0 } p) json["planFeatures"] = new JsonArray(p.Select(x => (JsonNode)x).ToArray());
+        if (r.Quotas is { Count: > 0 } q) json["quotas"] = new JsonArray(q.Select(x => (JsonNode)x).ToArray());
         return json;
     }
 }

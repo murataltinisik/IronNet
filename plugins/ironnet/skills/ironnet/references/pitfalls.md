@@ -27,6 +27,9 @@ Mistakes that compile and fail at run time, or leak data.
 - **Several steps that must all happen or be undone** (stock, payment, shipment): a `Saga<TData>` with
   compensations, not a long command handler. Saga steps run at least once: pass `ctx.IdempotencyKey`
   to payment calls; start the saga with `StartAsync` inside the command so it starts only on commit.
+- **Plan limits are not checked by hand**: `[ConsumesQuota("Invoices")]` on the command (atomic, rolled back with
+  it), `[RequiresPlanFeature("Exports")]` for features; never `if (count >= 20) throw`. A metric that is a live
+  count (users) needs an `IUsageCounter`; a metric missing from a plan's `Limits` means "not included", `-1` unlimited.
 - **Do not cache lists of rows the framework writes outside commands (audit logs, logs, verification
   codes)**: no `[CacheRemove]` can clear them, so the page is stale until it expires.
 
