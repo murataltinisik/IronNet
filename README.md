@@ -1670,9 +1670,24 @@ validator or cache removal, queries that require a write permission, undocumente
 missing from the model snapshot and, in an IronNet Client next to the solution (or `--client <dir>`),
 missing texts, unseeded permissions and calls to missing controllers. The plugin's Stop hook runs it
 when Claude finishes a turn that changed an IronNet solution and hands errors in the changed files
-back to Claude (`IRONNET_CHECK_HOOK=0` turns it off). `/ironnet:feature`,
-`/ironnet:new-project`, and `/ironnet:sync-skill` (updates the template and Client guides from the
-latest commits of IronNet.TestAPI and IronNet.Client).
+back to Claude (`IRONNET_CHECK_HOOK=0` turns it off). The other commands:
+
+| Command | What it does |
+|---|---|
+| `/ironnet:new-project <Name>` | A new Web API (and Client) from the templates, with `.env` and generated secrets |
+| `/ironnet:feature <Entity> [fields]` | A complete feature: entity to controller, permissions, language keys, migration |
+| `/ironnet:endpoint <Feature> <Operation>` | One command or query added to an existing feature |
+| `/ironnet:permission <Plural.Action> [roles]` | A permission with a fixed-id seed row, role grants, the attribute and the Client check |
+| `/ironnet:test <Feature>` | Tests through the real pipeline with `IronNetTestHost` |
+| `/ironnet:migration <Name> [apply]` | An EF Core migration with data-losing operations flagged before it is applied |
+| `/ironnet:add-payments`, `add-billing`, `add-ai`, `add-cargo`, `add-einvoice`, `add-comments` | A package set up: registration, settings and secrets in `.env`, a working example in the project |
+| `/ironnet:client-screen <Feature>` | A Client screen: list, form, RTK Query endpoints, route, menu, texts, permissions |
+| `/ironnet:client-sync` | The API controllers the Client does not call yet; screens for them on request |
+| `/ironnet:why403 <route>` | Why an endpoint answers 401/403/402/409/429/500 |
+| `/ironnet:review [base]` | Pending changes reviewed before a commit, with a pull request summary |
+| `/ironnet:deploy-check` | The production checklist against the solution |
+| `/ironnet:upgrade [version]` | Package versions, upgrade steps and new language keys |
+| `/ironnet:sync-skill` | For maintainers: the template and Client guides from the latest commits of IronNet.TestAPI and IronNet.Client |
 
 `SKILL.md`, `references/new-project.md`, `template.md`, `client.md`, `conventions.md`, `pitfalls.md`,
 `troubleshooting.md`, `testing-guide.md`, `deployment.md`, `studio.md`, `database-redis.md` and

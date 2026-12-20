@@ -1,6 +1,6 @@
 ---
 name: ironnet
-description: Builds and changes .NET 10 Web APIs on the IronNet framework (MediatR + EF Core). Use whenever a project references IronNet packages (IronNet.Core, IronNet.Behaviors, IronNet.Data, IronNet.Storage, IronNet.Jwt…), has `using IronNet` in its code, follows the IronNet Web API layout (Business/Features/<Plural>/Commands|Queries|Rules), or the user asks for IronNet features, endpoints, entities, permissions, caching, filtering, storage, payments, e-invoices or other IronNet packages. Also for Turkish requests such as "IronNet'te feature/endpoint/entity ekle", "yetki/izin", "önbellek", "filtreleme", "dosya yükleme", "ödeme", "e-fatura", "yeni IronNet projesi", "neden 403 alıyorum".
+description: Builds and changes .NET 10 Web APIs on the IronNet framework (MediatR + EF Core). Use whenever a project references IronNet packages (IronNet.Core, IronNet.Behaviors, IronNet.Data, IronNet.Storage, IronNet.Jwt…), has `using IronNet` in its code, follows the IronNet Web API layout (Business/Features/<Plural>/Commands|Queries|Rules), or the user asks for IronNet features, endpoints, entities, permissions, caching, filtering, storage, payments, subscriptions and quotas, e-invoices, cargo, comments and attachments, AI and semantic search, locks, sagas, PDFs or other IronNet packages, or for the IronNet Client admin panel. Also for Turkish requests such as "IronNet'te feature/endpoint/entity ekle", "yetki/izin", "önbellek", "filtreleme", "dosya yükleme", "ödeme", "abonelik/kota", "e-fatura", "e-irsaliye", "kargo", "yorum/ek", "yapay zeka", "anlamsal arama", "yeni IronNet projesi", "neden 403 alıyorum".
 ---
 
 # IronNet
@@ -109,5 +109,11 @@ payments and Turkish e-invoices.
 | `examples/ai.md` | Typed data from a mail with `IAiAssistant`, help pages searched and answered by meaning |
 | `examples/cargo.md` | Shipping a paid order with a carrier and tracking it from a recurring job |
 
-Commands: `/ironnet:check`, `/ironnet:feature <Entity>`, `/ironnet:new-project <Name>`, and for IronNet
-maintainers `/ironnet:sync-skill`.
+Commands (each loads this skill):
+- Build: `/ironnet:new-project <Name>`, `/ironnet:feature <Entity>`, `/ironnet:endpoint <Feature> <Operation>`,
+  `/ironnet:permission <Plural.Action>`, `/ironnet:test <Feature>`, `/ironnet:migration <Name>`.
+- Packages: `/ironnet:add-payments`, `/ironnet:add-billing`, `/ironnet:add-ai`, `/ironnet:add-cargo`,
+  `/ironnet:add-einvoice`, `/ironnet:add-comments <Entity>`.
+- Client: `/ironnet:client-screen <Feature>`, `/ironnet:client-sync`.
+- Check: `/ironnet:check`, `/ironnet:why403 <route>`, `/ironnet:review`, `/ironnet:deploy-check`, `/ironnet:upgrade`.
+- IronNet maintainers: `/ironnet:sync-skill`.
