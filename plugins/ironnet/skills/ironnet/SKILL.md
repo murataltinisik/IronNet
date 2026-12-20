@@ -114,6 +114,12 @@ Commands (each loads this skill):
   `/ironnet:permission <Plural.Action>`, `/ironnet:test <Feature>`, `/ironnet:migration <Name>`.
 - Packages: `/ironnet:add-payments`, `/ironnet:add-billing`, `/ironnet:add-ai`, `/ironnet:add-cargo`,
   `/ironnet:add-einvoice`, `/ironnet:add-comments <Entity>`.
+- Change: `/ironnet:add-field <Entity> <Name:type>`, `/ironnet:rename <Old> <New>`, `/ironnet:remove-feature <Feature>`,
+  `/ironnet:translate`.
+- Framework: `/ironnet:job`, `/ironnet:workflow <Entity>`, `/ironnet:import-export <Entity>`, `/ironnet:search <Entity>`,
+  `/ironnet:mail-template <Name>`, `/ironnet:webhook <out|in>`, `/ironnet:multi-tenant`.
 - Client: `/ironnet:client-screen <Feature>`, `/ironnet:client-sync`.
-- Check: `/ironnet:check`, `/ironnet:why403 <route>`, `/ironnet:review`, `/ironnet:deploy-check`, `/ironnet:upgrade`.
+- Check: `/ironnet:check`, `/ironnet:why403 <route>`, `/ironnet:review`, `/ironnet:deploy-check`, `/ironnet:upgrade`,
+  `/ironnet:security-audit`, `/ironnet:kvkk-audit`, `/ironnet:perf`, `/ironnet:api-diff [base]`, `/ironnet:explain-error`.
+- Docs and infrastructure: `/ironnet:explain [feature]`, `/ironnet:http-file`, `/ironnet:docker`, `/ironnet:ci`.
 - IronNet maintainers: `/ironnet:sync-skill`.

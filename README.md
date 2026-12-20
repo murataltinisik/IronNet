@@ -1681,12 +1681,23 @@ back to Claude (`IRONNET_CHECK_HOOK=0` turns it off). The other commands:
 | `/ironnet:test <Feature>` | Tests through the real pipeline with `IronNetTestHost` |
 | `/ironnet:migration <Name> [apply]` | An EF Core migration with data-losing operations flagged before it is applied |
 | `/ironnet:add-payments`, `add-billing`, `add-ai`, `add-cargo`, `add-einvoice`, `add-comments` | A package set up: registration, settings and secrets in `.env`, a working example in the project |
+| `/ironnet:add-field <Entity> <Name:type>` | A field added in every layer: configuration, requests, validators, mapping, filters, Client, migration |
+| `/ironnet:rename <Old> <New>` | A feature or field renamed everywhere, with `RenameTable` / `RenameColumn` so the data stays |
+| `/ironnet:remove-feature <Feature>` | A feature removed with its registrations, seed rows, texts and screen, after a dependency check |
+| `/ironnet:translate [languages]` | Missing language keys filled with real texts in every language |
+| `/ironnet:job`, `workflow`, `import-export`, `search`, `mail-template`, `webhook`, `multi-tenant` | A framework feature set up in the project the way the README describes it |
 | `/ironnet:client-screen <Feature>` | A Client screen: list, form, RTK Query endpoints, route, menu, texts, permissions |
 | `/ironnet:client-sync` | The API controllers the Client does not call yet; screens for them on request |
 | `/ironnet:why403 <route>` | Why an endpoint answers 401/403/402/409/429/500 |
 | `/ironnet:review [base]` | Pending changes reviewed before a commit, with a pull request summary |
 | `/ironnet:deploy-check` | The production checklist against the solution |
 | `/ironnet:upgrade [version]` | Package versions, upgrade steps and new language keys |
+| `/ironnet:security-audit`, `kvkk-audit`, `perf` | Report-only audits: security holes, personal data (KVKK / GDPR), slow queries and missing indexes |
+| `/ironnet:api-diff [base]` | Breaking API changes against a branch, with versioning suggestions |
+| `/ironnet:explain-error <error>` | An error or stack trace explained and traced to the code |
+| `/ironnet:explain [feature]` | How a request or feature works end to end |
+| `/ironnet:http-file [feature]` | A `.http` file (or Postman collection) with authenticated requests |
+| `/ironnet:docker`, `/ironnet:ci` | Dockerfile and docker-compose; a GitHub Actions workflow with tests, checker and migration check |
 | `/ironnet:sync-skill` | For maintainers: the template and Client guides from the latest commits of IronNet.TestAPI and IronNet.Client |
 
 `SKILL.md`, `references/new-project.md`, `template.md`, `client.md`, `conventions.md`, `pitfalls.md`,
