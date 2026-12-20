@@ -105,6 +105,14 @@ public class CacheBehaviorTests
     [Cacheable("Orders:{Page}", PerUser = true)]
     public class MyOrders : IRequest<Box> { public int Page { get; set; } }
 
+    [Cacheable("Orders-page-{Page}")]
+    public class FilteredOrders : IRequest<Box>, IronNet.Core.Querying.IFilterableRequest
+    {
+        public int Page { get; set; }
+        public string? Filter { get; set; }
+        public string? Sort { get; set; }
+    }
+
     [Idempotent]
     public class Pay : IRequest<Box>, IIdempotentRequest { public string IdempotencyKey { get; set; } = "k1"; }
 
@@ -124,6 +132,25 @@ public class CacheBehaviorTests
         Assert.Equal("ali's", ali.Value);
         Assert.Equal("ayse's", ayse.Value);
         Assert.True(await cache.HasAsync("Orders:1:user:ali"));
+    }
+
+    [Fact]
+    public async Task Filtered_lists_do_not_share_a_cached_page()
+    {
+        var cache = new MemoryCacheService();
+        var behavior = new CachingBehavior<FilteredOrders, Box>(cache);
+        Task<Box> Run(string? filter, string? sort, string value)
+            => behavior.Handle(new FilteredOrders { Page = 1, Filter = filter, Sort = sort }, _ => Task.FromResult(new Box { Value = value }), default);
+
+        Assert.Equal("all", (await Run(null, null, "all")).Value);
+        Assert.Equal("paid", (await Run("status eq 'Paid'", null, "paid")).Value);
+        Assert.Equal("sorted", (await Run("status eq 'Paid'", "-total", "sorted")).Value);
+        Assert.Equal("paid", (await Run("status eq 'Paid'", null, "other")).Value);
+
+        // The unfiltered page keeps the plain key, and every key keeps the prefix [CacheRemove] clears.
+        Assert.True(await cache.HasAsync("Orders-page-1"));
+        await cache.RemoveByPrefixAsync("Orders");
+        Assert.Equal("fresh", (await Run("status eq 'Paid'", null, "fresh")).Value);
     }
 
     [Fact]

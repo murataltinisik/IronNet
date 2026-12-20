@@ -2,6 +2,7 @@ using IronNet.Behaviors.Internal;
 using IronNet.Core.Attributes;
 using IronNet.Core.Interfaces;
 using IronNet.Core.MultiTenancy;
+using IronNet.Core.Querying;
 using MediatR;
 
 namespace IronNet.Behaviors;
@@ -13,6 +14,9 @@ namespace IronNet.Behaviors;
 /// served to another. With multi-tenancy the key is prefixed with the
 /// tenant ("tenant:{id}:"). Concurrent misses for the same key are collapsed by
 /// ICacheService.RememberAsync (one database call, not one per request).
+/// An <see cref="IFilterableRequest"/> whose template names neither {Filter}
+/// nor {Sort} gets a short hash of both appended, so two filters never share
+/// a cached page; the key keeps its prefix for [CacheRemove(prefix, true)].
 /// </summary>
 public class CachingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
@@ -44,6 +48,9 @@ public class CachingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, 
 
         string cacheKey = TenantScope(_tenantContext) + KeyTemplate.Resolve(Attribute.CacheKey, request);
 
+        if (request is IFilterableRequest filterable && !NamesQuery(Attribute.CacheKey))
+            cacheKey += QuerySegment(filterable);
+
         if (Attribute.PerUser)
             cacheKey = $"{cacheKey}:user:{UserSegment(_currentUserService)}";
 
@@ -54,6 +61,19 @@ public class CachingBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, 
             cancellationToken);
 
         return result!;
+    }
+
+    private static bool NamesQuery(string template)
+        => template.Contains("{" + nameof(IFilterableRequest.Filter) + "}", StringComparison.Ordinal)
+           || template.Contains("{" + nameof(IFilterableRequest.Sort) + "}", StringComparison.Ordinal);
+
+    // Hashed, not written out: filters are long, contain quotes and spaces, and are client input.
+    private static string QuerySegment(IFilterableRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Filter) && string.IsNullOrWhiteSpace(request.Sort)) return string.Empty;
+        byte[] hash = System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes((request.Filter?.Trim() ?? "") + "\n" + (request.Sort?.Trim() ?? "")));
+        return ":q:" + Convert.ToHexString(hash, 0, 8).ToLowerInvariant();
     }
 
     /// <summary>

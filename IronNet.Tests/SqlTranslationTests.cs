@@ -49,6 +49,14 @@ public sealed class SqlTranslationTests : IDisposable
     private static readonly QueryFields<SqlOrder> Fields = new QueryFields<SqlOrder>()
         .Field("code", o => o.Code).Field("total", o => o.Total).Field("state", o => o.State).Field("createdAt", o => o.CreatedAt);
 
+    [Fact]
+    public async Task A_scoped_filter_translates_to_sql()
+    {
+        var codes = await _context.Orders.Where(Fields.Filter("code startswith 'A' or total gt 0", o => o.State != OrderState.Closed))
+            .OrderBy(o => o.Code).Select(o => o.Code).ToArrayAsync();
+        Assert.Equal(["A-1", "A-2"], codes);
+    }
+
     [Theory]
     [InlineData("code gt 'A-2' or (state in ('Open', 'Paid') and code contains '-1')", "code", "A-1,B-1")]
     [InlineData("createdAt ge '2026-02-01' and not (code startswith 'B')", "-code", "A-2")]

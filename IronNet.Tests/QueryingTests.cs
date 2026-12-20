@@ -64,6 +64,19 @@ public class QueryFieldsTests
         => Assert.Equal(["A-2"], Run($"ownerId eq '{Owner}'"));
 
     [Fact]
+    public void A_scope_stays_whatever_the_client_filters()
+    {
+        string[] Scoped(string? filter) => Orders.AsQueryable()
+            .Where(Fields.Filter(filter, o => o.Total >= 100)).Select(o => o.Code).ToArray();
+
+        Assert.Equal(["A-2", "B-1"], Scoped(null));
+        Assert.Equal(["B-1"], Scoped("code startswith 'B'"));
+        // "or" cannot widen the scope: the client's expression is ANDed as a whole.
+        Assert.Equal(["A-2", "B-1"], Scoped("total lt 100 or total ge 0"));
+        Assert.Empty(Scoped("code eq 'A-1'"));
+    }
+
+    [Fact]
     public void Sorting()
     {
         Assert.Equal(["B-1", "A-2", "A-1"], Run(null, "-total"));

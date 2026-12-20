@@ -82,6 +82,24 @@ public sealed class QueryFields<T>
         => string.IsNullOrWhiteSpace(filter) ? null : FilterParser<T>.Parse(filter, this);
 
     /// <summary>
+    /// <paramref name="scope"/> AND the client's <paramref name="filter"/>: the
+    /// rows a request may see ("x.UserId == me") stay enforced whatever the
+    /// client sends, which a filter replacing the scope would not guarantee.
+    /// </summary>
+    public Expression<Func<T, bool>> Filter(string? filter, Expression<Func<T, bool>> scope)
+    {
+        if (Filter(filter) is not { } client) return scope;
+        var body = new Rebind(client.Parameters[0], scope.Parameters[0]).Visit(client.Body);
+        return Expression.Lambda<Func<T, bool>>(Expression.AndAlso(scope.Body, body), scope.Parameters);
+    }
+
+    // Both lambdas must share one parameter, or EF cannot translate the combined body.
+    private sealed class Rebind(ParameterExpression from, ParameterExpression to) : ExpressionVisitor
+    {
+        protected override Expression VisitParameter(ParameterExpression node) => node == from ? to : base.VisitParameter(node);
+    }
+
+    /// <summary>
     /// The keyset order for a sort string ("-createdAt,code") followed by the
     /// unique <paramref name="uniqueKey"/> as tie-breaker. An empty sort orders
     /// by the unique key alone.

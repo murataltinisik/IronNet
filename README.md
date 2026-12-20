@@ -832,6 +832,16 @@ var page = await _orders.PaginateAsync(request.Page, request.Size,
 
 Only listed fields can be used; errors are 400 `InvalidFilterException` with the position.
 
+When the request may only see some rows, pass them as the scope: the client's filter is ANDed to
+it, so `... or 1 eq 1`-style input cannot widen it.
+
+```csharp
+predicate: Fields.Filter(request.Filter, x => x.UserId == currentUserId)
+```
+
+`[Cacheable("Orders-page-{Page}-size-{Size}")]` on an `IFilterableRequest` needs no `{Filter}`:
+the key gets a hash of the filter and sort, and keeps the `Orders` prefix for `[CacheRemove]`.
+
 ### Cursor (keyset) paging
 
 For long lists and infinite scroll, page by cursor instead of page number: the next page
