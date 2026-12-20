@@ -49,6 +49,7 @@ database does not. Roles and permissions come from the migration (`HasData`): ed
 |---|---|
 | `ironnet:user-status:{userId}` | The account status the auth checks read (active, locked). `Users:{id}` in builds before 1.0.0 |
 | `ironnet:user-sessions:{userId}` | The user's sessions and devices |
+| `ironnet:lock:{name}`, `ironnet:lock-fence:{name}` | A held `IDistributedLock` / `[SingleInstance]` (owner token) and its fencing counter. Never delete a lock by hand while its job runs |
 | `RefreshToken:{sha256}`, `RefreshToken:{sha256}:used` | Refresh tokens by hash; `:used` detects reuse |
 | `RefreshTokenFamily:{familyId}`, `…:revoked` | One family per signed-in device; a revoked family loses access |
 | `PermissionVersion:…` | Role/permission version; older tokens get 401 and renew |

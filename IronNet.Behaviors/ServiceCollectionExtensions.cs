@@ -81,6 +81,7 @@ public static class ServiceCollectionExtensions
     /// <item>pipeline.Authentication (e.g. API key verifier), PermissionVersion (opt-in), Authorization, UserVerification, Impersonation, TwoFactor, pipeline.AfterAuthentication.</item>
     /// <item>FeatureGate — [FeatureGate] requests, once the user (and tenant) is known.</item>
     /// <item>XssSanitization, SqlInjectionGuard, PaginationGuard, Validation — input is clean and valid from here on.</item>
+    /// <item>SingleInstance — [SingleInstance] requests take their lock; held until after the commit.</item>
     /// <item>Idempotency, Caching — may answer without running the handler.</item>
     /// <item>Audit, CacheRemove — outside the transaction: they act only after the commit.</item>
     /// <item>pipeline.BeforeTransaction, then Transaction (innermost, wraps the handler).</item>
@@ -122,6 +123,7 @@ public static class ServiceCollectionExtensions
         Add(typeof(SqlInjectionGuardBehavior<,>));
         Add(typeof(PaginationGuardBehavior<,>));
         Add(typeof(ValidationBehavior<,>));
+        Add(typeof(SingleInstanceBehavior<,>));
 
         Add(typeof(IdempotencyBehavior<,>));
         Add(typeof(CachingBehavior<,>));

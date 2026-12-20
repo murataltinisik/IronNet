@@ -375,6 +375,21 @@ Adds jobs to the persistent queue.
 - `Task<Guid> EnqueueAsync<TJob>(TJob job, DateTimeOffset? runAt = null, CancellationToken cancellationToken = default) where TJob : IBackgroundJob`: Queues `job` to run as soon as a worker is free, or at `runAt`. Returns the job id. The job is stored before this returns, so it survives a restart.
 - `Task<Guid> ScheduleAsync<TJob>(TJob job, TimeSpan delay, CancellationToken cancellationToken = default) where TJob : IBackgroundJob`: Queues `job` to run after `delay`.
 
+## `IDistributedLock`
+
+A lock shared by every instance of the application (Redis), or by one process (memory, for development and tests). Use it where two requests or two servers must not run the same thing at once: decreasing stock, charging an order, a nightly job. await using var handle = await locks.AcquireAsync($"orders:{id}", TimeSpan.FromSeconds(30)); // ... the handle renews itself while the work runs; handle.Lost fires if it cannot.
+
+- `Task<ILockHandle?> TryAcquireAsync(string name, TimeSpan lifetime, TimeSpan wait = default, CancellationToken cancellationToken = default)`: Takes the lock named `name`, waiting up to `wait` (zero: one attempt). Returns null when another holder keeps it. `lifetime` is how long the lock lives if this process dies; the handle renews it while it is held, so the work may take longer.
+
+## `ILockHandle : IAsyncDisposable`
+
+A held lock. Dispose it to release; only this holder's lock is released.
+
+- `string Name { get; }`
+- `long FencingToken { get; }`: A number that grows with every acquisition of this name. Store it with the data the lock protects and refuse writes with a smaller one: a holder that paused (GC, network) past its lifetime can then no longer overwrite the work of the next holder.
+- `CancellationToken Lost { get; }`: Cancelled when the lock could not be renewed and may be held by someone else.
+- `Task<bool> ExtendAsync(CancellationToken cancellationToken = default)`: Extends the lock now; false when it is no longer held.
+
 ## `ISmsSender`
 
 Sends text messages. Throws `MessagingException` when the provider refuses, so a job can retry.

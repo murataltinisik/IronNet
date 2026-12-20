@@ -3,4 +3,4 @@
 
 ## Registration
 
-- `void AddIronNetMemoryCache(this IServiceCollection services)`: Registers the in-process cache as ICacheService (singleton: the data lives in this instance). Use instead of AddIronNetRedisCache for local development, single-server setups and tests.
+- `void AddIronNetMemoryCache(this IServiceCollection services)`: Registers the in-process cache as ICacheService (singleton: the data lives in this instance) and a one-process IDistributedLock. Use instead of AddIronNetRedisCache for local development, single-server setups and tests.

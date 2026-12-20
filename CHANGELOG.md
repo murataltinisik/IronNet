@@ -38,6 +38,7 @@
 - `MaintenanceModeMiddleware` read Redis on every request; the status is now kept in memory for a few seconds and `ExemptPaths` stay available.
 
 ### Added
+- **Distributed locks**: `IDistributedLock` (`TryAcquireAsync`, `AcquireAsync`, `RunExclusiveAsync`) with owner tokens, compare-and-delete release, automatic renewal (`Lost` when it fails) and fencing tokens; Redis (Lua scripts, registered by `AddIronNetRedisCache`) and in-memory (`AddIronNetMemoryCache`). `[SingleInstance("key:{Prop}", WaitSeconds, LifetimeSeconds, PerUser)]` runs one request per key at a time and holds the lock until after the commit (`SingleInstanceBehavior`, after Validation); OpenAPI documents it as 409. Language key: `Exceptions.Lock.Busy`.
 - **MIT License** (`LICENSE`); the NuGet packages carry `PackageLicenseExpression` MIT and the copyright.
 - **Claude skill** (`plugins/ironnet`): a Claude Code plugin with the framework's conventions,
   pitfalls, a complete feature and references generated from this README

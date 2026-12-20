@@ -20,6 +20,10 @@ Mistakes that compile and fail at run time, or leak data.
   fields the DTO shows. Never list password hashes, tokens or codes.
 - **Pipeline behaviors you write** need `where TRequest : notnull` and no `class` constraint, or
   MediatR skips them for `bool`/`Guid` responses (IRN006).
+- **Two requests must not run at once** (charging an order, decreasing stock): `[SingleInstance("orders:{OrderId}")]`,
+  not a check-then-set in the handler. `[Idempotent]` answers a retried request with the first response;
+  `[SingleInstance]` makes a different request wait or get 409. Code outside requests uses `IDistributedLock`,
+  never `SetIfNotExistsAsync` + `RemoveAsync` (an expired holder deletes the next holder's lock).
 - **Do not cache lists of rows the framework writes outside commands (audit logs, logs, verification
   codes)**: no `[CacheRemove]` can clear them, so the page is stale until it expires.
 

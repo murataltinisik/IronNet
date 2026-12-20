@@ -22,7 +22,7 @@ TOPICS = {
     'setup.md': ('Packages, setup and configuration',
                  ['Packages', 'Quick start', 'Configuration', 'Language keys']),
     'pipeline.md': ('Request pipeline, attributes, validation and analyzers',
-                    ['The request pipeline', 'Validation messages', 'Analyzers']),
+                    ['The request pipeline', 'Distributed locks', 'Validation messages', 'Analyzers']),
     'data.md': ('Data: filtering, paging, events, encryption, history, tenants, search, import/export',
                 ['Filtering, sorting and specifications', 'Domain events and the outbox', 'Field encryption',
                  'Change history', 'Multi-tenancy', 'Full-text search', 'Workflows and approvals',

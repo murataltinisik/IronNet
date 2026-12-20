@@ -28,7 +28,8 @@ public sealed record EndpointRequirements(
     IdempotentAttribute? Idempotent,
     CacheableAttribute? Cacheable,
     IReadOnlyList<string> Features,
-    IReadOnlyList<string> Requests)
+    IReadOnlyList<string> Requests,
+    SingleInstanceAttribute? SingleInstance = null)
 {
     public static EndpointRequirements? For(MethodInfo action)
     {
@@ -46,7 +47,8 @@ public sealed record EndpointRequirements(
             One<IdempotentAttribute>(),
             One<CacheableAttribute>(),
             requests.SelectMany(r => r.GetCustomAttributes<FeatureGateAttribute>(inherit: true).Select(f => f.Feature)).Distinct().ToList(),
-            requests.Select(r => r.Name).ToList());
+            requests.Select(r => r.Name).ToList(),
+            One<SingleInstanceAttribute>());
     }
 }
 
@@ -91,6 +93,13 @@ public sealed class IronNetOperationTransformer(IronNetOpenApiOptions options) :
             notes.Add($"Idempotent: the same IdempotencyKey within {idempotent.ExpirationInMinutes} min returns the first response.");
             Respond(operation, "409", "The same request is still running.");
         }
+        if (r.SingleInstance is { } single)
+        {
+            notes.Add(single.WaitSeconds > 0
+                ? $"One at a time{(single.Key.Length > 0 ? $" per {single.Key}" : "")}; a second call waits up to {single.WaitSeconds} s."
+                : $"One at a time{(single.Key.Length > 0 ? $" per {single.Key}" : "")}; a second call is refused.");
+            Respond(operation, "409", "The same operation is already running.");
+        }
         if (r.Cacheable is { } cache) notes.Add($"Cached for {cache.ExpirationInMinutes} min{(cache.PerUser ? " per user" : "")}.");
         if (r.Features.Count > 0) notes.Add($"Behind feature flag {Codes(r.Features)}.");
 
@@ -128,6 +137,7 @@ public sealed class IronNetOperationTransformer(IronNetOpenApiOptions options) :
         if (r.TwoFactor) json["twoFactor"] = true;
         if (r.Captcha) json["captcha"] = true;
         if (r.RateLimit is { } l) json["rateLimit"] = new JsonObject { ["requests"] = l.MaxRequests, ["windowSeconds"] = l.WindowSeconds };
+        if (r.SingleInstance is { } si) json["singleInstance"] = new JsonObject { ["key"] = si.Key, ["waitSeconds"] = si.WaitSeconds };
         if (r.Idempotent is { } i) json["idempotent"] = new JsonObject { ["minutes"] = i.ExpirationInMinutes };
         if (r.Cacheable is { } c) json["cache"] = new JsonObject { ["minutes"] = c.ExpirationInMinutes, ["perUser"] = c.PerUser };
         if (r.Features.Count > 0) json["features"] = new JsonArray(r.Features.Select(x => (JsonNode)x).ToArray());
