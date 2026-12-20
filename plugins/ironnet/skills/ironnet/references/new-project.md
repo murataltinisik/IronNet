@@ -1,8 +1,17 @@
 # Creating a new IronNet project
 
-There is no `dotnet new` template. A project is a copy of the IronNet Web API template (the
-IronNet.TestAPI repository, or IronNet Studio's built-in `ironnet-webapi` template) with the
-template's name, `TestAPI`, replaced.
+There is no `dotnet new` template. A project is a copy of a template repository with the
+template's name, `TestAPI`, replaced by the project's name:
+
+| Template | Repository | Default branch |
+|---|---|---|
+| Web API | `murataltinisik/IronNet.TestAPI` | `master` |
+| IronNet Client (React admin panel) | `murataltinisik/IronNet.Client` | `main` |
+
+Both repositories are private: cloning needs the user's own GitHub access (`gh auth login` or
+their git credentials). If the clone is refused, ask the user for access instead of writing the
+project from memory. IronNet Studio ships the same templates (`builtin:ironnet-webapi`,
+`builtin:ironnet-client`).
 
 ## With IronNet Studio (recommended for people)
 
@@ -24,13 +33,21 @@ When the user has Studio, point them to this wizard instead of doing it by hand.
 
 ## By hand (what the wizard does)
 
-1. **Copy** the template's solution folder to `<parent>/<SolutionName>`. The target must be empty.
+1. **Get the template** into an empty folder `<parent>/<SolutionName>`, without its history:
+   ```bash
+   git clone --depth 1 https://github.com/murataltinisik/IronNet.TestAPI.git <SolutionName>
+   rm -rf <SolutionName>/.git
+   ```
 2. **Rename:** replace `TestAPI` with the project name in every folder name, file name and text
    file (`.cs`, `.csproj`, `.sln`, `.json`, `.txt`…), so `TestAPI.Business` becomes
    `Acme.Shop.Business` and `namespace TestAPI.Entity` becomes `namespace Acme.Shop.Entity`.
    Copy binary files unchanged. Rename `_gitignore` to `.gitignore` if the copy has one, then rename
    the solution file to `<SolutionName>.sln`.
 3. **`.gitignore`:** make sure it contains `.env`.
+   **Personal values:** the template repository is a working app, so its
+   `appsettings.json` holds its owner's mail settings. Empty `ExceptionHandling:AlertRecipientEmail`
+   and every value under `Mail` (`Host`, `Username`, `FromEmail`…), then search the copy for `@` to
+   make sure no address is left. The new project's own values go into its `.env`.
 4. **IronNet references:** the template references the framework's built DLLs through
    `<Reference Include="IronNet.X"><HintPath>..\..\IronNet\…\bin\Debug\net10.0\IronNet.X.dll</HintPath></Reference>`.
    Either point those HintPaths at the framework folder on this machine and build it
@@ -62,9 +79,39 @@ When the user has Studio, point them to this wizard instead of doing it by hand.
    users with SQL.
 10. **Run:** `dotnet run` and open `/scalar` in development to see the API.
 
+## The IronNet Client (optional)
+
+The admin panel for the API, inside the solution folder as `<Name>.Client` (Studio looks for it there):
+
+1. `git clone --depth 1 https://github.com/murataltinisik/IronNet.Client.git <Name>.Client`, then
+   `rm -rf <Name>.Client/.git`.
+2. Replace `TestAPI` with the project name in every text file (titles, README,
+   `deploy/deploy.env.example`).
+3. `.env` in the client folder: `VITE_API_URL=http://localhost:<api http port>`. Vite forwards `/api`
+   to it in development. The `.gitignore` already excludes `.env` and `deploy/deploy.env`.
+4. `npm install`, then `npm run dev`. `npm run build` must pass. `npm run deploy` publishes to a VPS
+   behind Nginx (settings in `deploy/deploy.env`, from `deploy.env.example`).
+
+## Putting the new project on GitHub
+
+Offer it when the project builds; do it only after the user says yes, and ask for the repository
+name (default: the solution name). Create it **private** unless the user asks for public.
+
+```bash
+git init -b main
+git add -A
+git status --short | grep -E '(^|/)\.env$|deploy\.env$' && echo "STOP: a secrets file is staged"
+git commit -m "Create <SolutionName> from the IronNet templates"
+gh repo create <name> --private --source . --push
+```
+
+Before the commit, `.env` and `deploy/deploy.env` must not be staged and no personal value from
+the template may remain. Commit under the user's own git identity.
+
 ## Checks after creating
 
 - No `TestAPI` left anywhere: search the new folder for it.
+- No e-mail address or SMTP host from the template in `appsettings.json`.
 - `dotnet build` with no errors and no IRN warnings.
 - `GET /health` is healthy (SQL Server and Redis).
 - Logging in with the seeded administrator returns an access token.
