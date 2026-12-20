@@ -82,7 +82,7 @@ payments and Turkish e-invoices.
 | `references/auth.md` | 2FA, sessions and devices, external logins, passkeys, impersonation |
 | `references/messaging.md` | Background jobs, mail templates, notifications, SMS/push, webhooks, reports |
 | `references/web.md` | Outgoing HTTP, ETags, API versions, OpenAPI, runtime settings, feature flags, telemetry |
-| `references/files.md` | S3/Azure storage, upload checks, images |
+| `references/files.md` | S3/Azure storage, upload checks, images, PDF documents and invoice PDFs |
 | `references/turkiye.md` | TCKN/VKN/IBAN validators, Money and TCMB rates, iyzico/PayTR/Stripe, e-Fatura/e-Arşiv |
 | `references/testing.md` | `IronNetTestHost`: requests through the real pipeline with fakes |
 | `references/testing-guide.md` | Setting up `{Ns}.Tests` and what to test in a feature |

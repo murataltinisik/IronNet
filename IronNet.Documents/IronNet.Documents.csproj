@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>PDF documents for IronNet (SkiaSharp, MIT): paragraphs, headings, tables that break across pages with repeated headers, columns, boxes, images and vector QR codes; fonts embedded with only the glyphs used (DejaVu Sans, Turkish included). An e-Fatura / e-Arşiv invoice view with GİB QR code.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
+        <ProjectReference Include="../IronNet.EInvoice/IronNet.EInvoice.csproj" />
+        <ProjectReference Include="../IronNet.Turkiye/IronNet.Turkiye.csproj" />
+        <PackageReference Include="SkiaSharp" />
+        <!-- Linux servers and containers have no system Skia; the fonts ship inside the package. -->
+        <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+        <PackageReference Include="QRCoder" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Include="Fonts/DejaVuSans.ttf" LogicalName="IronNet.Documents.Fonts.DejaVuSans.ttf" />
+        <EmbeddedResource Include="Fonts/DejaVuSans-Bold.ttf" LogicalName="IronNet.Documents.Fonts.DejaVuSans-Bold.ttf" />
+        <None Include="Fonts/LICENSE-DejaVu.txt" Pack="true" PackagePath="\" />
+    </ItemGroup>
+
+</Project>
