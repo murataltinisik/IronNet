@@ -118,7 +118,7 @@ Commands (each loads this skill):
   `/ironnet:translate`.
 - Framework: `/ironnet:job`, `/ironnet:workflow <Entity>`, `/ironnet:import-export <Entity>`, `/ironnet:search <Entity>`,
   `/ironnet:mail-template <Name>`, `/ironnet:webhook <out|in>`, `/ironnet:multi-tenant`.
-- Client: `/ironnet:client-screen <Feature>`, `/ironnet:client-sync`.
+- Client: `/ironnet:client-screen <Feature>`, `/ironnet:client-sync [API repo URL | folder]` (also for an API in another repository).
 - Check: `/ironnet:check`, `/ironnet:why403 <route>`, `/ironnet:review`, `/ironnet:deploy-check`, `/ironnet:upgrade`,
   `/ironnet:security-audit`, `/ironnet:kvkk-audit`, `/ironnet:perf`, `/ironnet:api-diff [base]`, `/ironnet:explain-error`.
 - Docs and infrastructure: `/ironnet:explain [feature]`, `/ironnet:http-file`, `/ironnet:docker`, `/ironnet:ci`.

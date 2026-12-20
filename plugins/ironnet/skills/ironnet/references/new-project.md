@@ -93,6 +93,10 @@ there). How it works inside: `client.md`.
 4. `npm install`, then `npm run dev`. `npm run build` must pass. `npm run deploy` publishes to a VPS
    behind Nginx (settings in `deploy/deploy.env`, from `deploy.env.example`).
 
+A Client in its own repository, for an API that already exists elsewhere: do steps 1–4 in a new folder (name
+`<Name>.Client`), then `/ironnet:client-sync <API GitHub URL or folder>` writes the screens for the API's own
+features and records the source in `.ironnet/backend.json`.
+
 ## Putting the new project on GitHub
 
 Offer it when the project builds; do it only after the user says yes, and ask for the repository

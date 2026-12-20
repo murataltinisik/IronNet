@@ -1687,7 +1687,7 @@ back to Claude (`IRONNET_CHECK_HOOK=0` turns it off). The other commands:
 | `/ironnet:translate [languages]` | Missing language keys filled with real texts in every language |
 | `/ironnet:job`, `workflow`, `import-export`, `search`, `mail-template`, `webhook`, `multi-tenant` | A framework feature set up in the project the way the README describes it |
 | `/ironnet:client-screen <Feature>` | A Client screen: list, form, RTK Query endpoints, route, menu, texts, permissions |
-| `/ironnet:client-sync` | The API controllers the Client does not call yet; screens for them on request |
+| `/ironnet:client-sync [repo URL \| folder \| OpenAPI URL]` | The API controllers the Client does not call yet, also from an API in another repository (GitHub URL, folder or OpenAPI address); changes since the last sync; screens on request |
 | `/ironnet:why403 <route>` | Why an endpoint answers 401/403/402/409/429/500 |
 | `/ironnet:review [base]` | Pending changes reviewed before a commit, with a pull request summary |
 | `/ironnet:deploy-check` | The production checklist against the solution |

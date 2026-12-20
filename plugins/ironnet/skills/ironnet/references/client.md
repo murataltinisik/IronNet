@@ -109,6 +109,12 @@ IronNet Studio's "Sync client" writes all of this from the controllers. Without 
 5. **Route:** a lazy import and `'/products': ProductsPage` in `PAGES` (`src/App.tsx`).
 6. **Texts** in `tr.ts` and `en.ts`: `nav.products`, `pages.products`, and the page's own keys.
 
+**API in another repository.** The Client does not need the API next to it: `/ironnet:client-sync <GitHub URL |
+folder | OpenAPI URL>` reads the controllers from there (a read-only shallow clone for a repository) and writes the
+screens. `.ironnet/backend.json` in the Client remembers the source and the synced commit, so later syncs need no
+argument and also report what changed in the API since then. An OpenAPI document lacks permissions, `QueryFields` and
+validator rules, so the source code is preferred. `VITE_API_URL` still points at the running API.
+
 A file that Studio synced starts with `// Synced from <Plural>Controller by IronNet Studio`. Edit it
 freely. A later sync only adds endpoints that are missing, so keep the file and its export names.
 Changes to the backend do not touch the client by themselves: sync (or add the screen) after the
