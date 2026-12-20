@@ -100,7 +100,7 @@ name (default: the solution name). Create it **private** unless the user asks fo
 ```bash
 git init -b main
 git add -A
-git status --short | grep -E '(^|/)\.env$|deploy\.env$' && echo "STOP: a secrets file is staged"
+git diff --cached --name-only | grep -E '(^|/)(\.env|deploy\.env)$' && echo "STOP: a secrets file is staged"
 git commit -m "Create <SolutionName> from the IronNet templates"
 gh repo create <name> --private --source . --push
 ```
