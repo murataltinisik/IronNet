@@ -666,6 +666,68 @@ comment is missing. Each move adds a `WorkflowTransition` row (who, impersonator
 Language keys: `Exceptions.Workflow.InvalidTransition`, `Exceptions.Workflow.NotPermitted`,
 `Exceptions.Workflow.CommentRequired`.
 
+## Comments, attachments and activity
+
+Comments, files and a history line on any entity, without a table per type. `EntityRef.Of<Order>(id)` names the
+record; three tables hold everything: `EntityComments`, `EntityAttachments` and `ActivityEntries`.
+
+```csharp
+// OnModelCreating (before ApplyIronNetMultiTenancy / ApplyIronNetConventions, which add the tenant and soft-delete filters)
+modelBuilder.ApplyIronNetCollaboration().ApplyIronNetConventions();
+
+// Program.cs (attachments need an IStorageService: AddIronNetStorage)
+builder.Services.AddIronNetCollaboration<AppDbContext>(builder.Configuration);
+```
+
+```csharp
+public sealed class AddOrderCommentHandler(IComments comments, IUnitOfWork unitOfWork)
+    : IRequestHandler<AddOrderCommentCommand, Guid>
+{
+    public async Task<Guid> Handle(AddOrderCommentCommand request, CancellationToken cancellationToken)
+    {
+        var comment = await comments.AddAsync(EntityRef.Of<Order>(request.OrderId), request.Body,
+            parentId: request.ReplyTo, mentions: request.Mentions, cancellationToken: cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return comment.Id;
+    }
+}
+```
+
+- **`IComments`**: `AddAsync` (the current user is the author; a reply to a reply joins the top-level thread),
+  `EditAsync` and `DeleteAsync` (only the author or users with `ModeratePermission`, otherwise 403; deleting removes the
+  replies too, as soft delete), `ListAsync` (threads, oldest first) and `CountAsync`.
+- **`IAttachments`**: `AddAsync(target, stream, fileName, contentType)` stores the file through `IStorageService` at once
+  (its upload checks apply) and adds the row; `ListAsync`, `OpenAsync` (row and stream; 404 when either is gone),
+  `UrlAsync` (signed link on S3/Azure, null on local storage), `DeleteAsync` (soft delete, the file stays) and
+  `PurgeDeletedAsync(olderThan)`, which removes files and rows from a job and saves by itself.
+- **`IActivityFeed`**: `Record(target, verb, data)` adds a line by the current user (null actor for jobs) with
+  `data` as JSON; `ForAsync(target, take, before)` and `ByActorAsync(userId, take, before)` page newest first by time.
+  Comments and attachments record `commented`, `comment.edited`, `comment.deleted`, `attached` and
+  `attachment.deleted` (`ActivityVerbs`); record your own ("status.changed") next to your changes.
+- **Events**: `CommentAdded` (with the mentioned user ids, the author left out) and `AttachmentAdded` are domain events,
+  so they go through the outbox and their handlers run only after the save. Notify mentioned users there:
+
+```csharp
+public sealed class NotifyMentioned(INotificationService notifications) : INotificationHandler<CommentAdded>
+{
+    public Task Handle(CommentAdded e, CancellationToken cancellationToken) => e.Mentioned.Count == 0
+        ? Task.CompletedTask
+        : notifications.SendAsync(new NotificationMessage
+        {
+            Type = "comment.mention", Title = "Notifications.Mentioned", Link = $"/orders/{e.EntityId}"
+        }, e.Mentioned, cancellationToken);
+}
+```
+
+Nothing is saved by the services (except the purge): they add to your DbContext, and your unit of work commits the
+comment, its activity line and its outbox message together. The rows are tenant entities (`ITenantEntity`), so with
+multi-tenancy each tenant sees only its own. The services do not check that the user may see the record itself:
+check that in your handler (load the order with its own permission) before you comment on it or list its comments.
+
+Options (`IronNet:Services:Collaboration`): `MaxCommentLength` (10000), `ModeratePermission` (`Comments.Moderate`),
+`StorageFolder` (`attachments`), `RecordActivity` (true). Language keys: `Exceptions.Collaboration.SignIn`,
+`.NotOwner`, `.NotFound`, `.EmptyComment`, `.CommentTooLong`, `.WrongThread`, `.FileName`.
+
 ## Full-text search
 
 ```csharp

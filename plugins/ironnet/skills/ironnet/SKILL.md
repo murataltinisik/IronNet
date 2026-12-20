@@ -78,7 +78,7 @@ payments and Turkish e-invoices.
 | `references/pitfalls.md` | Mistakes that compile but fail at run time |
 | `references/setup.md` | Package list, `Program.cs`, every configuration section and default, secret vaults (HashiCorp Vault, Azure Key Vault) |
 | `references/pipeline.md` | Behavior order, attributes, input guards, API keys, validation messages, analyzers |
-| `references/data.md` | Filtering/sorting, cursor paging, outbox, encryption, history, tenants, search, workflows, CSV/Excel, KVKK |
+| `references/data.md` | Filtering/sorting, cursor paging, outbox, encryption, history, tenants, search, workflows, comments/attachments/activity feed, CSV/Excel, KVKK |
 | `references/auth.md` | 2FA, sessions and devices, external logins, passkeys, impersonation |
 | `references/messaging.md` | Background jobs, mail templates, notifications, SMS/push, webhooks, reports |
 | `references/web.md` | Outgoing HTTP, ETags, API versions, OpenAPI, runtime settings, feature flags, telemetry |

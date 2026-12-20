@@ -22,6 +22,7 @@ New language keys go into **every** `lang/*.json` of the project.
 ### Language keys added
 
 - `Exceptions.Filter.Invalid`
+- `Exceptions.Collaboration.*`
 - `Exceptions.Plan.FeatureRequired`
 - `Exceptions.Quota.Exceeded`
 - `Plans.{code}`

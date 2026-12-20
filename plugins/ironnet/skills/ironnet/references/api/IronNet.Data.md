@@ -5,6 +5,8 @@
 
 - `ModelBuilder ApplyIronNetBilling(this ModelBuilder modelBuilder)`: Maps "Subscriptions" and "QuotaUsages". Call in OnModelCreating, then add a migration.
 - `IServiceCollection AddIronNetBilling<TContext>(this IServiceCollection services, IConfiguration? configuration)`: Plans, subscriptions and quotas (options "IronNet:Services:Billing"): `ISubscriptions`, `IQuotas`, the pipeline's [RequiresPlanFeature] / [ConsumesQuota] and a background service that ends trials, past-due and cancelled subscriptions. Requires `ApplyIronNetBilling()` in the model. Register live counters with `services.AddScoped<IUsageCounter, UserCounter>()`.
+- `ModelBuilder ApplyIronNetCollaboration(this ModelBuilder modelBuilder)`: Maps "EntityComments", "EntityAttachments" and "ActivityEntries". Call in OnModelCreating before ApplyIronNetMultiTenancy / ApplyIronNetConventions (they add the tenant and soft-delete filters), then add a migration.
+- `IServiceCollection AddIronNetCollaboration<TContext>(this IServiceCollection services, IConfiguration? configuration = null)`: Comments, attachments and the activity feed on any entity (options "IronNet:Services:Collaboration"): `IComments`, `IAttachments` (needs an IStorageService) and `IActivityFeed`. They add to your DbContext; your SaveChanges (or unit of work) commits them. Requires `ApplyIronNetCollaboration()` in the model.
 - `ModelBuilder ApplyIronNetConventions(this ModelBuilder modelBuilder)`: Applies IronNet conventions to every entity in the model. Call it at the end of OnModelCreating (after ApplyConfigurationsFromAssembly): ISoftDelete: global query filter `!IsDeleted`, for entities that do not already define a filter of their own. IConcurrencyAware: ConcurrencyStamp becomes a concurrency token.
 - `DbContextOptionsBuilder UseIronNet(this DbContextOptionsBuilder builder)`: Adds the IronNet SaveChanges interceptor (timestamps, soft delete dates, concurrency stamps). Usage: `services.AddDbContext<AppDbContext>(o => o.UseSqlServer(cs).UseIronNet());`
 - `DbContextOptionsBuilder<TContext> UseIronNet<TContext>(this DbContextOptionsBuilder<TContext> builder)`: Generic form, so the call can be chained where a DbContextOptionsBuilder<TContext> is expected.
@@ -32,6 +34,29 @@
 Told when the background service changes a subscription (send "your trial ended" mails here).
 
 - `Task ChangedAsync(string ownerId, SubscriptionStatus from, SubscriptionStatus to, CancellationToken cancellationToken)`
+
+## `IComments`
+
+- `Task<EntityComment> AddAsync(EntityRef target, string body, Guid? parentId = null, IEnumerable<string>? mentions = null, CancellationToken cancellationToken = default)`: Adds a comment by the current user (a reply when `parentId` is given; replies to a reply join its thread). Raises `CommentAdded`. Saved with your SaveChanges.
+- `Task<EntityComment> EditAsync(Guid id, string body, CancellationToken cancellationToken = default)`: Only the author or a moderator; otherwise 403.
+- `Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)`: Soft-deletes the comment and its replies. Only the author or a moderator.
+- `Task<IReadOnlyList<CommentThread>> ListAsync(EntityRef target, CancellationToken cancellationToken = default)`: Top-level comments, oldest first, each with its replies.
+- `Task<int> CountAsync(EntityRef target, CancellationToken cancellationToken = default)`
+
+## `IAttachments`
+
+- `Task<EntityAttachment> AddAsync(EntityRef target, Stream content, string fileName, string? contentType = null, CancellationToken cancellationToken = default)`: Stores the file at once (the storage's upload checks apply) and adds the row, which your SaveChanges commits. Raises `AttachmentAdded`.
+- `Task<IReadOnlyList<EntityAttachment>> ListAsync(EntityRef target, CancellationToken cancellationToken = default)`
+- `Task<AttachmentContent> OpenAsync(Guid id, CancellationToken cancellationToken = default)`: The file's stream; 404 when the row or the file is gone. Dispose the stream.
+- `Task<string?> UrlAsync(Guid id, TimeSpan expiresIn, CancellationToken cancellationToken = default)`: A signed download link when the storage supports it (S3, Azure), otherwise null: stream with OpenAsync.
+- `Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)`: Soft-deletes the row; the file stays until `PurgeDeletedAsync`. Only the uploader or a moderator.
+- `Task<int> PurgeDeletedAsync(TimeSpan olderThan, CancellationToken cancellationToken = default)`: Removes the files and rows of attachments deleted more than `olderThan` ago, and saves. Run it from a job; returns how many were removed.
+
+## `IActivityFeed`
+
+- `ActivityEntry Record(EntityRef target, string verb, object? data = null)`: Adds an entry by the current user (or the system); `data` is stored as JSON.
+- `Task<IReadOnlyList<ActivityEntry>> ForAsync(EntityRef target, int take = 50, DateTime? before = null, CancellationToken cancellationToken = default)`: Newest first; page with `before` (the last entry's At).
+- `Task<IReadOnlyList<ActivityEntry>> ByActorAsync(string actorId, int take = 50, DateTime? before = null, CancellationToken cancellationToken = default)`
 
 ## `ITenantDbContext`
 
