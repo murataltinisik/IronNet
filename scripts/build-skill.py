@@ -41,6 +41,7 @@ TOPICS = {
     'turkiye.md': ('Turkey: TCKN/VKN/IBAN, NVİ check, money and TCMB rates, payments, subscriptions and quotas, e-invoices',
                    ['Turkish values', 'Money and exchange rates', 'Payments (iyzico, PayTR, Stripe)', 'Plans, subscriptions and quotas',
                     'Cargo (Yurtiçi, Aras, MNG, Sürat)', 'E-invoices (e-Fatura, e-Arşiv)']),
+    'ai.md': ('AI: Claude, OpenAI, Ollama, the assistant and semantic search', ['AI (Claude, OpenAI, Ollama)']),
     'testing.md': ('Testing with IronNetTestHost', ['Testing']),
 }
 # Sections for people working on IronNet itself, not for its users.

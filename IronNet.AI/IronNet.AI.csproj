@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>AI for IronNet on Microsoft.Extensions.AI: Claude (official Anthropic SDK), OpenAI / OpenAI-compatible servers and Ollama behind IChatClient and IEmbeddingGenerator from configuration; ask, extract typed data, summarize and classify; semantic search over your records with chunking and an in-memory or EF Core vector store.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
+        <PackageReference Include="Anthropic" />
+        <PackageReference Include="Microsoft.Extensions.AI" />
+        <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
+        <PackageReference Include="OllamaSharp" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+        <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    </ItemGroup>
+
+</Project>

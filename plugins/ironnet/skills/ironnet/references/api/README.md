@@ -7,6 +7,7 @@ implemented by the package of the same area. Inject the interface; never the imp
 
 | File | Interfaces |
 |---|---|
+| `IronNet.AI.md` | IAiAssistant, IVectorStore, ISemanticIndex |
 | `IronNet.Authentication.md` | IExternalLoginService, IExternalLoginStore, IPasskeyService, IPasskeyStore |
 | `IronNet.BackgroundJobs.md` | IBackgroundJobStore |
 | `IronNet.BackgroundJobs.Hangfire.md` | registration only |

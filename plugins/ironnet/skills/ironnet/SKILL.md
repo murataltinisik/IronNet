@@ -84,6 +84,7 @@ payments and Turkish e-invoices.
 | `references/web.md` | Outgoing HTTP, ETags, API versions, OpenAPI, runtime settings, feature flags, telemetry |
 | `references/files.md` | S3/Azure storage, upload checks, images, PDF documents and invoice PDFs |
 | `references/turkiye.md` | TCKN/VKN/IBAN validators, NVİ (MERNİS) check, Money and TCMB rates, iyzico/PayTR/Stripe, plans/subscriptions/quotas (402), cargo (Yurtiçi/Aras/MNG/Sürat), e-Fatura/e-Arşiv with İzibiz/Uyumsoft/eLogo/Sovos, e-İrsaliye, e-SMM |
+| `references/ai.md` | IronNet.AI: Claude/OpenAI/Ollama as `IChatClient`, `IAiAssistant` (ask, extract, classify, summarize, translate), semantic search and answers, vector stores |
 | `references/testing.md` | `IronNetTestHost`: requests through the real pipeline with fakes |
 | `references/testing-guide.md` | Setting up `{Ns}.Tests` and what to test in a feature |
 | `references/troubleshooting.md` | Symptom → cause: 403/401/500, startup errors, IRN warnings, leaks, stale caches |
