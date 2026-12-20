@@ -252,6 +252,39 @@ Signing with the financial seal and delivery go through a special integrator (ö
 `IronNet.EInvoice.Integrators` has four; for another, implement `IEInvoiceProvider` (`FindRecipientAsync`,
 `SendAsync`, `GetStatusAsync`). `InMemoryEInvoiceProvider` stands in for development and tests.
 
+### e-İrsaliye and e-SMM
+
+```csharp
+builder.Services.AddIronNetEDespatch();      // + your integrator as IEDespatchProvider (inMemory: true for tests)
+builder.Services.AddIronNetESmm();           // + IESmmProvider
+
+await _despatches.SendAsync(new DespatchAdvice
+{
+    Number = "IRS2026000000001", IssueDate = today, DespatchDate = today, DespatchTime = new(9, 30),
+    Supplier = company, Customer = buyer,                       // DeliveryAddress when the goods go elsewhere
+    Plate = "34ABC123", Drivers = [new Driver("Mehmet", "Kaya", "10000000146")],   // or Carrier = cargo company
+    Lines = [new DespatchLine { Name = "Sunucu kabini", Quantity = 2, UnitPrice = 12500 }]
+});
+
+var receipt = new FreelanceReceipt                             // serbest meslek makbuzu
+{
+    Number = "SMM2026000000001", IssueDate = today, Issuer = me, Client = client,
+    Lines = [new FreelanceReceiptLine { Name = "Danışmanlık", Gross = 10_000 }],   // VAT 20 % by default
+    VatWithholdingPercent = 50                                  // KDV tevkifatı 5/10, when it applies
+};
+FreelanceReceiptTotals.Of(receipt);     // Gross 10 000, stopaj 2 000 (20 % from companies, 0 from people), VAT 2 000, net 9 000
+await _smm.SendAsync(receipt);
+```
+
+`DespatchWriter` writes UBL-TR DespatchAdvice (TEMELIRSALIYE, SEVK) and `DespatchChecks` applies GİB's rules:
+a delivery address with district, city and a valid postal code, a driver with plate or a carrier, drivers' TCKN,
+the despatch date and time. `IEDespatchService.SendAsync` refuses customers who are not e-İrsaliye users
+(they get a printed waybill). `FreelanceReceiptWriter` writes the e-SMM as a UBL Invoice with ProfileID
+EARSIVBELGE and type SERBESTMESLEKMAKBUZU: income tax withholding (GV stopajı, 0003) in the tax total, VAT
+withholding (9015) in the withholding total, gross calculation. Both documents pass the UBL 2.1 schema; the
+integrator signs them. The integrators above send e-Fatura and e-Arşiv only: implement `IEDespatchProvider` /
+`IESmmProvider` for your integrator's e-İrsaliye and e-SMM services.
+
 ### Integrators (İzibiz, Uyumsoft, eLogo, Sovos)
 
 ```csharp

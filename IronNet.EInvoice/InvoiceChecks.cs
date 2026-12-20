@@ -56,7 +56,7 @@ public static class InvoiceChecks
         return errors;
     }
 
-    private static void Party(List<string> errors, string at, InvoiceParty party)
+    internal static void Party(List<string> errors, string at, InvoiceParty party)
     {
         if (party.TaxNumber is not ({ Length: 10 } or { Length: 11 }) || !party.TaxNumber.All(char.IsAsciiDigit))
             errors.Add($"{at}.TaxNumber: must be a 10-digit VKN or an 11-digit TCKN.");

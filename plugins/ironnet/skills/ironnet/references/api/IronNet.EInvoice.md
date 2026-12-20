@@ -4,6 +4,21 @@
 ## Registration
 
 - `IServiceCollection AddIronNetEInvoice(this IServiceCollection services, bool inMemory = false)`: The e-invoice service. Register your integrator as IEInvoiceProvider, or pass `inMemory` for development and tests.
+- `IServiceCollection AddIronNetEDespatch(this IServiceCollection services, bool inMemory = false)`: e-İrsaliye. Register your integrator as IEDespatchProvider, or pass `inMemory`.
+- `IServiceCollection AddIronNetESmm(this IServiceCollection services, bool inMemory = false)`: e-SMM. Register your integrator as IESmmProvider, or pass `inMemory`.
+
+## `IEDespatchProvider`
+
+The integrator side of e-İrsaliye: user list, sending, status. Implement it for yours.
+
+- `Task<EInvoiceRecipient?> FindRecipientAsync(string taxNumber, CancellationToken cancellationToken = default)`: The registered e-İrsaliye user with this VKN/TCKN, or null.
+- `Task<EInvoiceSubmission> SendAsync(EDespatchDocument document, CancellationToken cancellationToken = default)`
+- `Task<EInvoiceSubmission?> GetStatusAsync(Guid uuid, CancellationToken cancellationToken = default)`
+
+## `IEDespatchService`
+
+- `EDespatchDocument Prepare(DespatchAdvice despatch, string? recipientAlias = null)`: Checks the waybill and writes its XML; throws `InvalidInvoiceException`.
+- `Task<EInvoiceSubmission> SendAsync(DespatchAdvice despatch, CancellationToken cancellationToken = default)`: Sends to a registered e-İrsaliye user. Throws `InvalidInvoiceException` when the customer is not one: then the goods travel with a printed waybill.
 
 ## `IEInvoiceProvider`
 
@@ -18,6 +33,18 @@ An e-invoice integrator (özel entegratör): signs documents with the company's 
 - `Task<InvoiceProfile> ProfileForAsync(InvoiceParty buyer, bool commercial = false, CancellationToken cancellationToken = default)`: The scenario for `buyer`: e-Fatura (Basic, or Commercial when `commercial`) for registered users, e-Arşiv for everyone else.
 - `EInvoiceDocument Prepare(Invoice invoice, string? recipientAlias = null)`: Checks the invoice and writes its XML; throws `InvalidInvoiceException`.
 - `Task<EInvoiceSubmission> SendAsync(Invoice invoice, CancellationToken cancellationToken = default)`: Prepares and sends the invoice. Refuses an e-Fatura to a buyer that is not registered and an e-Arşiv invoice to one that is (GİB rejects both).
+
+## `IESmmProvider`
+
+The integrator side of e-SMM. Implement it for yours.
+
+- `Task<EInvoiceSubmission> SendAsync(FreelanceReceipt receipt, byte[] xml, CancellationToken cancellationToken = default)`
+- `Task<EInvoiceSubmission?> GetStatusAsync(Guid uuid, CancellationToken cancellationToken = default)`
+
+## `IESmmService`
+
+- `byte[] Prepare(FreelanceReceipt receipt)`: Checks the receipt and writes its XML; throws `InvalidInvoiceException`.
+- `Task<EInvoiceSubmission> SendAsync(FreelanceReceipt receipt, CancellationToken cancellationToken = default)`
 
 ## `IInvoiceNumberSequence`
 

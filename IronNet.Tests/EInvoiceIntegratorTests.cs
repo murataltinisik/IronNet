@@ -188,7 +188,7 @@ public class EInvoiceIntegratorTests
         XNamespace wsse = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd";
         var security = fake.Header(0)!.Element(wsse + "Security")!;
         Assert.Equal("Uyumsoft", security.Descendants(wsse + "Username").Single().Value);
-        Assert.Single(security.Descendants().Where(e => e.Name.LocalName == "Timestamp"));
+        Assert.Single(security.Descendants(), e => e.Name.LocalName == "Timestamp");
         Assert.Equal("https://efatura-test.uyumsoft.com.tr/Services/Integration", fake.Calls[0].Request.RequestUri!.ToString());
 
         var sent = await uyumsoft.SendAsync(Document(InvoiceProfile.Basic, "urn:mail:defaultpk@ornek.com"));

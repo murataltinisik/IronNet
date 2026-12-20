@@ -34,7 +34,7 @@
 | `IronNet.Notifications` | Notification center: in-app list and read state, preferences, SignalR, e-mail/SMS/push fan-out |
 | `IronNet.Turkiye` | TCKN, VKN, IBAN, mobile and plate checks (FluentValidation), the 81 provinces, amounts in Turkish words, TCMB exchange rates |
 | `IronNet.Payments` | iyzico, PayTR and Stripe hosted payment pages: checkout, verified callbacks, refunds |
-| `IronNet.EInvoice` | e-Fatura / e-Arşiv in UBL-TR 1.2, totals to the kuruş, checks before sending, integrator abstraction |
+| `IronNet.EInvoice` | e-Fatura / e-Arşiv, e-İrsaliye and e-SMM in UBL-TR 1.2, totals to the kuruş, checks before sending, integrator abstraction |
 | `IronNet.Secrets.Vault` | HashiCorp Vault KV v2 as a configuration source (token, AppRole, Kubernetes; reload) |
 | `IronNet.Secrets.AzureKeyVault` | Azure Key Vault as a configuration source (managed identity, per-app prefix, reload) |
 | `IronNet.Shipping` | Cargo with Yurtiçi, Aras, MNG and Sürat: create, cancel, track with one status set |

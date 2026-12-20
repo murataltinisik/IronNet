@@ -155,4 +155,28 @@ public static class EInvoiceExtensions
         services.TryAddScoped<IEInvoiceService, EInvoiceService>();
         return services;
     }
+
+    /// <summary>e-İrsaliye. Register your integrator as IEDespatchProvider, or pass <paramref name="inMemory"/>.</summary>
+    public static IServiceCollection AddIronNetEDespatch(this IServiceCollection services, bool inMemory = false)
+    {
+        if (inMemory)
+        {
+            services.TryAddSingleton<InMemoryEDespatchProvider>();
+            services.TryAddSingleton<IEDespatchProvider>(sp => sp.GetRequiredService<InMemoryEDespatchProvider>());
+        }
+        services.TryAddScoped<IEDespatchService, EDespatchService>();
+        return services;
+    }
+
+    /// <summary>e-SMM. Register your integrator as IESmmProvider, or pass <paramref name="inMemory"/>.</summary>
+    public static IServiceCollection AddIronNetESmm(this IServiceCollection services, bool inMemory = false)
+    {
+        if (inMemory)
+        {
+            services.TryAddSingleton<InMemoryESmmProvider>();
+            services.TryAddSingleton<IESmmProvider>(sp => sp.GetRequiredService<InMemoryESmmProvider>());
+        }
+        services.TryAddScoped<IESmmService, ESmmService>();
+        return services;
+    }
 }
