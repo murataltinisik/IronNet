@@ -44,7 +44,7 @@ TOPICS = {
     'testing.md': ('Testing with IronNetTestHost', ['Testing']),
 }
 # Sections for people working on IronNet itself, not for its users.
-SKIPPED = {'Development'}
+SKIPPED = {'Development', 'License'}
 
 
 def sections(readme: str) -> dict[str, str]:

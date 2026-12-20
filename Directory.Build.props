@@ -21,6 +21,8 @@
         <RepositoryUrl>https://github.com/murataltinisik/IronNet</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
         <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <Copyright>Copyright (c) 2026 Murat Altınışık</Copyright>
 
         <!-- XML docs ship inside the packages so IntelliSense shows the comments. -->
         <GenerateDocumentationFile>true</GenerateDocumentationFile>

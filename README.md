@@ -1179,3 +1179,7 @@ script fails when a new README section is not assigned to a reference file.
 payments, a Turkish feature request, stale caches, Client screens, Studio's Generator, Redis keys,
 message placeholders). `claude plugin eval plugins/ironnet` runs every case with and without the plugin and
 reports the difference; it calls the model, so it is not part of CI.
+
+## License
+
+IronNet is released under the [MIT License](LICENSE).

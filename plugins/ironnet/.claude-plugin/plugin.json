@@ -6,5 +6,6 @@
     "name": "Murat Altınışık"
   },
   "repository": "https://github.com/murataltinisik/ironnet",
-  "icon": ".claude-plugin/icon.png"
+  "icon": ".claude-plugin/icon.png",
+  "license": "MIT"
 }

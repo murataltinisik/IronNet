@@ -38,6 +38,7 @@
 - `MaintenanceModeMiddleware` read Redis on every request; the status is now kept in memory for a few seconds and `ExemptPaths` stay available.
 
 ### Added
+- **MIT License** (`LICENSE`); the NuGet packages carry `PackageLicenseExpression` MIT and the copyright.
 - **Claude skill** (`plugins/ironnet`): a Claude Code plugin with the framework's conventions,
   pitfalls, a complete feature and references generated from this README
   (`scripts/build-skill.py`); examples for uploads, per-user lists, background jobs, payments and
