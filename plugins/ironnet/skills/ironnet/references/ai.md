@@ -60,7 +60,9 @@ var answer = await index.AnswerAsync("faq", "Ürünü kaç gün içinde iade ede
 ```
 
 Text is cut into overlapping chunks (`TextChunker.Split`), embedded and stored; `IndexAsync` replaces a record's
-earlier chunks and `RemoveAsync` drops them. Index from a domain event handler or a job when the record changes.
+earlier chunks and `RemoveAsync` drops them. Index when the record changes: in the same command (the command's
+transaction saves the `EfVectorStore` rows with the record), or in a background job for bulk re-indexing, which then
+calls `IUnitOfWork.SaveChangesAsync` itself because no command transaction runs there.
 Search returns one hit per record above `minScore` (cosine, default 0.3). `AnswerAsync` answers only from the best
 chunks, cites them as `[id]` and says so when they do not hold the answer. The index does not know permissions:
 filter hits by what the user may see, and use one collection per tenant (`$"products:{tenantId}"`) in multi-tenant apps.

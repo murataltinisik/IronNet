@@ -45,8 +45,8 @@ payments and Turkish e-invoices.
   `references/studio.md` and `references/database-redis.md`, and point to the Studio tool that does
   the job (Generator, Migrations, Endpoints, Permission audit) instead of only writing code.
 - **New feature or endpoint:** follow `references/conventions.md` and its checklist. A complete
-  feature is in `examples/feature.md`; for uploads, per-user lists, background jobs, payments and
-  e-invoices start from the matching file in `examples/`.
+  feature is in `examples/feature.md`; for uploads, per-user lists, background jobs, payments,
+  e-invoices, plans and quotas, comments/attachments, AI and cargo start from the matching file in `examples/`.
 - **Something fails at run time** (403 for everyone, 500 when anonymous, the app does not start, a list
   shows other users' rows, a key instead of a text): read `references/troubleshooting.md`.
 - **Before using an IronNet API you have not used in this project**, read its reference, and for the
@@ -104,6 +104,10 @@ payments and Turkish e-invoices.
 | `examples/background-job.md` | Jobs queued by commands, recurring jobs, idempotent handlers |
 | `examples/payment.md` | Checkout, verified callback, refund (iyzico/PayTR/Stripe) |
 | `examples/e-invoice.md` | e-Fatura/e-Arşiv from a paid order, gap-free numbers |
+| `examples/plans-quotas.md` | Plan limits and features (402), live counts, the usage bar |
+| `examples/comments-activity.md` | Comments with mentions, attachments and a history tab on an entity |
+| `examples/ai.md` | Typed data from a mail with `IAiAssistant`, help pages searched and answered by meaning |
+| `examples/cargo.md` | Shipping a paid order with a carrier and tracking it from a recurring job |
 
 Commands: `/ironnet:check`, `/ironnet:feature <Entity>`, `/ironnet:new-project <Name>`, and for IronNet
 maintainers `/ironnet:sync-skill`.

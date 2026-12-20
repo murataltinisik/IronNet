@@ -655,7 +655,7 @@ builder.Services.AddIronNetWorkflows<AppDbContext>(typeof(ExpenseWorkflow).Assem
 
 // in a command handler
 _workflows.Fire(_expenseWorkflow, expense, ExpenseAction.Approve, request.Comment);
-await _unitOfWork.SaveChangesAsync(ct);
+// no SaveChanges: the command's transaction saves the state and its history row together
 ```
 
 The entity implements `IHasState<TState>`; its state changes only through `Fire`, so a request cannot jump
@@ -681,15 +681,24 @@ builder.Services.AddIronNetCollaboration<AppDbContext>(builder.Configuration);
 ```
 
 ```csharp
-public sealed class AddOrderCommentHandler(IComments comments, IUnitOfWork unitOfWork)
+[RequirePermission("Orders.Comment")]
+public sealed class AddOrderCommentCommand : ICommand<Guid>
+{
+    public Guid OrderId { get; set; }
+    public string Body { get; set; } = "";
+    public Guid? ReplyTo { get; set; }
+    public List<string> Mentions { get; set; } = [];
+}
+
+public sealed class AddOrderCommentHandler(IComments comments, OrderBusinessRules rules)
     : IRequestHandler<AddOrderCommentCommand, Guid>
 {
     public async Task<Guid> Handle(AddOrderCommentCommand request, CancellationToken cancellationToken)
     {
+        await rules.MustBeVisibleAsync(request.OrderId, cancellationToken);   // the services do not check the record itself
         var comment = await comments.AddAsync(EntityRef.Of<Order>(request.OrderId), request.Body,
             parentId: request.ReplyTo, mentions: request.Mentions, cancellationToken: cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-        return comment.Id;
+        return comment.Id;   // the command's transaction saves the comment, its activity line and its outbox message
     }
 }
 ```
@@ -720,8 +729,8 @@ public sealed class NotifyMentioned(INotificationService notifications) : INotif
 }
 ```
 
-Nothing is saved by the services (except the purge): they add to your DbContext, and your unit of work commits the
-comment, its activity line and its outbox message together. The rows are tenant entities (`ITenantEntity`), so with
+Nothing is saved by the services (except the purge): they add to your DbContext, and the command's transaction
+commits the comment, its activity line and its outbox message together. Call them from commands, never from queries. The rows are tenant entities (`ITenantEntity`), so with
 multi-tenancy each tenant sees only its own. The services do not check that the user may see the record itself:
 check that in your handler (load the order with its own permission) before you comment on it or list its comments.
 
@@ -1509,7 +1518,9 @@ var answer = await index.AnswerAsync("faq", "Ürünü kaç gün içinde iade ede
 ```
 
 Text is cut into overlapping chunks (`TextChunker.Split`), embedded and stored; `IndexAsync` replaces a record's
-earlier chunks and `RemoveAsync` drops them. Index from a domain event handler or a job when the record changes.
+earlier chunks and `RemoveAsync` drops them. Index when the record changes: in the same command (the command's
+transaction saves the `EfVectorStore` rows with the record), or in a background job for bulk re-indexing, which then
+calls `IUnitOfWork.SaveChangesAsync` itself because no command transaction runs there.
 Search returns one hit per record above `minScore` (cosine, default 0.3). `AnswerAsync` answers only from the best
 chunks, cites them as `[id]` and says so when they do not hold the answer. The index does not know permissions:
 filter hits by what the user may see, and use one collection per tenant (`$"products:{tenantId}"`) in multi-tenant apps.
@@ -1676,7 +1687,7 @@ script fails when a new README section is not assigned to a reference file.
 
 `plugins/ironnet/evals/` holds the skill's eval suite (per-user lists, commands, uploads, 403s,
 payments, a Turkish feature request, stale caches, Client screens, Studio's Generator, Redis keys,
-message placeholders). `claude plugin eval plugins/ironnet` runs every case with and without the plugin and
+message placeholders, plan quotas, entity comments, AI extraction and semantic search, cargo, locks). `claude plugin eval plugins/ironnet` runs every case with and without the plugin and
 reports the difference; it calls the model, so it is not part of CI.
 
 ## License

@@ -79,3 +79,24 @@ Mistakes that compile and fail at run time, or leak data.
 - Seed ids are fixed. A new `Guid.NewGuid()` in seed data makes every migration delete and
   re-insert the rows.
 - A new permission without a seed row returns 403 for everyone, administrators included.
+
+## Billing, collaboration, AI and cargo
+
+- Limits belong in `[ConsumesQuota]`, not in a `CountAsync` + throw in the handler: two parallel requests both
+  pass the count. The attribute takes the unit atomically inside the command's transaction.
+- `IComments` / `IAttachments` / `IActivityFeed` check authorship, not whether the user may see the record:
+  load the record with its own rules first, or any id can be commented on or read.
+- `ApplyIronNetCollaboration()` goes before `ApplyIronNetMultiTenancy` / `ApplyIronNetConventions`, or the
+  rows get no tenant or soft-delete filter.
+- Comments, attachments and `EfVectorStore` rows are saved by the command's transaction. In a background job
+  nothing saves them unless the job calls `IUnitOfWork.SaveChangesAsync`; in a query they are lost.
+- Notify mentions in an `INotificationHandler<CommentAdded>` (outbox, after commit), not in the command handler.
+- AI keys never go to `appsettings.json`: `.env`, environment or a vault. Anthropic has no embeddings: semantic
+  search needs `Embeddings` with OpenAI or Ollama, or `ISemanticIndex` fails to resolve.
+- `ISemanticIndex` knows no permissions or tenants: filter hits, and use one collection per tenant.
+- A model's output is input: validate what `ExtractAsync<T>` returns before saving it; cap model calls with
+  `[ConsumesQuota]` / `[RateLimit]`, every call costs money.
+- A refused shipment is `ShipmentResult.Succeeded == false`, not an exception; `CargoProviderException` means
+  the carrier was unreachable. Track shipments from a recurring job, not on page views.
+- The carrier, e-invoice integrator and NVİ clients were not tested against live services: run them on the
+  provider's test environment first.

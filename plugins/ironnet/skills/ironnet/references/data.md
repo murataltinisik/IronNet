@@ -282,7 +282,7 @@ builder.Services.AddIronNetWorkflows<AppDbContext>(typeof(ExpenseWorkflow).Assem
 
 // in a command handler
 _workflows.Fire(_expenseWorkflow, expense, ExpenseAction.Approve, request.Comment);
-await _unitOfWork.SaveChangesAsync(ct);
+// no SaveChanges: the command's transaction saves the state and its history row together
 ```
 
 The entity implements `IHasState<TState>`; its state changes only through `Fire`, so a request cannot jump
@@ -308,15 +308,24 @@ builder.Services.AddIronNetCollaboration<AppDbContext>(builder.Configuration);
 ```
 
 ```csharp
-public sealed class AddOrderCommentHandler(IComments comments, IUnitOfWork unitOfWork)
+[RequirePermission("Orders.Comment")]
+public sealed class AddOrderCommentCommand : ICommand<Guid>
+{
+    public Guid OrderId { get; set; }
+    public string Body { get; set; } = "";
+    public Guid? ReplyTo { get; set; }
+    public List<string> Mentions { get; set; } = [];
+}
+
+public sealed class AddOrderCommentHandler(IComments comments, OrderBusinessRules rules)
     : IRequestHandler<AddOrderCommentCommand, Guid>
 {
     public async Task<Guid> Handle(AddOrderCommentCommand request, CancellationToken cancellationToken)
     {
+        await rules.MustBeVisibleAsync(request.OrderId, cancellationToken);   // the services do not check the record itself
         var comment = await comments.AddAsync(EntityRef.Of<Order>(request.OrderId), request.Body,
             parentId: request.ReplyTo, mentions: request.Mentions, cancellationToken: cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-        return comment.Id;
+        return comment.Id;   // the command's transaction saves the comment, its activity line and its outbox message
     }
 }
 ```
@@ -347,8 +356,8 @@ public sealed class NotifyMentioned(INotificationService notifications) : INotif
 }
 ```
 
-Nothing is saved by the services (except the purge): they add to your DbContext, and your unit of work commits the
-comment, its activity line and its outbox message together. The rows are tenant entities (`ITenantEntity`), so with
+Nothing is saved by the services (except the purge): they add to your DbContext, and the command's transaction
+commits the comment, its activity line and its outbox message together. Call them from commands, never from queries. The rows are tenant entities (`ITenantEntity`), so with
 multi-tenancy each tenant sees only its own. The services do not check that the user may see the record itself:
 check that in your handler (load the order with its own permission) before you comment on it or list its comments.
 
