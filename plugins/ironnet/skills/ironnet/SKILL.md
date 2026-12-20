@@ -33,6 +33,8 @@ payments and Turkish e-invoices.
 
 ## Workflow
 
+- **In a project made from the IronNet Web API template**, read `references/template.md` first:
+  auth, users, roles, sessions, API keys, audit, logs and backups already exist.
 - **New feature or endpoint:** follow `references/conventions.md` and its checklist. A complete
   feature is in `examples/feature.md`.
 - **Before using an IronNet API you have not used in this project**, read its reference. Do not
@@ -46,6 +48,7 @@ payments and Turkish e-invoices.
 
 | File | Read it for |
 |---|---|
+| `references/template.md` | What the Web API template already has: routes, roles, services, behaviors, Program.cs, .env |
 | `references/conventions.md` | Project layout, naming, the files of a feature, the checklist |
 | `references/pitfalls.md` | Mistakes that compile but fail at run time |
 | `references/setup.md` | Package list, `Program.cs`, every configuration section and default |
