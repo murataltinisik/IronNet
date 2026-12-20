@@ -40,7 +40,7 @@ TOPICS = {
                  ['Cloud storage', 'Upload checks', 'Images', 'PDF documents']),
     'turkiye.md': ('Turkey: TCKN/VKN/IBAN, NVİ check, money and TCMB rates, payments, subscriptions and quotas, e-invoices',
                    ['Turkish values', 'Money and exchange rates', 'Payments (iyzico, PayTR, Stripe)', 'Plans, subscriptions and quotas',
-                    'E-invoices (e-Fatura, e-Arşiv)']),
+                    'Cargo (Yurtiçi, Aras, MNG, Sürat)', 'E-invoices (e-Fatura, e-Arşiv)']),
     'testing.md': ('Testing with IronNetTestHost', ['Testing']),
 }
 # Sections for people working on IronNet itself, not for its users.

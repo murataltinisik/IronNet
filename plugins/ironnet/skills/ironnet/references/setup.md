@@ -37,6 +37,7 @@
 | `IronNet.EInvoice` | e-Fatura / e-Arşiv in UBL-TR 1.2, totals to the kuruş, checks before sending, integrator abstraction |
 | `IronNet.Secrets.Vault` | HashiCorp Vault KV v2 as a configuration source (token, AppRole, Kubernetes; reload) |
 | `IronNet.Secrets.AzureKeyVault` | Azure Key Vault as a configuration source (managed identity, per-app prefix, reload) |
+| `IronNet.Shipping` | Cargo with Yurtiçi, Aras, MNG and Sürat: create, cancel, track with one status set |
 | `IronNet.Documents` | PDF documents in code (tables across pages, columns, boxes, images, QR codes; Turkish fonts embedded as subsets) and the printable e-Fatura / e-Arşiv view |
 | `IronNet.Webhooks` | Signed outgoing webhooks with retries and SSRF protection, incoming signature checks |
 | `IronNet.Storage`, `IronNet.Mail.Smtp`, `IronNet.Recaptcha`, `IronNet.GeoLocation`, `IronNet.Ssh`, `IronNet.Utilities` | As named |

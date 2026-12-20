@@ -38,6 +38,7 @@ implemented by the package of the same area. Inject the interface; never the imp
 | `IronNet.Secrets.AzureKeyVault.md` | registration only |
 | `IronNet.Secrets.Vault.md` | registration only |
 | `IronNet.Security.md` | registration only |
+| `IronNet.Shipping.md` | ICargoProvider, ICargoProviders |
 | `IronNet.Ssh.md` | registration only |
 | `IronNet.Storage.md` | registration only |
 | `IronNet.Storage.Azure.md` | registration only |

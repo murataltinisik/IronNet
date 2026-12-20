@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Turkish cargo carriers for IronNet: Yurtiçi, Aras, MNG (DHL eCommerce) and Sürat behind one ICargoProvider: create a shipment with your own key, cancel it, track it with a normalized status and the public tracking link.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
+        <PackageReference Include="Microsoft.Extensions.Http" />
+        <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    </ItemGroup>
+
+</Project>

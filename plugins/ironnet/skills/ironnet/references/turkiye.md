@@ -176,6 +176,47 @@ starts, renews, marks past due or cancels the subscription. Events may arrive in
 The iyzico subscription client follows iyzico's official SDKs. Run it once against the sandbox before going
 live (`BaseUrl` `https://sandbox-api.iyzipay.com`).
 
+## Cargo (Yurtiçi, Aras, MNG, Sürat)
+
+```csharp
+builder.Services.AddIronNetShipping(builder.Configuration)
+    .AddYurtici().AddMng();                                   // .AddAras(), .AddSurat(), .AddInMemory() in tests
+
+var cargo = _carriers.Get("yurtici");                          // ICargoProviders; or inject ICargoProvider if only one
+var result = await cargo.CreateAsync(new ShipmentRequest
+{
+    ReferenceKey = order.Code,                                 // your key: unique per shipment, used to track and cancel
+    Receiver = new ShipmentReceiver { Name = "Ayşe Yılmaz", Address = "…", City = "İzmir", District = "Konak", Phone = "0532 111 22 33" },
+    Pieces = 2, Desi = 3, Kg = 2.5m,
+    CashOnDelivery = 150                                       // kapıda ödeme; CashOnDeliveryByCard for card
+});
+if (!result.Succeeded) throw new SafeException(result.Message!);     // ErrorCode is the carrier's own code
+
+var info = await cargo.TrackAsync(order.Code);                 // null: the carrier does not know the key
+// info.Status: Created, Accepted, InTransit, AtDeliveryBranch, OutForDelivery, Delivered, NotDelivered, Returning, Returned, Cancelled…
+// info.TrackingNumber exists once the branch takes the parcel in; info.TrackingUrl is the carrier's public page
+await cargo.CancelAsync(order.Code);                           // false when the parcel is already on its way
+```
+
+```json
+"IronNet": { "Services": { "Shipping": {
+  "Yurtici": { "Username": "", "Password": "", "UseTest": true },
+  "Aras":    { "Username": "", "Password": "", "QueryUsername": "", "QueryPassword": "", "CustomerCode": "", "UseTest": true },
+  "Mng":     { "ClientId": "", "ClientSecret": "", "CustomerNumber": "", "Password": "", "UseTest": true },
+  "Surat":   { "CustomerCode": "", "Password": "", "WebPassword": "" }
+} } }
+```
+
+Each carrier's own codes and texts become `ShipmentStatus`, and its movements become `TrackingEvent`s (time,
+text, branch). Phone numbers are normalized to the format each carrier wants. Faults and unreachable services
+throw `CargoProviderException`; a refused shipment is a result with `Succeeded = false`. MNG's token is cached
+and renewed on 401. Track with a background job (shipments change a few times a day) rather than on every page view.
+
+The requests follow each carrier's integration documents and published sample code; they were not tested
+against the live services. Try each with your account on its test environment before going live (Yurtiçi's
+published test user is `YKTEST` / `YK`, Aras's `neodyum` / `nd2580`). For Sürat the SOAP namespace is the
+common `http://tempuri.org/`; if your account's WSDL says otherwise, set `Url` and report it.
+
 ## E-invoices (e-Fatura, e-Arşiv)
 
 ```csharp
