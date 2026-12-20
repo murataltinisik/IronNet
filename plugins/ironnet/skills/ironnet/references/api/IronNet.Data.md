@@ -18,6 +18,8 @@
 - `ModelBuilder ApplyIronNetOutbox(this ModelBuilder modelBuilder)`: Maps the "OutboxMessages" table. Call in OnModelCreating, then add a migration. Without it, saving an entity that raised domain events throws.
 - `IServiceCollection AddIronNetOutbox<TContext>(this IServiceCollection services, IConfiguration? configuration = null)`: Registers the outbox processor and the background service that publishes events. Requires MediatR, `UseIronNet()` on the DbContext options and `ApplyIronNetOutbox()` in the model. Options: "IronNet:Services:Outbox".
 - `IServiceCollection AddIronNetPersonalData<TContext>(this IServiceCollection services)`: Registers `IPersonalDataService` over `TContext`.
+- `ModelBuilder ApplyIronNetSagas(this ModelBuilder modelBuilder)`: Maps the "Sagas" and "SagaSignals" tables. Call in OnModelCreating, then add a migration.
+- `IServiceCollection AddIronNetSagas<TContext>(this IServiceCollection services, IConfiguration? configuration, params Assembly[] assemblies)`: Registers `ISagaRunner`, every `Saga<T>` in `assemblies` and the background service that runs them. Requires `ApplyIronNetSagas()` in the model. Options: "IronNet:Services:Sagas".
 - `ModelBuilder ApplyIronNetRuntimeSettings(this ModelBuilder modelBuilder)`
 - `IServiceCollection AddIronNetRuntimeSettings<TContext>(this IServiceCollection services, IConfigurationBuilder configuration)`: Database overrides on top of the configuration. Pass builder.Configuration and call this after the other configuration sources, so overrides win: `builder.Services.AddIronNetRuntimeSettings<AppDbContext>(builder.Configuration);`
 - `ModelBuilder ApplyIronNetWorkflows(this ModelBuilder modelBuilder)`

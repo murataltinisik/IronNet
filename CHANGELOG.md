@@ -38,6 +38,7 @@
 - `MaintenanceModeMiddleware` read Redis on every request; the status is now kept in memory for a few seconds and `ExemptPaths` stay available.
 
 ### Added
+- **Sagas**: `Saga<TData>` with `Step(name).Do(...).Compensate(...).Retry(n, delay)` and `WaitFor(signal, timeout, onSignal)`; `ISagaRunner.StartAsync` (in the command's transaction, optional correlation key), `SignalAsync` (by id or key), `GetAsync`. A background service claims due sagas atomically, saves progress after every step, retries, compensates completed steps in reverse on failure, `ctx.Abort` or a missed signal, and marks sagas `Failed` when a compensation keeps failing. `ApplyIronNetSagas()` (tables `Sagas`, `SagaSignals`), `AddIronNetSagas<TContext>(configuration, assemblies)`, options "IronNet:Services:Sagas".
 - **Distributed locks**: `IDistributedLock` (`TryAcquireAsync`, `AcquireAsync`, `RunExclusiveAsync`) with owner tokens, compare-and-delete release, automatic renewal (`Lost` when it fails) and fencing tokens; Redis (Lua scripts, registered by `AddIronNetRedisCache`) and in-memory (`AddIronNetMemoryCache`). `[SingleInstance("key:{Prop}", WaitSeconds, LifetimeSeconds, PerUser)]` runs one request per key at a time and holds the lock until after the commit (`SingleInstanceBehavior`, after Validation); OpenAPI documents it as 409. Language key: `Exceptions.Lock.Busy`.
 - **MIT License** (`LICENSE`); the NuGet packages carry `PackageLicenseExpression` MIT and the copyright.
 - **Claude skill** (`plugins/ironnet`): a Claude Code plugin with the framework's conventions,

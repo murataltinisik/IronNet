@@ -462,6 +462,20 @@ Implemented by requests marked with RequireRecaptchaAttribute, so RequireRecaptc
 
 - `string RecaptchaToken { get; }`
 
+## `ISaga`
+
+Non-generic view used by the runner.
+
+- `Type DataType { get; }`
+- `SagaPlan Plan()`
+
+## `ISagaRunner`
+
+- `Task<Guid> StartAsync<TSaga>(object data, string? correlationKey = null, CancellationToken cancellationToken = default) where TSaga : ISaga`: Starts `TSaga` with `data`. The saga is added to the DbContext and saved with the current command's transaction (outside a command, call IUnitOfWork.SaveChangesAsync), so it starts only if the command commits. `correlationKey` (e.g. the order id) finds it later and refuses a second saga of the same type with the same key.
+- `Task SignalAsync(Guid sagaId, string signal, object? payload = null, CancellationToken cancellationToken = default)`: Delivers a signal that a WaitFor step waits for. Saved like StartAsync.
+- `Task<bool> SignalAsync<TSaga>(string correlationKey, string signal, object? payload = null, CancellationToken cancellationToken = default) where TSaga : ISaga`: Delivers a signal to the saga of `TSaga` with the correlation key; false when there is none.
+- `Task<SagaState?> GetAsync(Guid sagaId, CancellationToken cancellationToken = default)`
+
 ## `ISearchIndex<TDocument> where TDocument : class`
 
 Full-text search over documents of one type: products by name and description, users by name and e-mail. The provider (in memory, Meilisearch) is chosen in configuration; the code only sees this interface.

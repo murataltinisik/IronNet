@@ -183,6 +183,62 @@ and `{Queue}.dead` after `MaxAttempts`. On Service Bus a failed message is aband
 dead-lettered by the subscription's MaxDeliveryCount; filter subscriptions on `Subject` (the
 event name). Both packages are separate from the `IronNet` meta package.
 
+## Sagas
+
+A process of several steps that must all happen or be undone (reserve stock → charge → wait for
+the shipment → notify) is a `Saga<TData>`. Each step may have a compensation; when a step keeps
+failing, the completed steps are compensated in reverse order.
+
+```csharp
+public sealed class OrderSaga(IStockService stock, IPaymentGateway payments) : Saga<OrderSagaData>
+{
+    protected override void Define(SagaDefinition<OrderSagaData> saga)
+    {
+        saga.Step("reserve-stock")
+            .Do((ctx, ct) => stock.ReserveAsync(ctx.Data.OrderId, ct))
+            .Compensate((ctx, ct) => stock.ReleaseAsync(ctx.Data.OrderId, ct));
+        saga.Step("charge")
+            .Do(async (ctx, ct) =>
+            {
+                var result = await payments.ChargeAsync(ctx.Data.Amount, ctx.IdempotencyKey, ct);
+                if (!result.Succeeded) ctx.Abort("card declined");      // no retry: compensate now
+                ctx.Data.PaymentId = result.PaymentId;                   // saved after the step
+            })
+            .Compensate((ctx, ct) => payments.RefundAsync(ctx.Data.PaymentId!, ct))
+            .Retry(3, TimeSpan.FromSeconds(30));
+        saga.WaitFor("shipped", TimeSpan.FromDays(2), (ctx, payload, ct) =>
+        {
+            ctx.Data.TrackingNo = payload.GetProperty("trackingNo").GetString();
+            return Task.CompletedTask;
+        });
+        saga.Step("notify").Do((ctx, ct) => mail.SendShippedAsync(ctx.Data, ct));
+    }
+}
+
+// setup
+modelBuilder.ApplyIronNetSagas();                                   // then add a migration
+services.AddIronNetSagas<AppDbContext>(configuration, typeof(OrderSaga).Assembly);
+
+// in a command handler: starts only if the command commits
+await sagas.StartAsync<OrderSaga>(new OrderSagaData { OrderId = order.Id, Amount = order.Total },
+    correlationKey: order.Id.ToString());
+
+// in the carrier's webhook command
+await sagas.SignalAsync<OrderSaga>(orderId.ToString(), "shipped", new { trackingNo });
+```
+
+A background service runs the sagas (several instances share the work; each saga runs in one at a
+time). Progress and `Data` are saved after every step, so a step runs **at least once**: make it
+idempotent and pass `ctx.IdempotencyKey` (the same for every attempt) to services that take one.
+A step is retried `Retry(n, delay)` times (default `MaxAttempts` with exponential backoff), then the
+saga compensates; `ctx.Abort(reason)` compensates at once. A `WaitFor` step that gets no signal in
+time compensates too. A compensation that keeps failing (`MaxCompensationAttempts`) leaves the saga
+`Failed` with `LastError` for a person to handle. `ISagaRunner.GetAsync(id)` reports status, step,
+attempts and data. `correlationKey` refuses a second saga of the same type for the same key.
+
+Tables: `Sagas`, `SagaSignals`. Options: "IronNet:Services:Sagas" (`BatchSize`,
+`PollingIntervalSeconds`, `MaxAttempts`, `MaxCompensationAttempts`, `LockSeconds`, `RetentionDays`).
+
 ## Background jobs
 
 ```csharp

@@ -24,6 +24,9 @@ Mistakes that compile and fail at run time, or leak data.
   not a check-then-set in the handler. `[Idempotent]` answers a retried request with the first response;
   `[SingleInstance]` makes a different request wait or get 409. Code outside requests uses `IDistributedLock`,
   never `SetIfNotExistsAsync` + `RemoveAsync` (an expired holder deletes the next holder's lock).
+- **Several steps that must all happen or be undone** (stock, payment, shipment): a `Saga<TData>` with
+  compensations, not a long command handler. Saga steps run at least once: pass `ctx.IdempotencyKey`
+  to payment calls; start the saga with `StartAsync` inside the command so it starts only on commit.
 - **Do not cache lists of rows the framework writes outside commands (audit logs, logs, verification
   codes)**: no `[CacheRemove]` can clear them, so the page is stale until it expires.
 
