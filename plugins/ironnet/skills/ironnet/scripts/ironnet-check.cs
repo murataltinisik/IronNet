@@ -201,6 +201,26 @@ foreach (var (name, (file, isCommand, anonymous)) in requestTypes)
                 Warn("requests", Rel(file), $"The query {name} asks for the write permission \"{permission}\": use {permission[..permission.LastIndexOf('.')]}.List (lists) or .Read (one record).");
 }
 
+// ---------- lists: a GetPaginate over the database takes the client's filter and sort ----------
+// Only lists that return PaginateResponse (EF-backed); a list built elsewhere (sessions in Redis) has no QueryFields.
+foreach (var (name, (file, isCommand, _)) in requestTypes)
+{
+    if (isCommand || !name.StartsWith("GetPaginate") || !Rel(file).Contains("Features/")) continue;
+    string bases = Regex.Match(code[file], $@"(?:class|record)\s+{name}\b([^{{;]*)").Groups[1].Value;
+    if (!bases.Contains("PaginateResponse<")) continue;
+    if (!Regex.IsMatch(bases, @"\bIFilterableRequest\b"))
+    {
+        Warn("lists", Rel(file), $"{name} is not IFilterableRequest: the list cannot be filtered or sorted. Add it, a {{E}}QueryFields and Fields.Filter / Fields.Sort in the handler.");
+        continue;
+    }
+    string? handler = code.FirstOrDefault(c => c.Key.EndsWith("Handler.cs") && Regex.IsMatch(c.Value, $@"IRequestHandler<\s*{name}\b")).Value;
+    if (handler is null) continue;
+    if (!Regex.IsMatch(handler, @"request\.Filter\b"))
+        Warn("lists", Rel(file), $"The handler of {name} ignores request.Filter: the client's filter is accepted and silently dropped.");
+    if (!Regex.IsMatch(handler, @"request\.Sort\b"))
+        Warn("lists", Rel(file), $"The handler of {name} ignores request.Sort: the client's sort is accepted and silently dropped.");
+}
+
 // ---------- controllers: every action documented (OpenAPI, Scalar and the Client generator read it) ----------
 foreach (var (file, text) in sources.Where(s => s.Key.EndsWith("Controller.cs") && Rel(s.Key).Contains("Controllers/")))
 {

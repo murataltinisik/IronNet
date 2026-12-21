@@ -1665,7 +1665,7 @@ For claude.ai, zip that folder and upload it under Settings → Capabilities →
 Commands: `/ironnet:check` runs `skills/ironnet/scripts/ironnet-check.cs` (a .NET 10 file-based app,
 `dotnet run ironnet-check.cs -- <solution>`) and reports what compiles but fails at run time:
 unseeded permissions, `Translate` keys missing from a language file, per-user lists cached without
-`PerUser`, secret `QueryFields`, SaveChanges in handlers, writes in queries, commands without a
+`PerUser`, secret `QueryFields`, database lists without filter or sort (or whose handler drops them), SaveChanges in handlers, writes in queries, commands without a
 validator or cache removal, queries that require a write permission, undocumented actions, entities
 missing from the model snapshot and, in an IronNet Client next to the solution (or `--client <dir>`),
 missing texts, unseeded permissions and calls to missing controllers. The plugin's Stop hook runs it

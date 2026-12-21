@@ -61,7 +61,7 @@ payments and Turkish e-invoices.
 - **Then run the checker** on the solution (also `/ironnet:check`):
   `dotnet run <this skill's folder>/scripts/ironnet-check.cs -- <solution folder>`. It finds what
   compiles but fails at run time: permissions without a seed row, `Translate` keys missing from a
-  `lang/*.json`, per-user lists cached without `PerUser`, secret fields in `QueryFields`, SaveChanges in
+  `lang/*.json`, per-user lists cached without `PerUser`, secret fields in `QueryFields`, lists without filter or sort, SaveChanges in
   handlers, writes in queries, commands without validator or cache removal, queries asking for a write
   permission, undocumented actions, entities without a migration, and in the Client missing texts,
   unseeded permissions and calls to missing controllers. Fix its errors; mention its warnings. The
