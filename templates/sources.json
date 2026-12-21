@@ -1,4 +1,4 @@
 {
   "ironnet-api": { "repository": "https://github.com/murataltinisik/IronNet.TestAPI", "commit": "db089272ad0269b006988560af34348d57fd957f" },
-  "ironnet-client": { "repository": "https://github.com/murataltinisik/IronNet.Client", "commit": "24252981dd48c62b3c733386c792d2bf5ffc6421" }
+  "ironnet-client": { "repository": "https://github.com/murataltinisik/IronNet.Client", "commit": "21bb9ed11b6abc00f288fa3f7e920a9afcf25764" }
 }
