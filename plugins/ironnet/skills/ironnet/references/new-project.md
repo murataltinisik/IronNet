@@ -1,7 +1,7 @@
 # Creating a new IronNet project
 
-There is no `dotnet new` template. A project is a copy of a template repository with the
-template's name, `TestAPI`, replaced by the project's name:
+A project is a copy of a template repository with the template's name, `TestAPI`, replaced by the
+project's name (by hand, or with `dotnet new` from the `IronNet.Templates` package):
 
 | Template | Repository | Default branch |
 |---|---|---|
