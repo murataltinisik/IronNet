@@ -44,16 +44,16 @@ When the user has Studio, point them to this wizard instead of doing it by hand.
    Copy binary files unchanged. Rename `_gitignore` to `.gitignore` if the copy has one, then rename
    the solution file to `<SolutionName>.sln`.
 3. **`.gitignore`:** make sure it contains `.env`.
-   **Personal values:** the template repository is a working app, so its
-   `appsettings.json` holds its owner's mail settings. Empty `ExceptionHandling:AlertRecipientEmail`
-   and every value under `Mail` (`Host`, `Username`, `FromEmail`…), then search the copy for `@` to
-   make sure no address is left. The new project's own values go into its `.env`.
-4. **IronNet references:** the template references the framework's built DLLs through
-   `<Reference Include="IronNet.X"><HintPath>..\..\IronNet\…\bin\Debug\net10.0\IronNet.X.dll</HintPath></Reference>`.
-   Either point those HintPaths at the framework folder on this machine and build it
-   (`dotnet build -c Debug IronNet.sln` there), or replace each with
-   `<PackageReference Include="IronNet.X" Version="…" />` when the packages are on a feed.
-   Remove `<Reference>`s whose HintPath points into a machine's `dotnet` folder.
+   **Personal values:** the template keeps them empty (`ExceptionHandling:AlertRecipientEmail`, every
+   value under `Mail`); still search the copy for `@` and real host names before the first commit. The
+   new project's own values go into its `.env`.
+4. **IronNet references:** the projects use the IronNet packages from nuget.org
+   (`<PackageReference Include="IronNet.X" Version="1.0.0" />`). Keep them, all on the same version.
+   To work against a local build of the framework instead (IronNet maintainers), replace them with
+   `<ProjectReference>`s to the framework's projects. An older copy of the template may still have
+   `<Reference Include="IronNet.X"><HintPath>…\bin\Debug\…</HintPath></Reference>`: turn each into
+   the PackageReference above, and raise the `Microsoft.Extensions.*` references to at least the
+   version the IronNet packages need (restore fails with NU1605 otherwise).
 5. **Layering:** API → Business, Infrastructure; Business → Entity; Infrastructure → Business,
    Entity; Entity → nothing. Keep only these project references between the four.
 6. **`.env`** in the API folder, from `env.example.txt`:
