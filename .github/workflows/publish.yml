@@ -8,7 +8,8 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: read
+  # write: the job creates the GitHub release of the tag.
+  contents: write
   id-token: write
 
 jobs:
@@ -39,6 +40,10 @@ jobs:
       - name: Pack
         run: dotnet pack IronNet.sln --no-build -c Release -o artifacts -p:ContinuousIntegrationBuild=true
 
+      # dotnet new templates, with the template repositories' files at the commits in templates/sources.json.
+      - name: Pack templates
+        run: templates/pack.sh artifacts
+
       - name: NuGet login
         id: login
         uses: NuGet/login@v1
@@ -46,10 +51,23 @@ jobs:
           user: altnsk.murat
 
       # --skip-duplicate lets a failed run be re-run after some packages were already pushed.
+      # Each .snupkg next to its .nupkg is pushed with it (symbols for debugging).
       - name: Push
         run: dotnet nuget push "artifacts/*.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+      # The release notes are this version's section of CHANGELOG.md.
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" 'index($0, "## " v) == 1 { found = 1; next } /^## / && found { exit } found' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "See [CHANGELOG.md](CHANGELOG.md)." > notes.md
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "IronNet $version" --notes-file notes.md --verify-tag
 
       - uses: actions/upload-artifact@v4
         with:
           name: packages
-          path: artifacts/*.nupkg
+          path: |
+            artifacts/*.nupkg
+            artifacts/*.snupkg

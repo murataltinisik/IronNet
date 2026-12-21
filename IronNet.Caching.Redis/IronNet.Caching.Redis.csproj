@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+    <PropertyGroup>
+        <Description>Redis ICacheService for IronNet on StackExchange.Redis: typed get/set, prefix removal, rate-limit counters and distributed locks shared by every instance of the API.</Description>
+    </PropertyGroup>
+
     <ItemGroup>
         <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
         <PackageReference Include="StackExchange.Redis" />

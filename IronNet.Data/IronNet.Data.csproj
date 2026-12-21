@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+    <PropertyGroup>
+        <Description>EF Core data access for IronNet: AsyncRepository and UnitOfWork, soft-delete filters, timestamps and concurrency stamps, keyset and offset paging, dynamic filtering and sorting, domain events with an outbox.</Description>
+    </PropertyGroup>
+
     <ItemGroup>
         <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
         <PackageReference Include="Microsoft.EntityFrameworkCore" />

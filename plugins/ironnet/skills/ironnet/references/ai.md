@@ -1,4 +1,4 @@
-<!-- Generated from README.md by scripts/build-skill.py; edit the README, not this file. -->
+<!-- Generated from GUIDE.md by scripts/build-skill.py; edit the guide, not this file. -->
 # AI: Claude, OpenAI, Ollama, the assistant and semantic search
 
 ## AI (Claude, OpenAI, Ollama)

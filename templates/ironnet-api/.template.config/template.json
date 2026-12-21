@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Murat Altınışık",
+  "classifications": ["Web", "WebAPI", "IronNet", "MediatR", "EF Core"],
+  "identity": "IronNet.Templates.WebApi",
+  "name": "IronNet Web API",
+  "description": "An IronNet Web API in four projects (API, Business, Entity, Infrastructure): users, roles and permissions, JWT with refresh tokens, sessions, API keys, audit logs and backups.",
+  "shortName": "ironnet-api",
+  "tags": { "language": "C#", "type": "solution" },
+  "sourceName": "TestAPI",
+  "preferNameDirectory": true,
+  "sources": [
+    {
+      "modifiers": [
+        { "exclude": ["README.md", "LICENSE", ".template.config/**", "**/bin/**", "**/obj/**"] }
+      ]
+    }
+  ]
+}

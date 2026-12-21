@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+    <PropertyGroup>
+        <Description>SSH for IronNet on SSH.NET: run one or many commands on remote servers, keep a session open, and test connections, with password or private-key sign-in.</Description>
+    </PropertyGroup>
+
     <ItemGroup>
         <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
         <PackageReference Include="SSH.NET" />

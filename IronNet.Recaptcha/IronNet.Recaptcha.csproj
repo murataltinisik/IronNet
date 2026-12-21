@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+    <PropertyGroup>
+        <Description>Google reCAPTCHA v2/v3 for IronNet: server-side token verification with score thresholds, applied to requests marked [Recaptcha].</Description>
+    </PropertyGroup>
+
     <ItemGroup>
         <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
         <PackageReference Include="Microsoft.Extensions.Http" />

@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+    <PropertyGroup>
+        <Description>Utilities for IronNet: URL slugs with accents removed and cryptographically random strings for codes, tokens and passwords.</Description>
+    </PropertyGroup>
+
     <ItemGroup>
         <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />

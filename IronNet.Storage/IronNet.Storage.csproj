@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+    <PropertyGroup>
+        <Description>Local file storage for IronNet: IStorageService for saving, reading and deleting files under a root folder, with safe paths, file-signature checks and optional ClamAV scanning of uploads.</Description>
+    </PropertyGroup>
+
     <ItemGroup>
         <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
         <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />

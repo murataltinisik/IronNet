@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+    <PropertyGroup>
+        <Description>JSON localization for IronNet: lang/{code}.json files with nested keys, request culture from Accept-Language, translated exceptions and validation messages.</Description>
+    </PropertyGroup>
+
     <ItemGroup>
         <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
         <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />

@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+    <PropertyGroup>
+        <Description>In-process ICacheService for IronNet on IMemoryCache: typed get/set, prefix removal and distributed-lock fallback for single-instance apps and tests.</Description>
+    </PropertyGroup>
+
     <ItemGroup>
         <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />

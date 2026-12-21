@@ -1,6 +1,17 @@
 # Changelog
 
-## 1.0.0 (unreleased)
+## Unreleased
+
+### Packages
+- Every package has its own description and a short README on nuget.org (what it is, how to add it, links), the IronNet icon, the documentation site as its project URL, and a symbol package (`.snupkg`) so a debugger can step into IronNet's code.
+- New `IronNet.Templates` package: `dotnet new install IronNet.Templates`, then `dotnet new ironnet-api -n Acme.Shop` creates a solution from the Web API template.
+
+### Repository
+- The full guide moved from `README.md` to `GUIDE.md`; the README is a short introduction.
+- `SECURITY.md` (private vulnerability reports), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue and pull request templates.
+- A tag push also creates the GitHub release, with that version's notes from this changelog.
+
+## 1.0.0 (21 December 2026)
 
 ### Security
 - **Requests with a value-type or no response skipped the whole pipeline.** Every behavior was declared `where TResponse : class` and `where TRequest : IRequest<TResponse>`; MediatR silently leaves out behaviors whose constraints do not fit, so `ICommand<bool>`, `IRequest<int>`, `IRequest<Guid>` and plain `IRequest` commands ran without authorization, validation, rate limiting, input guards, auditing or a transaction. In the Web API template this left `EnableMaintenanceCommand` / `DisableMaintenanceCommand` (`ICommand<bool>`) open to anonymous callers. The constraints are now `where TRequest : notnull`, so every request goes through every behavior. Application behaviors with the same constraints (the template's `AuditBehavior`, `ApiKeyVerificationBehavior`) should drop them too.

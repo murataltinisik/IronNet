@@ -1,4 +1,4 @@
-<!-- Generated from README.md by scripts/build-skill.py; edit the README, not this file. -->
+<!-- Generated from GUIDE.md by scripts/build-skill.py; edit the guide, not this file. -->
 # Turkey: TCKN/VKN/IBAN, NVİ check, money and TCMB rates, payments, subscriptions and quotas, e-invoices
 
 ## Turkish values

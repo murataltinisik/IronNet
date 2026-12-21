@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+    <PropertyGroup>
+        <Description>JWT for IronNet: HS256 access tokens with roles and permissions as claims, rotating refresh tokens with reuse detection, and ASP.NET Core authentication set up with AddIronNetJwt.</Description>
+    </PropertyGroup>
+
     <ItemGroup>
         <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
         <PackageReference Include="Microsoft.IdentityModel.Tokens" />

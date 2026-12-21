@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest a new module, option or improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and what makes it hard with IronNet today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like
+      description: How it could look in code (an attribute, a service, an option…).
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Other libraries or workarounds you considered.

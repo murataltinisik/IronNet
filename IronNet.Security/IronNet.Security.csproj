@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+    <PropertyGroup>
+        <Description>Security for IronNet: Argon2id password hashing, AES-256-GCM encryption with key rotation, blind indexes for encrypted fields, and TOTP two-factor codes.</Description>
+    </PropertyGroup>
+
     <ItemGroup>
         <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
         <PackageReference Include="Konscious.Security.Cryptography.Argon2" />

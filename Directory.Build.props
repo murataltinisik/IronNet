@@ -13,14 +13,19 @@
 
         <!-- One version for the whole framework: the packages are released together. -->
         <Version>1.0.0</Version>
-        <Authors>murataltinisik</Authors>
+        <Authors>Murat Altınışık</Authors>
         <Company>IronNet</Company>
         <Product>IronNet</Product>
         <Description>IronNet: a MediatR based application framework for ASP.NET Core Web APIs (pipeline behaviors, data access, caching, security, middleware).</Description>
         <PackageTags>ironnet;aspnetcore;mediatr;cqrs;efcore;redis</PackageTags>
         <RepositoryUrl>https://github.com/murataltinisik/IronNet</RepositoryUrl>
         <RepositoryType>git</RepositoryType>
+        <PackageProjectUrl>https://murataltinisik.github.io/IronNet.Documentation/</PackageProjectUrl>
+        <PackageIcon>icon.png</PackageIcon>
         <PackageReadmeFile>README.md</PackageReadmeFile>
+        <!-- Symbols go to nuget.org as .snupkg next to each package, so a debugger can step into IronNet's code. -->
+        <IncludeSymbols>true</IncludeSymbols>
+        <SymbolPackageFormat>snupkg</SymbolPackageFormat>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <Copyright>Copyright (c) 2026 Murat Altınışık</Copyright>
 
@@ -36,7 +41,30 @@
     </ItemGroup>
 
     <ItemGroup Condition="'$(IsPackable)' != 'false'">
-        <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="\" Visible="false" />
+        <None Include="$(MSBuildThisFileDirectory)assets/icon.png" Pack="true" PackagePath="\" Visible="false" />
     </ItemGroup>
+
+    <!--
+      Each package gets its own short README on nuget.org (what it is, how to add it, where the docs are)
+      instead of the repository's full guide, which is the same for all of them.
+    -->
+    <Target Name="IronNetPackageReadme" BeforeTargets="_GetPackageFiles" Condition="'$(IsPackable)' != 'false'">
+        <PropertyGroup>
+            <_IronNetReadme>$(IntermediateOutputPath)package/README.md</_IronNetReadme>
+            <_IronNetDocs>https://murataltinisik.github.io/IronNet.Documentation/</_IronNetDocs>
+        </PropertyGroup>
+        <ItemGroup>
+            <_IronNetReadmeLine Include="# $(PackageId)" />
+            <_IronNetReadmeLine Include="%0A$([MSBuild]::Escape($(Description)))" />
+            <_IronNetReadmeLine Include="%0A```bash%0Adotnet add package $(PackageId)%0A```" />
+            <_IronNetReadmeLine Include="%0APart of [IronNet](https://github.com/murataltinisik/IronNet), building blocks for secure .NET Web APIs with MediatR and EF Core. All packages share one version%3B the `IronNet` package brings every module at once." />
+            <_IronNetReadmeLine Include="%0A- Documentation: $(_IronNetDocs)%0A- Source and guide: https://github.com/murataltinisik/IronNet%0A- Web API template: https://github.com/murataltinisik/IronNet.TestAPI%0A- Release notes: https://github.com/murataltinisik/IronNet/blob/master/CHANGELOG.md" />
+            <_IronNetReadmeLine Include="%0ALicense: MIT" />
+        </ItemGroup>
+        <WriteLinesToFile File="$(_IronNetReadme)" Lines="@(_IronNetReadmeLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+        <ItemGroup>
+            <None Include="$(_IronNetReadme)" Pack="true" PackagePath="\" Visible="false" />
+        </ItemGroup>
+    </Target>
 
 </Project>

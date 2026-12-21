@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Regenerates the Claude skill's README-derived references and plugin versions.
+"""Regenerates the Claude skill's guide-derived references and plugin versions.
 
 The skill's guide (SKILL.md, conventions, pitfalls, examples) is written by hand;
-the API references are cut from README.md and the upgrade guide from CHANGELOG.md
+the API references are cut from GUIDE.md and the upgrade guide from CHANGELOG.md
 so they cannot drift from them.
 
     python3 scripts/build-skill.py           write the files
@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SKILL = ROOT / 'plugins' / 'ironnet' / 'skills' / 'ironnet'
 
-# README '## ' section -> reference file. A new section must be placed here,
+# GUIDE.md '## ' section -> reference file. A new section must be placed here,
 # otherwise the build fails: a feature the skill does not know is silently missing.
 TOPICS = {
     'setup.md': ('Packages, setup and configuration',
@@ -239,18 +239,18 @@ def version() -> str:
 
 
 def expected() -> dict[Path, str]:
-    readme = sections((ROOT / 'README.md').read_text(encoding='utf-8'))
+    readme = sections((ROOT / 'GUIDE.md').read_text(encoding='utf-8'))
     placed = {title for _, titles in TOPICS.values() for title in titles}
     unplaced = sorted(set(readme) - placed - SKIPPED)
     if unplaced:
-        sys.exit('README sections not mapped in scripts/build-skill.py TOPICS: ' + ', '.join(unplaced))
+        sys.exit('GUIDE.md sections not mapped in scripts/build-skill.py TOPICS: ' + ', '.join(unplaced))
 
     files: dict[Path, str] = {}
     for name, (heading, titles) in TOPICS.items():
         missing = [t for t in titles if t not in readme]
         if missing:
-            sys.exit(f'{name}: README has no section ' + ', '.join(missing))
-        text = f'<!-- Generated from README.md by scripts/build-skill.py; edit the README, not this file. -->\n# {heading}\n'
+            sys.exit(f'{name}: GUIDE.md has no section ' + ', '.join(missing))
+        text = f'<!-- Generated from GUIDE.md by scripts/build-skill.py; edit the guide, not this file. -->\n# {heading}\n'
         for title in titles:
             text += f'\n## {title}\n\n{readme[title]}\n'
         files[SKILL / 'references' / name] = text

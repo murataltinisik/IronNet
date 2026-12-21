@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+    <PropertyGroup>
+        <Description>Contracts every IronNet package builds on: Entity&lt;T&gt; with soft delete and timestamps, ICommand/IQuery, request attributes (RequirePermission, RateLimit, Cache…), exceptions, paging and filtering types, and the service interfaces.</Description>
+    </PropertyGroup>
+
     <ItemGroup>
         <PackageReference Include="MediatR" />
         <PackageReference Include="Microsoft.EntityFrameworkCore" />

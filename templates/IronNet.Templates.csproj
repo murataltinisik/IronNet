@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+      dotnet new templates. The content is not kept here: pack.sh clones the template repositories at the
+      commits in sources.json into obj/content, next to each template's .template.config.
+    -->
+    <PropertyGroup>
+        <PackageId>IronNet.Templates</PackageId>
+        <PackageType>Template</PackageType>
+        <Description>dotnet new templates for IronNet: ironnet-api (a Web API with users, roles, permissions, JWT, sessions and audit logs in four projects) and ironnet-client (its React admin panel).</Description>
+        <PackageTags>$(PackageTags);dotnet-new;templates</PackageTags>
+        <IncludeBuildOutput>false</IncludeBuildOutput>
+        <IncludeContentInPack>true</IncludeContentInPack>
+        <ContentTargetFolders>content</ContentTargetFolders>
+        <!-- The templates carry .gitignore, .env.example and .github files. -->
+        <NoDefaultExcludes>true</NoDefaultExcludes>
+        <IncludeSymbols>false</IncludeSymbols>
+        <GenerateDocumentationFile>false</GenerateDocumentationFile>
+        <EnableDefaultItems>false</EnableDefaultItems>
+        <NoWarn>$(NoWarn);NU5128</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Content Include="obj/content/**/*" PackagePath="content/" />
+    </ItemGroup>
+
+</Project>

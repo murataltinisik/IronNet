@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+    <PropertyGroup>
+        <Description>MediatR pipeline behaviors for IronNet: authorization (permissions, roles, API keys, 2FA), validation, rate limiting, idempotency, caching and cache removal, transactions, auditing, input guards and performance logging, registered with AddIronNetBehaviors.</Description>
+    </PropertyGroup>
+
     <ItemGroup>
         <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
         <PackageReference Include="FluentValidation" />

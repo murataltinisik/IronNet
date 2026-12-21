@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+    <PropertyGroup>
+        <Description>ASP.NET Core helpers for IronNet: the current user and their permissions, the client IP behind proxies, cookies, headers and user agent, set up with AddIronNetWeb.</Description>
+    </PropertyGroup>
+
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
     </ItemGroup>

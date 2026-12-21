@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+    <PropertyGroup>
+        <Description>ASP.NET Core middleware for IronNet: exception handling to problem details, security headers, HTTPS enforcement, correlation ids, maintenance mode, honeypot endpoints and health checks.</Description>
+    </PropertyGroup>
+
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App" />
     </ItemGroup>

@@ -5,7 +5,7 @@ What a project must change when it moves to a newer IronNet. Read every version 
 the project uses (`IronNet*` package versions, or the DLLs it references) and the new one.
 New language keys go into **every** `lang/*.json` of the project.
 
-## 1.0.0 (unreleased)
+## 1.0.0 (21 December 2026)
 
 ### Steps
 

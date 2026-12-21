@@ -1,5 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+    <PropertyGroup>
+        <Description>SMTP mail for IronNet on MailKit: IMailService for HTML or plain-text messages over SSL or STARTTLS with a configurable sender, for confirmations, password resets and alerts.</Description>
+    </PropertyGroup>
+
     <ItemGroup>
         <ProjectReference Include="../IronNet.Core/IronNet.Core.csproj" />
         <PackageReference Include="MailKit" />

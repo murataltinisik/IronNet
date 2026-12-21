@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Murat Altınışık",
+  "classifications": [
+    "Web",
+    "React",
+    "TypeScript",
+    "IronNet"
+  ],
+  "identity": "IronNet.Templates.Client",
+  "name": "IronNet Client",
+  "description": "React + TypeScript admin panel (RTK Query, gold-ui-kit) for an IronNet Web API, with a screen for every route of the Web API template.",
+  "shortName": "ironnet-client",
+  "tags": {
+    "language": "TypeScript",
+    "type": "project"
+  },
+  "preferNameDirectory": true,
+  "sources": [
+    {
+      "modifiers": [
+        {
+          "exclude": [
+            "README.md",
+            "LICENSE",
+            ".template.config/**",
+            "node_modules/**",
+            "dist/**"
+          ]
+        }
+      ]
+    }
+  ],
+  "symbols": {
+    "appName": {
+      "type": "generated",
+      "generator": "regex",
+      "replaces": "TestAPI",
+      "parameters": {
+        "source": "name",
+        "steps": [
+          {
+            "regex": "\\.Client$",
+            "replacement": ""
+          }
+        ]
+      }
+    }
+  }
+}

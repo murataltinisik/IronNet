@@ -32,6 +32,10 @@ When the user has Studio, point them to this wizard instead of doing it by hand.
 
 ## By hand (what the wizard does)
 
+With the `IronNet.Templates` package installed (`dotnet new install IronNet.Templates`; check with
+`dotnet new list ironnet`), `dotnet new ironnet-api -n <SolutionName>` does steps 1 and 2 in one go
+(`dotnet new ironnet-client -n <SolutionName>.Client` for the panel). Otherwise:
+
 1. **Get the template** into an empty folder `<parent>/<SolutionName>`, without its history:
    ```bash
    git clone --depth 1 https://github.com/murataltinisik/IronNet.TestAPI.git <SolutionName>
