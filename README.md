@@ -1681,6 +1681,14 @@ back to Claude (`IRONNET_CHECK_HOOK=0` turns it off). The other commands:
 | `/ironnet:test <Feature>` | Tests through the real pipeline with `IronNetTestHost` |
 | `/ironnet:migration <Name> [apply]` | An EF Core migration with data-losing operations flagged before it is applied |
 | `/ironnet:add-payments`, `add-billing`, `add-ai`, `add-cargo`, `add-einvoice`, `add-comments` | A package set up: registration, settings and secrets in `.env`, a working example in the project |
+| `/ironnet:from-database <connection>` | Entities and features from the tables of an existing database, with a baseline migration |
+| `/ironnet:from-spec <file>` | Features from a Markdown, Excel or OpenAPI spec, after a plan is agreed |
+| `/ironnet:relation <A> <B> <1-1\|1-n\|n-n>` | A relation: foreign key, configuration, join entity, rules, DTOs and the Client select |
+| `/ironnet:enum <Name> <values>` | An enum with translated names, validators, a lookup and the Client select |
+| `/ironnet:role <Name> <permissions>` | A role with fixed-id seed rows for the role and its grants |
+| `/ironnet:seed-data <Entity> [count]` | Realistic fake development data (Turkish names, valid TCKN, IBAN, phone), development only |
+| `/ironnet:add-login`, `add-storage`, `add-notifications`, `add-report` | External logins, passkeys and 2FA; file storage; notifications with SMS and push; scheduled reports |
+| `/ironnet:saga`, `setting`, `feature-flag`, `add-language` | A saga with compensation; a runtime setting; a feature flag; a new language in the API and Client |
 | `/ironnet:add-field <Entity> <Name:type>` | A field added in every layer: configuration, requests, validators, mapping, filters, Client, migration |
 | `/ironnet:rename <Old> <New>` | A feature or field renamed everywhere, with `RenameTable` / `RenameColumn` so the data stays |
 | `/ironnet:remove-feature <Feature>` | A feature removed with its registrations, seed rows, texts and screen, after a dependency check |
@@ -1698,6 +1706,8 @@ back to Claude (`IRONNET_CHECK_HOOK=0` turns it off). The other commands:
 | `/ironnet:explain [feature]` | How a request or feature works end to end |
 | `/ironnet:http-file [feature]` | A `.http` file (or Postman collection) with authenticated requests |
 | `/ironnet:docker`, `/ironnet:ci` | Dockerfile and docker-compose; a GitHub Actions workflow with tests, checker and migration check |
+| `/ironnet:cleanup`, `test-gaps`, `load-test` | Unused permissions, keys and screens; untested rules and commands; a k6 load test |
+| `/ironnet:er-diagram`, `docs`, `release-notes` | A Mermaid ER diagram; architecture and onboarding docs; release notes since a tag |
 | `/ironnet:sync-skill` | For maintainers: the template and Client guides from the latest commits of IronNet.TestAPI and IronNet.Client |
 
 `SKILL.md`, `references/new-project.md`, `template.md`, `client.md`, `conventions.md`, `pitfalls.md`,

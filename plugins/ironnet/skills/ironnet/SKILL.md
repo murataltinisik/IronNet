@@ -113,13 +113,19 @@ Commands (each loads this skill):
 - Build: `/ironnet:new-project <Name>`, `/ironnet:feature <Entity>`, `/ironnet:endpoint <Feature> <Operation>`,
   `/ironnet:permission <Plural.Action>`, `/ironnet:test <Feature>`, `/ironnet:migration <Name>`.
 - Packages: `/ironnet:add-payments`, `/ironnet:add-billing`, `/ironnet:add-ai`, `/ironnet:add-cargo`,
-  `/ironnet:add-einvoice`, `/ironnet:add-comments <Entity>`.
+  `/ironnet:add-einvoice`, `/ironnet:add-comments <Entity>`, `/ironnet:add-login`,
+  `/ironnet:add-storage`, `/ironnet:add-notifications`, `/ironnet:add-report <Name>`.
+- Generate: `/ironnet:from-database <connection>`, `/ironnet:from-spec <file>`, `/ironnet:relation <A> <B> <1-n|n-n>`,
+  `/ironnet:enum <Name> <values>`, `/ironnet:role <Name> <permissions>`, `/ironnet:seed-data <Entity>`.
 - Change: `/ironnet:add-field <Entity> <Name:type>`, `/ironnet:rename <Old> <New>`, `/ironnet:remove-feature <Feature>`,
   `/ironnet:translate`.
 - Framework: `/ironnet:job`, `/ironnet:workflow <Entity>`, `/ironnet:import-export <Entity>`, `/ironnet:search <Entity>`,
-  `/ironnet:mail-template <Name>`, `/ironnet:webhook <out|in>`, `/ironnet:multi-tenant`.
+  `/ironnet:mail-template <Name>`, `/ironnet:webhook <out|in>`, `/ironnet:multi-tenant`, `/ironnet:saga <Name>`,
+  `/ironnet:setting <Name>`, `/ironnet:feature-flag <Name>`, `/ironnet:add-language <code>`.
 - Client: `/ironnet:client-screen <Feature>`, `/ironnet:client-sync [API repo URL | folder]` (also for an API in another repository).
 - Check: `/ironnet:check`, `/ironnet:why403 <route>`, `/ironnet:review`, `/ironnet:deploy-check`, `/ironnet:upgrade`,
-  `/ironnet:security-audit`, `/ironnet:kvkk-audit`, `/ironnet:perf`, `/ironnet:api-diff [base]`, `/ironnet:explain-error`.
-- Docs and infrastructure: `/ironnet:explain [feature]`, `/ironnet:http-file`, `/ironnet:docker`, `/ironnet:ci`.
+  `/ironnet:security-audit`, `/ironnet:kvkk-audit`, `/ironnet:perf`, `/ironnet:api-diff [base]`, `/ironnet:explain-error`,
+  `/ironnet:cleanup`, `/ironnet:test-gaps`, `/ironnet:load-test <route>`.
+- Docs and infrastructure: `/ironnet:explain [feature]`, `/ironnet:http-file`, `/ironnet:docker`, `/ironnet:ci`, `/ironnet:er-diagram`,
+  `/ironnet:docs`, `/ironnet:release-notes [base]`.
 - IronNet maintainers: `/ironnet:sync-skill`.
