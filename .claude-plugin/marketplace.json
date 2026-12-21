@@ -11,7 +11,7 @@
       "name": "ironnet",
       "source": "./plugins/ironnet",
       "description": "Teaches Claude the IronNet framework for secure .NET 10 Web APIs: features, pipeline attributes, packages and their pitfalls.",
-      "version": "1.0.1"
+      "version": "1.0.0"
     }
   ]
 }
