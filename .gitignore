@@ -3,3 +3,5 @@ obj/
 /packages/
 riderModule.iml
 /_ReSharper.Caches/
+# Redis snapshot written when tests run redis-server in this folder
+dump.rdb
