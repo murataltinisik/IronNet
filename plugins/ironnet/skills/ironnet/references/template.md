@@ -73,10 +73,10 @@ authentication): put new middleware next to the step it depends on and say why i
 
 ## Configuration and first run
 
-- Secrets live in `.env` (template: `env.example.txt`): `ConnectionStrings__SqlServer`,
+- Secrets live in `.env` (template: `.env.example`, same keys in `env.example.txt`): `ConnectionStrings__SqlServer`,
   `ConnectionStrings__RedisServer`, `IronNet__Services__Jwt__Secret`, `IronNet__Services__Encryption__Key`,
   `IronNet__Services__Recaptcha__SecretKey`, `IronNet__Services__Mail__*`, `Seed__Admin__*`.
-  A new secret goes into `env.example.txt` with an empty value. Never commit `.env`.
+  A new secret goes into `.env.example` and `env.example.txt` with an empty value. Never commit `.env`.
 - `AdminSeeder` creates the first administrator from `Seed__Admin__*`: the `SUPER_ADMIN` role, every
   permission, and a confirmed e-mail. It runs at startup. `dotnet run -- --seed` seeds and exits.
 - Roles and permissions come from the migration (`HasData`), so a new permission needs a migration.

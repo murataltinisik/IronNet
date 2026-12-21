@@ -33,8 +33,10 @@ payments and Turkish e-invoices.
 
 ## Workflow
 
-- **New project:** follow `references/new-project.md`. There is no `dotnet new` template; a project
-  is a renamed copy of the Web API template. If the user has IronNet Studio, its wizard does it.
+- **New project:** follow `references/new-project.md`. A project is a renamed copy of the Web API
+  template (`dotnet new ironnet-api` only when `IronNet.Templates` is installed). Its `.env` is made
+  with `scripts/new-env.cs`, which generates the secrets and the administrator's password. If the user
+  has IronNet Studio, its wizard does it.
 - **In a project made from the IronNet Web API template**, read `references/template.md` first:
   auth, users, roles, sessions, API keys, audit, logs and backups already exist.
   `references/template-features.md` lists every request with its route, roles, permission and cache.

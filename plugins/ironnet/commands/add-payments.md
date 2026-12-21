@@ -9,7 +9,7 @@ Set up card payments in this IronNet solution for `$ARGUMENTS`, using the `ironn
 1. Add the package reference to the API project (and to `Directory.Packages.props` when the solution uses central
    versions) and register it in `Program.cs` next to the other `AddIronNet…` calls, in the order `${CLAUDE_PLUGIN_ROOT}/skills/ironnet/references/setup.md` shows.
 2. Configuration: the non-secret settings in `appsettings.json` under `IronNet:Services:…`; every key, password or token
-   in `.env` (`IronNet__Services__…`) and in `env.example.txt` with an empty value. Never write real secrets to
+   in `.env` (`IronNet__Services__…`) and in `.env.example` and `env.example.txt` with an empty value. Never write real secrets to
    `appsettings.json` or to the repository. Start test-mode settings on (`UseTest`, sandbox URLs) where the provider has them.
 3. Write the checkout command, the callback command and controller action (raw request through
    `PaymentCallback.ReadAsync`, `CompleteAsync`, `result.EnsureFor(order.Number, order.Total)`, idempotent paid status)

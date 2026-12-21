@@ -6,6 +6,9 @@
 - Every package has its own description and a short README on nuget.org (what it is, how to add it, links), the IronNet icon, the documentation site as its project URL, and a symbol package (`.snupkg`) so a debugger can step into IronNet's code.
 - New `IronNet.Templates` package: `dotnet new install IronNet.Templates`, then `dotnet new ironnet-api -n Acme.Shop` creates a solution from the Web API template.
 
+### Claude skill
+- `/ironnet:new-project` writes `.env` with the new `scripts/new-env.cs`: the encryption key, the JWT secret and the first administrator's password are generated (the password is shown once), the database is named after the project, values already in `.env` are kept. The reCAPTCHA and SMTP keys stay empty instead of getting random values.
+
 ### Repository
 - The full guide moved from `README.md` to `GUIDE.md`; the README is a short introduction.
 - `SECURITY.md` (private vulnerability reports), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue and pull request templates.

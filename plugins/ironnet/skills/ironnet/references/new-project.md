@@ -21,7 +21,7 @@ New solution → "IronNet Web API" runs a wizard:
    Optionally an IronNet Client (React admin panel) next to it.
 2. **Services:** Redis and SQL Server in Docker. Studio creates or starts the containers and waits
    until they answer.
-3. **Settings:** the `.env` rows from the template's `env.example.txt`. Studio generates the secrets
+3. **Settings:** the `.env` rows from the template's `.env.example`. Studio generates the secrets
    and tests both connection strings.
 4. **Create and build:** the files are written, then `dotnet build`.
 5. **Database:** `dotnet ef migrations add InitialCreate` + `database update`, then
@@ -59,13 +59,18 @@ With the `IronNet.Templates` package installed (`dotnet new install IronNet.Temp
    version the IronNet packages need (restore fails with NU1605 otherwise).
 5. **Layering:** API → Business, Infrastructure; Business → Entity; Infrastructure → Business,
    Entity; Entity → nothing. Keep only these project references between the four.
-6. **`.env`** in the API folder, from `.env.example` (`cp .env.example .env`; the comments in it say what each
-   key is for; `env.example.txt` has the same keys):
-   - `ConnectionStrings__SqlServer`, `ConnectionStrings__RedisServer`: real servers. Test them.
-   - Keys ending in `Key` or `Secret`, except mail keys (`Jwt__Secret`, `Encryption__Key`,
-     `Recaptcha__SecretKey`): random strong values, at least 32 characters.
-   - `Seed__Admin__*`: the first administrator. Generate a password of at least 16 characters if
-     none is given, and tell the user what it is.
+6. **`.env`** in the API folder: always with the skill's script, never by copying the example and
+   leaving it (the API does not start with an empty `Jwt__Secret` or `Encryption__Key`):
+   ```bash
+   dotnet run <skill>/scripts/new-env.cs -- <Name> --database <Name> [--sql "<connection>"] [--redis "<connection>"] [--admin-email <address>]
+   ```
+   It copies `.env.example` (comments and order kept), fills `Encryption__Key` and `Jwt__Secret` with
+   32 random bytes, generates a 20-character `Seed__Admin__Password` (printed once: tell the user) and
+   sets the database name; values already in `.env` are kept, so running it again is safe. It leaves
+   `Recaptcha__SecretKey` and `Mail__*` empty: those come from Google and the user's SMTP, a random
+   value there fails later. Then:
+   - `ConnectionStrings__SqlServer`, `ConnectionStrings__RedisServer`: the user's real servers (ask;
+     never invent a password). Test them.
    - `IronNet__Services__Mail__*`: the user's SMTP. Leave them empty if unknown.
    Never commit this file or write its values into `appsettings.json`.
 7. **Ports:** set `applicationUrl` in the API's `Properties/launchSettings.json` when several APIs

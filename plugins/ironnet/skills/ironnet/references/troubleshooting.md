@@ -37,7 +37,7 @@ Symptom first, then the usual causes in the order to check them. Many of these a
 Settings are validated when the host starts and every problem is listed with its configuration path
 (`IronNet:Services:Jwt:Secret`…). Usual causes:
 
-- `.env` was not created from `env.example.txt`, or it is not next to the API project.
+- `.env` was not created (`scripts/new-env.cs`), or it is not next to the API project.
 - An environment variable uses `:` or a single `_`: the form is `IronNet__Services__Jwt__Secret`.
 - The JWT secret is shorter than 32 bytes, the encryption key is missing, the SMTP sender is empty.
 - A package was added (`AddIronNet…`) whose section does not exist yet: see `setup.md` for its keys.
