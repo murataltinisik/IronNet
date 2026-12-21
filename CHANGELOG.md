@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 (21 December 2026)
 
 ### Packages
 - Every package has its own description and a short README on nuget.org (what it is, how to add it, links), the IronNet icon, the documentation site as its project URL, and a symbol package (`.snupkg`) so a debugger can step into IronNet's code.
