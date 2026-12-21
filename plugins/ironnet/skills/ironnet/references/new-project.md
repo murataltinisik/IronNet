@@ -8,9 +8,8 @@ template's name, `TestAPI`, replaced by the project's name:
 | Web API | `murataltinisik/IronNet.TestAPI` | `master` |
 | IronNet Client (React admin panel) | `murataltinisik/IronNet.Client` | `main` |
 
-Both repositories are private: cloning needs the user's own GitHub access (`gh auth login` or
-their git credentials). If the clone is refused, ask the user for access instead of writing the
-project from memory. IronNet Studio ships the same templates (`builtin:ironnet-webapi`,
+Both repositories are public and MIT-licensed: cloning needs no GitHub sign-in. If the clone fails
+(no network), say so instead of writing the project from memory. IronNet Studio ships the same templates (`builtin:ironnet-webapi`,
 `builtin:ironnet-client`).
 
 ## With IronNet Studio (recommended for people)
@@ -56,7 +55,8 @@ When the user has Studio, point them to this wizard instead of doing it by hand.
    version the IronNet packages need (restore fails with NU1605 otherwise).
 5. **Layering:** API → Business, Infrastructure; Business → Entity; Infrastructure → Business,
    Entity; Entity → nothing. Keep only these project references between the four.
-6. **`.env`** in the API folder, from `env.example.txt`:
+6. **`.env`** in the API folder, from `.env.example` (`cp .env.example .env`; the comments in it say what each
+   key is for; `env.example.txt` has the same keys):
    - `ConnectionStrings__SqlServer`, `ConnectionStrings__RedisServer`: real servers. Test them.
    - Keys ending in `Key` or `Secret`, except mail keys (`Jwt__Secret`, `Encryption__Key`,
      `Recaptcha__SecretKey`): random strong values, at least 32 characters.
