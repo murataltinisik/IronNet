@@ -36,6 +36,35 @@ Seeded in `Infrastructure/Seed/AuthorizationSeed.cs` with fixed ids:
 Permissions are `{Plural}.{Action}`. New features usually require `SUPER_ADMIN` plus the role whose
 area they belong to, and their own permissions.
 
+### Granting new permissions to the administrators
+
+A request checks both the role and the user's own permission rows (`UserPermissions`); there are no role-permission
+rows, and `SUPER_ADMIN` does not skip the permission check. `AdminSeeder` gives every permission **only when it
+creates the administrator**, so the administrators of an existing database get 403 from a new feature until its
+permissions are granted. When the user wants them granted (`/ironnet:feature`, `/ironnet:endpoint` and
+`/ironnet:permission` ask), add a data step to the **same migration** that inserts the new permission rows, after the
+generated `InsertData`, listing the new permission ids:
+
+```csharp
+// Administrators created before this migration get the new permissions; AdminSeeder only grants
+// them to an administrator it creates.
+migrationBuilder.Sql("""
+    INSERT INTO UserPermissions (Id, UserId, PermissionId, CreatedAt, UpdatedAt, IsDeleted)
+    SELECT NEWID(), ur.UserId, p.Id, SYSUTCDATETIME(), SYSUTCDATETIME(), 0
+    FROM UserRoles ur
+    JOIN Roles r ON r.Id = ur.RoleId AND r.[Key] = 'SUPER_ADMIN'
+    JOIN Permissions p ON p.Id IN ('<new id 1>', '<new id 2>')
+    WHERE ur.IsDeleted = 0
+      AND NOT EXISTS (SELECT 1 FROM UserPermissions up WHERE up.UserId = ur.UserId AND up.PermissionId = p.Id)
+    """);
+```
+
+The `NOT EXISTS` ignores `IsDeleted` on purpose: the unique index on (UserId, PermissionId) counts deleted rows too.
+`Down` needs nothing: removing the permission rows cascades to these grants. PostgreSQL: quote the names
+(`"UserPermissions"`, `"Key"`), `gen_random_uuid()`, `now() at time zone 'utc'`, `false`. If the user also wants the
+administrators in a **new role** of the feature, insert their `UserRoles` rows the same way. Signed-in administrators
+get the permissions in their next token (sign in again or refresh).
+
 ## Services to reuse (`Business/DataAccess/Services`)
 
 | Service | Use it for |

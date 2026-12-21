@@ -79,6 +79,9 @@ Mistakes that compile and fail at run time, or leak data.
 - Seed ids are fixed. A new `Guid.NewGuid()` in seed data makes every migration delete and
   re-insert the rows.
 - A new permission without a seed row returns 403 for everyone, administrators included.
+- A seed row alone still returns 403 to the administrators of an existing database: `AdminSeeder` grants
+  permissions only when it creates the administrator. Grant new ones in the migration (`template.md` →
+  Granting new permissions to the administrators) when the user wants it.
 
 ## Billing, collaboration, AI and cargo
 

@@ -28,6 +28,8 @@ the default in brackets so the user can answer "1b, 2 default…"):
   file storage, search, AI. Only those the blueprint marks as likely; the rest are defaults.
 - **Surface:** the IronNet Client (admin panel) for staff; a public site or a mobile app is the user's own front end
   calling the API (say so; it is not generated).
+- **Administrators and Client:** whether every new permission goes to the existing administrators, and whether the
+  Client is synced after each phase. Asked once here; the feature steps use these answers instead of asking again.
 - **Languages, currencies, multi-tenant** (one company or many), and the expected scale if it changes the design.
 
 Do not ask what has a sensible default (field lengths, page sizes, the template's roles); state the default in the

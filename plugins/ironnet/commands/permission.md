@@ -13,8 +13,10 @@ A permission without a seed row answers 403 to everyone, administrators included
    `Restore`, or a verb of the operation (`Approve`, `Refund`, `Export`). Refuse other shapes (`ViewOrders`,
    `orders.read`) and say why: Studio's Generator, the template and the Client use this shape.
 3. In `{Ns}.Infrastructure/Seed/AuthorizationSeed.cs`: a permission row with a **new fixed GUID** (generate one now and
-   write it as a literal; never `Guid.NewGuid()` in seed data, never change an existing id) and role-permission rows for
-   the roles given (default: `SUPER_ADMIN`). The `AdminSeeder` gives every permission to the first administrator.
+   write it as a literal; never `Guid.NewGuid()` in seed data, never change an existing id). There are no role-permission
+   rows: users hold permissions themselves, and `AdminSeeder` grants them only to an administrator it creates. Ask right
+   after the command whether the existing administrators (`SUPER_ADMIN` users, or the roles given) should get it; if
+   yes, the migration gets the grant step (`template.md` → Granting new permissions to the administrators).
 4. Put `[RequirePermission("<name>")]` on the requests that need it (ask which, if not given), with `[RequireRole(...)]`
    only when the feature's other requests use roles too.
 5. Language keys for the permission's display name if the solution lists permissions with texts (look at an existing
