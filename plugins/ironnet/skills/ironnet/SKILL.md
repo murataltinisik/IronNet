@@ -74,6 +74,7 @@ payments and Turkish e-invoices.
 | File | Read it for |
 |---|---|
 | `references/new-project.md` | Creating a project: Studio's wizard, or the same steps by hand |
+| `references/blueprints.md` | Starting points for a whole system (e-commerce, marketplace, booking, SaaS, CRM…): entities, packages, open questions |
 | `references/template.md` | What the Web API template already has: routes, roles, services, behaviors, Program.cs, .env |
 | `references/client.md` | The IronNet Client: API calls, layout, permissions, texts, adding a screen |
 | `references/conventions.md` | Project layout, naming, the files of a feature, the checklist |
@@ -112,6 +113,7 @@ payments and Turkish e-invoices.
 | `examples/cargo.md` | Shipping a paid order with a carrier and tracking it from a recurring job |
 
 Commands (each loads this skill):
+- Plan: `/ironnet:system <idea>` (questions, a plan for approval, then the whole system phase by phase; `continue` resumes).
 - Build: `/ironnet:new-project <Name>`, `/ironnet:feature <Entity>`, `/ironnet:endpoint <Feature> <Operation>`,
   `/ironnet:permission <Plural.Action>`, `/ironnet:test <Feature>`, `/ironnet:migration <Name>`.
 - Packages: `/ironnet:add-payments`, `/ironnet:add-billing`, `/ironnet:add-ai`, `/ironnet:add-cargo`,

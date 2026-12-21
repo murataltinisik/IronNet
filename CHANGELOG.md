@@ -7,6 +7,7 @@
 - New `IronNet.Templates` package: `dotnet new install IronNet.Templates`, then `dotnet new ironnet-api -n Acme.Shop` creates a solution from the Web API template.
 
 ### Claude skill
+- New `/ironnet:system <idea>`: asks about the goal, the users and what makes the system different, writes a plan (modules, entities, roles, packages, Client screens, phases) for approval, then builds it phase by phase with the other commands, building and checking after each phase. The plan is kept in `.ironnet/plan.md`; `/ironnet:system continue` resumes. Starting points for common systems are in the new `references/blueprints.md`.
 - `/ironnet:new-project` writes `.env` with the new `scripts/new-env.cs`: the encryption key, the JWT secret and the first administrator's password are generated (the password is shown once), the database is named after the project, values already in `.env` are kept. The reCAPTCHA and SMTP keys stay empty instead of getting random values.
 
 ### Repository

@@ -1674,6 +1674,7 @@ back to Claude (`IRONNET_CHECK_HOOK=0` turns it off). The other commands:
 
 | Command | What it does |
 |---|---|
+| `/ironnet:system <idea>` | A whole system from an idea ("an e-commerce site"): questions about the goal and what makes it different, a plan with phases for approval, then each phase built and checked; `continue` resumes from `.ironnet/plan.md` |
 | `/ironnet:new-project <Name>` | A new Web API (and Client) from the templates, with `.env` and generated secrets |
 | `/ironnet:feature <Entity> [fields]` | A complete feature: entity to controller, permissions, language keys, migration |
 | `/ironnet:endpoint <Feature> <Operation>` | One command or query added to an existing feature |
