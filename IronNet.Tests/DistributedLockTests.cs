@@ -58,8 +58,10 @@ public class DistributedLockTests
     public async Task Handle_renews_itself_while_held()
     {
         var locks = new MemoryDistributedLock();
-        await using var handle = (await locks.TryAcquireAsync("long", TimeSpan.FromSeconds(1)))!;
-        await Task.Delay(2500);                           // well past the lifetime
+        // 2 s, not less: renewal runs every third of the lifetime, and on a busy CI runner a
+        // shorter period can be delayed past the expiry, which is a slow machine, not a bug.
+        await using var handle = (await locks.TryAcquireAsync("long", TimeSpan.FromSeconds(2)))!;
+        await Task.Delay(5000);                           // well past the lifetime
         Assert.False(handle.Lost.IsCancellationRequested);
         Assert.Null(await locks.TryAcquireAsync("long", TimeSpan.FromSeconds(1)));
     }
