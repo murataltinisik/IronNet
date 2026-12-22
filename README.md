@@ -79,3 +79,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately as desc
 ## License
 
 [MIT](LICENSE) © Murat Altınışık
+
+Third-party packages keep their own licenses. MediatR is not MIT: RPL-1.5 or Lucky Penny Software's
+[commercial license](https://luckypennysoftware.com/license), which has a free edition for small companies and individuals.
