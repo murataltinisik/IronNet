@@ -5,7 +5,16 @@
   "author": {
     "name": "Murat Altınışık"
   },
-  "repository": "https://github.com/murataltinisik/ironnet",
+  "repository": "https://github.com/murataltinisik/IronNet",
   "icon": ".claude-plugin/icon.png",
-  "license": "MIT"
+  "license": "MIT",
+  "network": {
+    "hosts": [
+      "github.com",
+      "api.github.com",
+      "codeload.github.com",
+      "api.nuget.org",
+      "www.nuget.org"
+    ]
+  }
 }
